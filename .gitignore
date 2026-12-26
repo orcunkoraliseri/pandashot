@@ -1,0 +1,14 @@
+# Private sample captures: never publish
+/*.pdf
+/*.png
+/samples-private/
+
+# Local tool state
+.claude/
+.cadence/
+.DS_Store
+
+# Build output
+node_modules/
+target/
+dist/
