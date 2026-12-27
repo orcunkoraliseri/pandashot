@@ -181,8 +181,14 @@ def main() -> int:
                 client.send({"action": "test_ui", "what": "save_as_click"})
                 ui_s = gc.wait_ui(client, "save_panel_visible", True)
                 time.sleep(7.0)
-                if not client.send({"action": "get_state"})["ui"]["preview_visible"]:
-                    raise RuntimeError("Preview closed while the save dialog was open.")
+                st_w = client.send({"action": "get_state"})
+                if not st_w["ui"]["preview_visible"]:
+                    # Real typing or clicks during the check can close the dialog.
+                    raise RuntimeError(
+                        "Preview closed while the save dialog was open "
+                        f"(dialog still open: {st_w['ui']['save_panel_visible']}, "
+                        f"PDF still there: {renamed_path.is_file()})."
+                    )
                 client.send({"action": "test_ui", "what": "save_as_cancel"})
                 gc.wait_ui(client, "save_panel_visible", False)
                 if not renamed_path.is_file():
@@ -196,11 +202,11 @@ def main() -> int:
                 sv = client.send({"action": "preview_save_as", "dest": str(moved)})
                 if not sv.get("ok") or renamed_path.exists() or sha256_file(moved) != pre_hash:
                     raise RuntimeError(f"Save As failed: {sv}")
-                ui_m = client.send({"action": "get_state"})["ui"]
-                if ui_m["preview_pdf_path"] != str(moved):
-                    raise RuntimeError(f"Preview still points at the old file: {ui_m}")
+                gc.wait_ui(client, "preview_visible", False)
                 renamed_path = moved
-                print(f"Save As PASS (dialog name {ui_s['save_panel_name']!r}, wait, cancel, error, move).")
+                client.send({"action": "show_preview", "pdf_path": str(moved)})
+                gc.wait_ui(client, "preview_visible", True)
+                print(f"Save As PASS (dialog name {ui_s['save_panel_name']!r}, wait, cancel, error, move, closes).")
 
                 # Copy puts real file reference on clipboard.
                 cp_resp = client.send({"action": "preview_copy"})

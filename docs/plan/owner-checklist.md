@@ -34,9 +34,18 @@ No item below is marked passed by the agent unless explicitly confirmed by the o
 - Press **Enter** to start the preselected mode, and try **Esc** to close the toolbar without taking a Shot. Take one Area Shot and one Screen Shot via the shortcut and confirm the last mode stays preselected.
 
 ### T07a — Preview after a Shot
-- After a Shot, test all six buttons: **Open**, **Save As…** (pick another folder and confirm the PDF moves there; macOS does not let a test press Save in this dialog), **Save** (on the next Shot, confirm it goes to that same folder without asking), **Rename** (confirm `.pdf` is kept and typing works), **Copy** (paste into Finder to confirm the PDF file itself is copied), and **Delete** (confirm the PDF moves to Trash; note: automated check verified exact Trash path, inode, device, and byte size because macOS blocks reading `~/.Trash` contents without Full Disk Access).
+- After a Shot, test all six buttons: **Open**, **Save As…** (pick another folder and confirm the PDF moves there and the preview closes; macOS does not let a test press Save in this dialog), **Save** (on the next Shot, confirm it goes to that same folder without asking), **Rename** (confirm `.pdf` is kept and typing works), **Copy** (paste into Finder to confirm the PDF file itself is copied), and **Delete** (confirm the PDF moves to Trash; note: automated check verified exact Trash path, inode, device, and byte size because macOS blocks reading `~/.Trash` contents without Full Disk Access).
 - Confirm the preview closes by itself after 6 seconds, pauses while the pointer hovers over it, and does not interrupt typing in another app (except while renaming).
 - Note: You may empty the invented test PDFs (`pdfShot-T07a-Safe-Name 2.pdf` and `Safe-Name 2.pdf`) from your Trash.
+
+### T07c — Save As formats and opening again
+- After a Shot, click **Save As…** and pick **PNG**, **JPEG** and **TIFF** in the **Format** menu. Confirm the preview closes after each save, each copy opens and the PDF is still in its folder.
+- With pdfShot running, open it again from Applications. Confirm **Settings** appears. Close it and confirm the system bar icon stays.
+
+### Fixes of 2026-12-27
+- Drag the **Shot Button** to the top of the screen and click it. Confirm the toolbar opens below it, fully visible.
+- Open the toolbar, then click in another app. Confirm the toolbar closes.
+- If you have a USB stick, use **Save As…** to it once, then **Save** on the next Shot. Confirm both PDFs are there.
 
 ### T07b — Settings and folder recovery
 - Open **Settings...** from the system bar menu. Change the save folder and shortcut, uncheck **Show floating Shot Button**, quit and reopen `pdfShot`.

@@ -78,10 +78,7 @@
 
   document.getElementById("choose-recovery-btn").addEventListener("click", async () => {
     try {
-      const updated = await invoke("choose_output_folder");
-      const target = updated.settings.output_folder;
-      await invoke("move_unsaved_to_folder", { folder: target });
-      await refresh();
+      render(await invoke("recover_unsaved"));
     } catch (err) {
       setStatus(String(err), true);
     }

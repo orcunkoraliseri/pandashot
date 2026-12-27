@@ -17,6 +17,8 @@ pub struct AppSettings {
     pub last_mode: String,
     /// Folder last picked with Save As; the Save button moves PDFs there.
     pub last_save_folder: Option<String>,
+    /// File type last picked in Save As: "pdf", "png", "jpeg" or "tiff".
+    pub last_save_format: String,
 }
 
 impl Default for AppSettings {
@@ -28,6 +30,7 @@ impl Default for AppSettings {
             shot_button_pos: None,
             last_mode: "screen".to_string(),
             last_save_folder: None,
+            last_save_format: "pdf".to_string(),
         }
     }
 }
@@ -36,6 +39,22 @@ pub fn home_dir() -> PathBuf {
     std::env::var_os("HOME")
         .map(PathBuf::from)
         .unwrap_or_else(|| PathBuf::from("."))
+}
+
+/// Turns a typed folder into a full path: `~` is the home folder, and anything that is
+/// still not a full path is refused.
+pub fn full_folder_path(typed: &str) -> Result<PathBuf, String> {
+    let typed = typed.trim();
+    let path = match typed.strip_prefix('~') {
+        Some("") => home_dir(),
+        Some(rest) if rest.starts_with('/') => home_dir().join(rest.trim_start_matches('/')),
+        _ => PathBuf::from(typed),
+    };
+    if path.is_absolute() {
+        Ok(path)
+    } else {
+        Err("Type a full folder path, such as ~/Documents/Shots.".to_string())
+    }
 }
 
 pub fn default_output_folder() -> PathBuf {
@@ -133,6 +152,16 @@ pub fn list_unsaved_pdfs(config_dir: &Path) -> Vec<PathBuf> {
 mod tests {
     use super::*;
     use std::time::{SystemTime, UNIX_EPOCH};
+
+    #[test]
+    fn typed_folders_become_full_paths() {
+        assert_eq!(full_folder_path(" ~/A b ").unwrap(), home_dir().join("A b"));
+        assert_eq!(full_folder_path("~").unwrap(), home_dir());
+        assert_eq!(full_folder_path("/tmp/x").unwrap(), PathBuf::from("/tmp/x"));
+        for bad in ["", "Shots", "~other/x"] {
+            assert!(full_folder_path(bad).is_err(), "{bad}");
+        }
+    }
 
     #[test]
     fn damaged_settings_falls_back_with_warning() {

@@ -46,6 +46,36 @@ pub fn resolve_button_position(
     )
 }
 
+pub const TOOLBAR_WIDTH: f64 = 200.0;
+pub const TOOLBAR_HEIGHT: f64 = 50.0;
+/// Room for the menu bar, including the taller one on Macs with a camera notch.
+const MENU_BAR: f64 = 40.0;
+
+/// Where the toolbar opens for a Shot Button at `(bx, by)`: above it, or below it near the
+/// top of the screen, and always fully on the button's own monitor.
+pub fn toolbar_position(
+    (bx, by): (f64, f64),
+    monitors_appkit: &[(f64, f64, f64, f64)],
+    default_monitor: (f64, f64, f64, f64),
+) -> (f64, f64) {
+    let (cx, cy) = (bx + SHOT_BUTTON_WIDTH / 2.0, by + SHOT_BUTTON_HEIGHT / 2.0);
+    let (mx, my, mw, mh) = monitors_appkit
+        .iter()
+        .copied()
+        .find(|&(x, y, w, h)| cx >= x && cx <= x + w && cy >= y && cy <= y + h)
+        .unwrap_or(default_monitor);
+    let x = (bx + SHOT_BUTTON_WIDTH - TOOLBAR_WIDTH)
+        .min(mx + mw - TOOLBAR_WIDTH - 12.0)
+        .max(mx + 12.0);
+    let above = by + SHOT_BUTTON_HEIGHT + 10.0;
+    let y = if above + TOOLBAR_HEIGHT <= my + mh - MENU_BAR {
+        above
+    } else {
+        by - TOOLBAR_HEIGHT - 10.0
+    };
+    (x, y.max(my + 12.0))
+}
+
 /// Converts a Quartz top-left `MonitorInfo` rect into AppKit bottom-left coordinates.
 pub fn quartz_monitor_to_appkit(mon: &MonitorInfo, primary_height_pt: f64) -> (f64, f64, f64, f64) {
     (
@@ -59,6 +89,17 @@ pub fn quartz_monitor_to_appkit(mon: &MonitorInfo, primary_height_pt: f64) -> (f
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn toolbar_opens_on_the_buttons_monitor_and_on_screen() {
+        let screens = [(0.0, 0.0, 1512.0, 982.0), (-1920.0, 0.0, 1920.0, 1080.0)];
+        let at = |x, y| toolbar_position((x, y), &screens, screens[0]);
+        assert_eq!(at(1436.0, 24.0), (1288.0, 86.0));
+        assert_eq!(at(1436.0, 900.0), (1288.0, 840.0)); // near the top: opens below
+        assert_eq!(at(0.0, 300.0), (12.0, 362.0));
+        assert_eq!(at(-500.0, 300.0), (-648.0, 362.0)); // second monitor
+        assert_eq!(at(1480.0, 300.0), (1300.0, 362.0)); // partly off the right edge
+    }
 
     #[test]
     fn keeps_on_screen_position_and_resets_off_screen() {

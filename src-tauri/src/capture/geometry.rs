@@ -24,6 +24,19 @@ pub fn select_monitor_for_point(
         .cloned()
 }
 
+/// The monitor to capture: the one an Area was drawn on (`None` if it is gone), or for a
+/// Screen Shot the one under the pointer.
+pub fn monitor_to_capture(
+    monitors: &[MonitorInfo],
+    drawn_on: Option<u32>,
+    pointer: (f64, f64),
+) -> Option<MonitorInfo> {
+    match drawn_on {
+        Some(id) => monitors.iter().find(|m| m.id == id).cloned(),
+        None => select_monitor_for_point(monitors, pointer.0, pointer.1),
+    }
+}
+
 /// Converts a monitor-relative rectangle in logical points to whole pixel coordinates
 /// `(x_px, y_px, w_px, h_px)`, clamping strictly to the monitor's pixel dimensions.
 pub fn crop_rect_to_pixels(
@@ -99,6 +112,16 @@ mod tests {
         );
         // Out of bounds falls back to main monitor.
         assert_eq!(select_monitor_for_point(&mons, 9999.0, 9999.0).unwrap().id, 1);
+    }
+
+    #[test]
+    fn area_stays_on_the_monitor_it_was_drawn_on() {
+        let mons = two_mixed_monitors();
+        let released_on_second = (-10.0, 50.0);
+        let pick = |id| monitor_to_capture(&mons, id, released_on_second).map(|m| m.id);
+        assert_eq!(pick(Some(1)), Some(1));
+        assert_eq!(pick(None), Some(2));
+        assert_eq!(pick(Some(9)), None);
     }
 
     #[test]

@@ -1,6 +1,7 @@
 pub mod branding;
 pub mod capture;
 pub mod cli;
+pub mod export;
 pub mod hotkey;
 pub mod image_io;
 pub mod naming;
@@ -41,7 +42,7 @@ use crate::settings::{
     AppSettings,
 };
 use crate::shot::{AreaRectPt, ShotOutcome};
-use crate::ui_state::{quartz_monitor_to_appkit, resolve_button_position, SHOT_BUTTON_HEIGHT, SHOT_BUTTON_WIDTH};
+use crate::ui_state::{quartz_monitor_to_appkit, resolve_button_position, toolbar_position};
 
 const TRAY_IDLE_PNG: &[u8] = include_bytes!("../icons/tray-idle.png");
 const TRAY_BUSY_PNG: &[u8] = include_bytes!("../icons/tray-busy.png");
@@ -75,6 +76,13 @@ fn app_handle() -> Option<AppHandle> {
 
 /// Number of Shots being captured or recognised; the icon is busy while it is above 0.
 static BUSY: Mutex<u32> = Mutex::new(0);
+
+/// Captures in progress. The preview does not close by itself during one: the capture
+/// refuses to run if a pdfShot window it was told about disappears.
+static CAPTURING: Mutex<u32> = Mutex::new(0);
+
+/// The monitor the Area selection is open on.
+static AREA_MONITOR: Mutex<Option<u32>> = Mutex::new(None);
 
 fn set_tray_busy(more: bool) {
     let mut count = BUSY.lock().unwrap();
@@ -164,9 +172,7 @@ fn open_toolbar_ui() {
         let (tx, ty) = if show_btn {
             let (appkit, def_mon, _) = monitors_appkit_and_default();
             let (bx, by) = resolve_button_position(saved_pos, &appkit, def_mon);
-            let x = (bx + SHOT_BUTTON_WIDTH - 200.0).max(def_mon.0 + 12.0);
-            let y = by + SHOT_BUTTON_HEIGHT + 10.0;
-            (x, y)
+            toolbar_position((bx, by), &appkit, def_mon)
         } else {
             let backend = MacosCaptureBackend::bundled(None);
             let mons = backend.list_monitors().unwrap_or_default();
@@ -193,12 +199,14 @@ fn show_preview_ui(pdf_path: &str, warning: &str) {
         let (_, def_mon, _) = monitors_appkit_and_default();
         let x = def_mon.0 + def_mon.2 - 480.0;
         let y = def_mon.1 + 88.0;
-        {
+        let format = {
             let rt = runtime();
             let mut st = rt.lock().unwrap();
             st.current_preview_pdf = Some(PathBuf::from(pdf_path));
             st.preview_timer.show(Instant::now());
-        }
+            st.settings.last_save_format.clone()
+        };
+        platform::macos::set_save_format(&format);
         platform::macos::show_preview(
             pdf_path,
             warning,
@@ -266,12 +274,14 @@ fn register_shortcut_checked(spec: &str) -> Result<(), String> {
 
 fn execute_shot_blocking(
     area: Option<AreaRectPt>,
+    area_monitor: Option<u32>,
     out_dir_override: Option<PathBuf>,
     title_override: Option<String>,
     show_preview: bool,
 ) -> Result<(ShotOutcome, thread::JoinHandle<ShotOutcome>), String> {
     let started = Instant::now();
     set_tray_busy(true);
+    *CAPTURING.lock().unwrap() += 1;
     let expect_wids = current_panel_window_ids();
     let (cfg_dir, out_dir) = {
         let rt = runtime();
@@ -290,10 +300,12 @@ fn execute_shot_blocking(
         &out_dir,
         &unsaved,
         area,
+        area_monitor,
         &expect_wids,
         title_override.as_deref(),
         None,
     );
+    *CAPTURING.lock().unwrap() -= 1;
 
     match res {
         Ok((mut outcome, job)) => {
@@ -331,6 +343,10 @@ fn execute_shot_blocking(
                 st.last_message = Some(msg.clone());
             }
             eprintln!("ERROR: {msg}");
+            #[cfg(target_os = "macos")]
+            if show_preview {
+                platform::macos::show_error(&msg, err.is_permission_denied());
+            }
             Err(msg)
         }
     }
@@ -371,9 +387,9 @@ fn finish_text(
     outcome
 }
 
-pub fn trigger_shot_async(area: Option<AreaRectPt>) {
+pub fn trigger_shot_async(area: Option<AreaRectPt>, area_monitor: Option<u32>) {
     thread::spawn(move || {
-        let _ = execute_shot_blocking(area, None, None, true);
+        let _ = execute_shot_blocking(area, area_monitor, None, None, true);
     });
 }
 
@@ -394,7 +410,7 @@ extern "C" fn on_area_selected(selected: i32, x: f64, y: f64, w: f64, h: f64) {
         return;
     }
     save_last_mode("area");
-    trigger_shot_async(Some(AreaRectPt { x, y, w, h }));
+    trigger_shot_async(Some(AreaRectPt { x, y, w, h }), *AREA_MONITOR.lock().unwrap());
 }
 
 pub fn begin_area_shot() {
@@ -405,6 +421,7 @@ pub fn begin_area_shot() {
         if let Ok(monitors) = backend.list_monitors() {
             let (px, py) = backend.pointer_location().unwrap_or((0.0, 0.0));
             if let Some(mon) = select_monitor_for_point(&monitors, px, py) {
+                *AREA_MONITOR.lock().unwrap() = Some(mon.id);
                 platform::macos::show_area_overlay(
                     mon.origin_x,
                     mon.origin_y,
@@ -435,8 +452,75 @@ extern "C" fn on_shot_button_turn_off() {
     }
 }
 
-/// Moves a PDF to the path chosen in the save dialog and updates the preview.
+/// Remembers the file type picked in Save As, for the next time.
+fn remember_save_format(format: &str) {
+    {
+        let rt = runtime();
+        let mut st = rt.lock().unwrap();
+        if st.settings.last_save_format == format {
+            return;
+        }
+        st.settings.last_save_format = format.to_string();
+        if let Err(err) = save_settings(&st.config_dir, &st.settings) {
+            eprintln!("ERROR: could not remember the file type: {err}");
+        }
+    }
+    #[cfg(target_os = "macos")]
+    platform::macos::set_save_format(format);
+}
+
+/// Closes the preview after a successful save, unless a newer Shot is already shown.
+fn close_saved_preview(saved: &std::path::Path) {
+    {
+        let rt = runtime();
+        let mut st = rt.lock().unwrap();
+        if st.current_preview_pdf.as_deref() != Some(saved) {
+            return;
+        }
+        st.preview_timer.close();
+        st.current_preview_pdf = None;
+    }
+    #[cfg(target_os = "macos")]
+    platform::macos::hide_preview();
+}
+
+/// Save As in an image format: writes a copy to `dest`; the PDF stays where it is.
+fn export_preview_as(
+    src: &std::path::Path,
+    dest: &std::path::Path,
+    format: export::ImageFormat,
+) -> Result<(), String> {
+    let result = export::export_image(src, dest, format);
+    let (msg, failed) = match &result {
+        Ok(()) => {
+            remember_save_format(format.id());
+            (format!("Saved a copy: {}. The PDF is kept.", dest.display()), false)
+        }
+        Err(err) => (format!("Could not save the picture ({err}). The PDF is kept."), true),
+    };
+    let still_shown = {
+        let rt = runtime();
+        let mut st = rt.lock().unwrap();
+        st.last_message = Some(msg.clone());
+        st.current_preview_pdf.as_deref() == Some(src)
+    };
+    if still_shown && !failed {
+        close_saved_preview(src);
+    } else if still_shown {
+        #[cfg(target_os = "macos")]
+        platform::macos::set_preview_note(&msg, true);
+    } else if failed && src.is_file() {
+        show_preview_ui(&src.display().to_string(), &msg);
+    }
+    result.map_err(|_| msg)
+}
+
+/// Saves to the path chosen in the save dialog and closes the preview: a PDF is moved
+/// there; an image type is written as a copy.
 fn save_preview_as(src: &std::path::Path, dest: &std::path::Path) -> Result<(), String> {
+    if let Some(format) = export::ImageFormat::from_path(dest) {
+        return export_preview_as(src, dest, format);
+    }
     let result = shot::move_tracked(src, || {
         move_file_to_chosen_path(src, dest).map(|_| dest.to_path_buf())
     })
@@ -452,18 +536,14 @@ fn save_preview_as(src: &std::path::Path, dest: &std::path::Path) -> Result<(), 
             if let Err(err) = save_settings(&st.config_dir, &st.settings) {
                 eprintln!("ERROR: could not remember the Save folder: {err}");
             }
-            if shown {
-                st.current_preview_pdf = Some(dest.to_path_buf());
-            }
         }
         shown
     };
     match result {
         Ok(()) => {
-            #[cfg(target_os = "macos")]
+            remember_save_format("pdf");
             if still_shown {
-                platform::macos::update_preview_path(&dest.display().to_string());
-                show_save_hint();
+                close_saved_preview(src);
             }
             Ok(())
         }
@@ -534,8 +614,17 @@ extern "C" fn on_preview_save_as(src_ptr: *const c_char, dest_ptr: *const c_char
             unsafe { CStr::from_ptr(p) }.to_bytes(),
         ))
     };
-    if let Err(msg) = save_preview_as(&to_path(src_ptr), &to_path(dest_ptr)) {
-        eprintln!("ERROR: {msg}");
+    let (src, dest) = (to_path(src_ptr), to_path(dest_ptr));
+    let work = move || {
+        if let Err(msg) = save_preview_as(&src, &dest) {
+            eprintln!("ERROR: {msg}");
+        }
+    };
+    // Encoding a whole screen takes a moment: keep the interface responsive.
+    if export::ImageFormat::from_path(&to_path(dest_ptr)).is_some() {
+        thread::spawn(work);
+    } else {
+        work();
     }
 }
 
@@ -558,7 +647,7 @@ extern "C" fn on_toolbar_mode_chosen(mode_ptr: *const c_char) {
     if mode == "area" {
         begin_area_shot();
     } else {
-        trigger_shot_async(None);
+        trigger_shot_async(None, None);
     }
 }
 
@@ -684,11 +773,12 @@ fn set_output_folder(path: String) -> Result<SettingsViewState, String> {
     if trimmed.is_empty() {
         return Err("Folder path cannot be empty.".to_string());
     }
+    let folder = settings::full_folder_path(trimmed)?.display().to_string();
     {
         let rt = runtime();
         let mut st = rt.lock().unwrap();
-        st.settings.output_folder = trimmed.to_string();
-        st.last_message = Some(format!("Output folder set to {trimmed}"));
+        st.last_message = Some(format!("Output folder set to {folder}"));
+        st.settings.output_folder = folder;
         save_settings(&st.config_dir, &st.settings).map_err(|e| e.to_string())?;
     }
     Ok(build_view_state())
@@ -744,7 +834,16 @@ fn set_show_shot_button(show: bool) -> Result<SettingsViewState, String> {
     Ok(build_view_state())
 }
 
+/// Asks for a folder and moves the PDFs from `unsaved/` there. Cancel changes nothing.
 #[tauri::command]
+fn recover_unsaved() -> Result<SettingsViewState, String> {
+    #[cfg(target_os = "macos")]
+    if let Some(chosen) = platform::macos::choose_folder() {
+        move_unsaved_to_folder(chosen)?;
+    }
+    Ok(build_view_state())
+}
+
 fn move_unsaved_to_folder(folder: String) -> Result<Vec<String>, String> {
     let dest = PathBuf::from(folder.trim());
     let cfg_dir = runtime().lock().unwrap().config_dir.clone();
@@ -775,6 +874,11 @@ fn dismiss_unsaved_banner() -> SettingsViewState {
 fn start_preview_timer_thread() {
     thread::spawn(|| loop {
         thread::sleep(Duration::from_millis(250));
+        // Held until the preview is hidden, so a capture cannot start in between.
+        let capturing = CAPTURING.lock().unwrap();
+        if *capturing > 0 {
+            continue;
+        }
         let should_hide = {
             let rt = runtime();
             let mut st = rt.lock().unwrap();
@@ -915,7 +1019,7 @@ fn handle_test_command(cmd: &Value) -> Value {
             } else {
                 None
             };
-            match execute_shot_blocking(area, out_dir, title, show_preview) {
+            match execute_shot_blocking(area, None, out_dir, title, show_preview) {
                 Ok((first, text)) => {
                     // Checks read the finished PDF unless they ask for the first save.
                     let wait = cmd.get("wait_text").and_then(|v| v.as_bool()).unwrap_or(true);
@@ -1041,6 +1145,15 @@ fn handle_test_command(cmd: &Value) -> Value {
             open_settings_window();
             json!({ "ok": true })
         }
+        "settings_window" => {
+            let win = app_handle().and_then(|app| app.get_webview_window("settings"));
+            if cmd.get("close").and_then(|v| v.as_bool()).unwrap_or(false) {
+                if let Some(ref w) = win {
+                    let _ = w.close();
+                }
+            }
+            json!({ "ok": true, "open": win.is_some() })
+        }
         "quit" => json!({ "ok": true, "quitting": true }),
         other => json!({ "ok": false, "error": format!("Unknown command: {other}") }),
     }
@@ -1088,7 +1201,7 @@ pub fn run(args: &[String]) {
             choose_output_folder,
             set_shortcut,
             set_show_shot_button,
-            move_unsaved_to_folder,
+            recover_unsaved,
             dismiss_unsaved_banner,
         ])
         .setup(move |app| {
@@ -1123,7 +1236,7 @@ pub fn run(args: &[String]) {
                     "shot-area" => begin_area_shot(),
                     "shot-screen" => {
                         save_last_mode("screen");
-                        trigger_shot_async(None);
+                        trigger_shot_async(None, None);
                     }
                     "settings" => open_settings_window(),
                     _ => {}
@@ -1148,7 +1261,10 @@ pub fn run(args: &[String]) {
 
             // If files remain in unsaved/ from an earlier run, surface recovery UI.
             let cfg_dir_now = runtime().lock().unwrap().config_dir.clone();
-            if test_control_dir.is_none() && !list_unsaved_pdfs(&cfg_dir_now).is_empty() {
+            // With the Shot Button off, nothing else would show that pdfShot is running.
+            if test_control_dir.is_none()
+                && (!settings.show_shot_button || !list_unsaved_pdfs(&cfg_dir_now).is_empty())
+            {
                 open_settings_window();
             }
 
@@ -1158,6 +1274,14 @@ pub fn run(args: &[String]) {
 
             Ok(())
         })
-        .run(tauri::generate_context!())
-        .expect("error while running pdfShot");
+        .build(tauri::generate_context!())
+        .expect("error while running pdfShot")
+        .run(|_app, event| match event {
+            // Opening pdfShot while it already runs: show something, as it has no Dock icon.
+            #[cfg(target_os = "macos")]
+            tauri::RunEvent::Reopen { .. } => open_settings_window(),
+            // Closing the Settings window must not quit; only Quit does (it sets a code).
+            tauri::RunEvent::ExitRequested { code: None, api, .. } => api.prevent_exit(),
+            _ => {}
+        });
 }

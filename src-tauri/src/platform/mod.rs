@@ -62,6 +62,13 @@ pub mod macos {
             save_as_cb: extern "C" fn(*const c_char, *const c_char),
         );
         fn pdfshot_mac_hide_preview();
+        fn pdfshot_mac_show_error(text: *const c_char, permission: c_int);
+        fn pdfshot_mac_set_save_format(format: *const c_char);
+        fn pdfshot_mac_export_image(
+            pdf_path: *const c_char,
+            dest: *const c_char,
+            format: *const c_char,
+        ) -> c_int;
         fn pdfshot_mac_set_preview_note(text: *const c_char, is_warning: c_int);
         fn pdfshot_mac_update_preview_path(pdf_path: *const c_char);
         fn pdfshot_mac_copy_pdf_file(path: *const c_char) -> c_int;
@@ -205,8 +212,41 @@ pub mod macos {
         }
     }
 
+    /// Tells the user that a Shot failed. `permission` adds a button to System Settings.
+    pub fn show_error(text: &str, permission: bool) {
+        if let Ok(c) = CString::new(text.replace('\0', " ")) {
+            unsafe { pdfshot_mac_show_error(c.as_ptr(), permission as c_int) }
+        }
+    }
+
     pub fn hide_preview() {
         unsafe { pdfshot_mac_hide_preview() }
+    }
+
+    /// File type preselected in the Save As dialog: "pdf", "png", "jpeg" or "tiff".
+    pub fn set_save_format(format: &str) {
+        if let Ok(c) = CString::new(format) {
+            unsafe { pdfshot_mac_set_save_format(c.as_ptr()) }
+        }
+    }
+
+    pub fn export_image(
+        pdf: &std::path::Path,
+        dest: &std::path::Path,
+        format: &str,
+    ) -> Result<(), String> {
+        use std::os::unix::ffi::OsStrExt;
+        let c = |b: &[u8]| CString::new(b).map_err(|e| e.to_string());
+        let (p, d, f) = (
+            c(pdf.as_os_str().as_bytes())?,
+            c(dest.as_os_str().as_bytes())?,
+            c(format.as_bytes())?,
+        );
+        match unsafe { pdfshot_mac_export_image(p.as_ptr(), d.as_ptr(), f.as_ptr()) } {
+            0 => Ok(()),
+            1 => Err("the picture could not be read from the PDF".to_string()),
+            _ => Err("the file could not be written".to_string()),
+        }
     }
 
     pub fn set_preview_note(text: &str, is_warning: bool) {

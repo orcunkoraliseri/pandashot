@@ -115,6 +115,9 @@ case "${TICKET}" in
   T07b)
     uv run --no-project --no-build --with pikepdf==8.15.1 --with pypdfium2==5.16.1 --with pillow python3 "${ROOT_DIR}/checks/t07b_settings_recovery.py"
     ;;
+  T07c)
+    uv run --no-project --no-build --with pillow python3 "${ROOT_DIR}/checks/t07c_formats.py"
+    ;;
   T08)
     uv run --no-project --no-build --with pikepdf==8.15.1 --with pypdfium2==5.16.1 --with pillow python3 "${ROOT_DIR}/checks/t08_release.py"
     ;;

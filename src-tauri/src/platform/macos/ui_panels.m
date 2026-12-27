@@ -36,7 +36,11 @@ static NSImageView *g_preview_thumb = nil;
 static NSString *g_preview_pdf_path = nil;
 static BOOL g_preview_renaming = NO;
 static NSSavePanel *g_save_panel = nil;
+static NSString *g_save_format = @"pdf";
 static NSAlert *g_turn_off_alert = nil;
+static NSAlert *g_error_alert = nil;
+static id g_tb_click_monitor = nil;
+static NSUInteger g_tb_opened = 0;
 
 static EventHotKeyRef g_main_hotkey_ref = NULL;
 static EventHotKeyRef g_tb_enter_ref = NULL;
@@ -50,6 +54,8 @@ static OSType four_char_sig(const char *s) {
 // =========================================================================
 // Carbon Global Hotkey (main shortcut + temporary toolbar Enter/Esc)
 // =========================================================================
+static void close_toolbar_internal(void);
+
 static OSStatus hotkey_event_handler(EventHandlerCallRef next, EventRef event, void *userData) {
     (void)next;
     (void)userData;
@@ -62,17 +68,13 @@ static OSStatus hotkey_event_handler(EventHandlerCallRef next, EventRef event, v
     } else if (hkId.id == 2 && g_toolbar && g_toolbar.isVisible) {
         // Enter starts preselected mode.
         NSString *mode = g_tb_selected ?: @"screen";
-        [g_toolbar orderOut:nil];
-        if (g_tb_enter_ref) { UnregisterEventHotKey(g_tb_enter_ref); g_tb_enter_ref = NULL; }
-        if (g_tb_esc_ref) { UnregisterEventHotKey(g_tb_esc_ref); g_tb_esc_ref = NULL; }
+        close_toolbar_internal();
         if (g_toolbar_mode_cb) {
             g_toolbar_mode_cb([mode UTF8String]);
         }
     } else if (hkId.id == 3 && g_toolbar && g_toolbar.isVisible) {
         // Esc closes toolbar.
-        [g_toolbar orderOut:nil];
-        if (g_tb_enter_ref) { UnregisterEventHotKey(g_tb_enter_ref); g_tb_enter_ref = NULL; }
-        if (g_tb_esc_ref) { UnregisterEventHotKey(g_tb_esc_ref); g_tb_esc_ref = NULL; }
+        close_toolbar_internal();
     }
     return noErr;
 }
@@ -163,6 +165,35 @@ static void ask_turn_off_shot_button(void) {
     g_turn_off_alert = nil;
     [prior activateWithOptions:0];
     if (res == NSAlertFirstButtonReturn && g_button_turn_off_cb) g_button_turn_off_cb();
+}
+
+// Says why a Shot failed: without this a failed Shot looks like nothing happened.
+void pdfshot_mac_show_error(const char *text, int permission) {
+    NSString *info = text ? [NSString stringWithUTF8String:text] : @"";
+    // performBlock, not dispatch: a modal alert must not block the main dispatch queue.
+    CFRunLoopPerformBlock(CFRunLoopGetMain(), kCFRunLoopCommonModes, ^{
+        if (g_error_alert) return;
+        NSRunningApplication *prior = [[NSWorkspace sharedWorkspace] frontmostApplication];
+        NSAlert *alert = [[NSAlert alloc] init];
+        alert.alertStyle = NSAlertStyleWarning;
+        alert.messageText = @"The Shot was not taken";
+        alert.informativeText = info ?: @"";
+        if (permission) [alert addButtonWithTitle:@"Open System Settings"];
+        NSButton *ok = [alert addButtonWithTitle:permission ? @"Close" : @"OK"];
+        if (permission) ok.keyEquivalent = @"\033";
+        raise_dialog(alert.window);
+        g_error_alert = alert;
+        [NSApp activateIgnoringOtherApps:YES];
+        NSModalResponse res = [alert runModal];
+        g_error_alert = nil;
+        if (permission && res == NSAlertFirstButtonReturn) {
+            [[NSWorkspace sharedWorkspace] openURL:[NSURL URLWithString:
+                @"x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture"]];
+        } else {
+            [prior activateWithOptions:0];
+        }
+    });
+    CFRunLoopWakeUp(CFRunLoopGetMain());
 }
 
 @interface PdfShotButtonView : NSView
@@ -307,6 +338,10 @@ static void update_toolbar_selection_style(void) {
 }
 
 static void close_toolbar_internal(void) {
+    if (g_tb_click_monitor) {
+        [NSEvent removeMonitor:g_tb_click_monitor];
+        g_tb_click_monitor = nil;
+    }
     if (g_toolbar) {
         [g_toolbar orderOut:nil];
     }
@@ -409,6 +444,17 @@ void pdfshot_mac_show_toolbar(
             EventHotKeyID escId = { four_char_sig("PSHT"), 3 };
             RegisterEventHotKey(53, 0, escId, GetApplicationEventTarget(), 0, &g_tb_esc_ref);
         }
+        // An open toolbar takes Enter and Esc from every app, so it must not stay open:
+        // a click elsewhere or 15 seconds without a choice closes it.
+        if (!g_tb_click_monitor) {
+            g_tb_click_monitor = [NSEvent addGlobalMonitorForEventsMatchingMask:
+                (NSEventMaskLeftMouseDown | NSEventMaskRightMouseDown)
+                handler:^(NSEvent *ev) { (void)ev; close_toolbar_internal(); }];
+        }
+        NSUInteger opened = ++g_tb_opened;
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 15 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{
+            if (opened == g_tb_opened) close_toolbar_internal();
+        });
     };
     if ([NSThread isMainThread]) work();
     else dispatch_sync(dispatch_get_main_queue(), work);
@@ -456,7 +502,33 @@ void pdfshot_mac_hide_toolbar(void) {
 }
 @end
 
+// File types offered in Save As. The first extension is the one we write.
+static NSArray<NSArray *> *save_formats(void) {
+    return @[
+        @[@"pdf", @"PDF (searchable)", UTTypePDF, @[@"pdf"]],
+        @[@"png", @"PNG", UTTypePNG, @[@"png"]],
+        @[@"jpeg", @"JPEG", UTTypeJPEG, @[@"jpeg", @"jpg"]],
+        @[@"tiff", @"TIFF", UTTypeTIFF, @[@"tiff", @"tif"]],
+    ];
+}
+
+// Sets the dialog to one file type and gives the name its extension. Only a known
+// extension is replaced: Shot names contain dots ("Title 2026-12-26 19.49").
+static void apply_save_format(NSSavePanel *panel, NSUInteger index) {
+    NSString *name = panel.nameFieldStringValue ?: @"";
+    for (NSArray *f in save_formats()) {
+        if ([f[3] containsObject:name.pathExtension.lowercaseString]) {
+            name = [name stringByDeletingPathExtension];
+            break;
+        }
+    }
+    NSArray *chosen = save_formats()[index];
+    panel.allowedContentTypes = @[chosen[2]];
+    panel.nameFieldStringValue = [name stringByAppendingPathExtension:[chosen[3] firstObject]];
+}
+
 @interface PdfShotPreviewTarget : NSObject <NSTextFieldDelegate>
+- (void)pickSaveFormat:(NSPopUpButton *)sender;
 - (void)doOpen:(id)sender;
 - (void)doSave:(id)sender;
 - (void)doSaveAs:(id)sender;
@@ -466,8 +538,12 @@ void pdfshot_mac_hide_toolbar(void) {
 - (void)doClose:(id)sender;
 @end
 static PdfShotPreviewTarget *g_preview_target = nil;
+void pdfshot_mac_set_preview_note(const char *text, int is_warning);
 
 @implementation PdfShotPreviewTarget
+- (void)pickSaveFormat:(NSPopUpButton *)sender {
+    if (g_save_panel) apply_save_format(g_save_panel, (NSUInteger)sender.indexOfSelectedItem);
+}
 - (void)doOpen:(id)sender {
     (void)sender;
     if (g_preview_pdf_path) {
@@ -490,10 +566,26 @@ static PdfShotPreviewTarget *g_preview_target = nil;
     NSString *src = [g_preview_pdf_path copy];
     NSRunningApplication *prior = [[NSWorkspace sharedWorkspace] frontmostApplication];
     NSSavePanel *panel = [NSSavePanel savePanel];
-    panel.title = @"Save PDF As";
-    panel.message = @"Choose where to save this PDF.";
+    panel.title = @"Save As";
+    panel.message = @"PDF moves the file. An image format saves a copy and keeps the PDF.";
     panel.nameFieldStringValue = [src lastPathComponent];
-    panel.allowedContentTypes = @[UTTypePDF];
+    panel.extensionHidden = NO;
+    NSPopUpButton *popup = [[NSPopUpButton alloc] initWithFrame:NSMakeRect(70, 8, 190, 26) pullsDown:NO];
+    NSUInteger selected = 0;
+    for (NSArray *f in save_formats()) {
+        if ([f[0] isEqualToString:g_save_format]) selected = (NSUInteger)popup.numberOfItems;
+        [popup addItemWithTitle:f[1]];
+    }
+    [popup selectItemAtIndex:(NSInteger)selected];
+    popup.target = self;
+    popup.action = @selector(pickSaveFormat:);
+    NSTextField *label = [NSTextField labelWithString:@"Format:"];
+    label.frame = NSMakeRect(12, 12, 56, 18);
+    NSView *accessory = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, 272, 42)];
+    [accessory addSubview:label];
+    [accessory addSubview:popup];
+    panel.accessoryView = accessory;
+    apply_save_format(panel, selected);
     panel.canCreateDirectories = YES;
     raise_dialog(panel);
     g_save_panel = panel;
@@ -542,7 +634,13 @@ static PdfShotPreviewTarget *g_preview_target = nil;
     if (g_preview_pdf_path) {
         NSURL *url = [NSURL fileURLWithPath:g_preview_pdf_path];
         NSURL *trashed = nil;
-        [[NSFileManager defaultManager] trashItemAtURL:url resultingItemURL:&trashed error:nil];
+        NSError *err = nil;
+        if (![[NSFileManager defaultManager] trashItemAtURL:url resultingItemURL:&trashed error:&err]) {
+            // Keep the preview: closing it would look as if the PDF was deleted.
+            NSString *why = [NSString stringWithFormat:@"Not deleted: %@", err.localizedDescription ?: @"unknown error"];
+            pdfshot_mac_set_preview_note(why.UTF8String, 1);
+            return;
+        }
     }
     if (g_preview) [g_preview orderOut:nil];
     if (g_preview_action_cb) g_preview_action_cb("delete");
@@ -699,6 +797,13 @@ void pdfshot_mac_hide_preview(void) {
     else dispatch_sync(dispatch_get_main_queue(), work);
 }
 
+void pdfshot_mac_set_save_format(const char *format) {
+    NSString *f = format ? [NSString stringWithUTF8String:format] : @"pdf";
+    dispatch_block_t work = ^{ g_save_format = f ?: @"pdf"; };
+    if ([NSThread isMainThread]) work();
+    else dispatch_sync(dispatch_get_main_queue(), work);
+}
+
 // Small line above the preview buttons: a warning, or where Save will put the PDF.
 void pdfshot_mac_set_preview_note(const char *text, int is_warning) {
     NSString *note = text ? [NSString stringWithUTF8String:text] : @"";
@@ -787,6 +892,7 @@ char *pdfshot_mac_ui_state_json(void) {
             @"save_panel_visible": (g_save_panel && g_save_panel.isVisible) ? @YES : @NO,
             @"save_panel_name": g_save_panel ? (g_save_panel.nameFieldStringValue ?: @"") : @"",
             @"turn_off_dialog_visible": (g_turn_off_alert && g_turn_off_alert.window.isVisible) ? @YES : @NO,
+            @"error_dialog_text": g_error_alert ? g_error_alert.informativeText : @"",
             @"preview_renaming": g_preview_renaming ? @YES : @NO,
             @"app_is_active": [NSApp isActive] ? @YES : @NO,
         };
@@ -832,6 +938,17 @@ void pdfshot_mac_test_ui(const char *what) {
                     [(NSButton *)sub performClick:nil];
                 }
             }
+        } else if ([cmd hasPrefix:@"save_as_format:"] && g_save_panel) {
+            for (NSView *sub in g_save_panel.accessoryView.subviews) {
+                if ([sub isKindOfClass:[NSPopUpButton class]]) {
+                    [(NSPopUpButton *)sub selectItemAtIndex:[[cmd substringFromIndex:15] integerValue]];
+                    [g_preview_target pickSaveFormat:(NSPopUpButton *)sub];
+                }
+            }
+        } else if ([cmd isEqualToString:@"delete_click"]) {
+            [g_preview_target doDelete:nil];
+        } else if ([cmd isEqualToString:@"error_close"]) {
+            [g_error_alert.buttons.lastObject performClick:nil];
         } else if ([cmd isEqualToString:@"save_as_cancel"]) {
             [g_save_panel cancel:nil];
         }

@@ -27,7 +27,9 @@ fn main() {
     {
         let bridge = manifest_dir.join("src/platform/macos/macos_bridge.m");
         let ui_panels = manifest_dir.join("src/platform/macos/ui_panels.m");
+        let export = manifest_dir.join("src/platform/macos/export_image.m");
         println!("cargo:rerun-if-changed={}", bridge.display());
+        println!("cargo:rerun-if-changed={}", export.display());
         println!("cargo:rerun-if-changed={}", ui_panels.display());
         let mut build = cc::Build::new();
         build
@@ -39,11 +41,13 @@ fn main() {
         if ui_panels.is_file() {
             build.file(&ui_panels);
         }
+        build.file(&export);
         build.compile("pdfshot_macos_bridge");
         println!("cargo:rustc-link-lib=framework=AppKit");
         println!("cargo:rustc-link-lib=framework=Carbon");
         println!("cargo:rustc-link-lib=framework=CoreGraphics");
         println!("cargo:rustc-link-lib=framework=Foundation");
+        println!("cargo:rustc-link-lib=framework=ImageIO");
         println!("cargo:rustc-link-lib=framework=PDFKit");
         println!("cargo:rustc-link-lib=framework=UniformTypeIdentifiers");
     }

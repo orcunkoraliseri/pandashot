@@ -6,7 +6,7 @@ use std::sync::Mutex;
 use serde::{Deserialize, Serialize};
 
 use crate::branding;
-use crate::capture::geometry::{crop_rect_to_pixels, select_monitor_for_point};
+use crate::capture::geometry::{crop_rect_to_pixels, monitor_to_capture};
 use crate::capture::{CaptureBackend, CaptureError};
 use crate::image_io::{crop_rgb_exact, DecodedImage};
 use crate::naming::{
@@ -144,6 +144,7 @@ pub fn take_shot(
         output_dir,
         unsaved_dir,
         area,
+        None,
         expect_window_ids,
         title_override,
         timestamp_override,
@@ -156,18 +157,22 @@ pub fn take_shot(
 
 /// Captures a Screen Shot or Area Shot and saves the exact lossless PDF atomically to
 /// `output_dir` (or `unsaved_dir` if `output_dir` fails). `add_text` finishes the job.
+/// `area_monitor` is the monitor the Area was drawn on.
+#[allow(clippy::too_many_arguments)]
 pub fn capture_and_save(
     backend: &dyn CaptureBackend,
     output_dir: &Path,
     unsaved_dir: &Path,
     area: Option<AreaRectPt>,
+    area_monitor: Option<u32>,
     expect_window_ids: &[u32],
     title_override: Option<&str>,
     timestamp_override: Option<&str>,
 ) -> Result<(ShotOutcome, PendingText), CaptureError> {
     let monitors = backend.list_monitors()?;
     let (px, py) = backend.pointer_location().unwrap_or((0.0, 0.0));
-    let monitor = select_monitor_for_point(&monitors, px, py).ok_or(CaptureError::NoMonitor)?;
+    let monitor =
+        monitor_to_capture(&monitors, area_monitor, (px, py)).ok_or(CaptureError::NoMonitor)?;
 
     let fallback_title = if area.is_some() { "Area" } else { "Screen" };
     let title = title_override

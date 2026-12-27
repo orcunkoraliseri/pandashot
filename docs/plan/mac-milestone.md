@@ -38,6 +38,8 @@ Document Shot comes with the browser extension.
 9. A small preview then offers open, save, save as, rename, copy and delete. Save As asks where to
    save and moves the PDF there. Save moves it to the last Save As folder without asking and
    closes the preview; before any Save As it stays in the normal folder. The automatic save in Decision 8 stays. (Owner, 2026-12-27.)
+   Save As also offers PNG, JPEG and TIFF (Owner, 2026-12-27). These write a copy at the same
+   pixel size and keep the PDF; PNG and TIFF are exact, JPEG is not. Save always saves the PDF.
 10. No account, upload or tracking. This milestone makes no network connections at all. The
     update check (can be switched off, asks before installing) moved to the public release
     milestone, because there is no public release to check yet.
@@ -404,6 +406,16 @@ Verify: `checks/run.sh T07a` and all of these pass:
 - Timer tests cover closing at 6 seconds and waiting while the pointer is on it.
 OWNER: try all six actions, paste the copied file into Finder, and check the 6 seconds and the
 pause under the pointer. Confirm typing in another app is not interrupted.
+
+### T07c: Save As formats and opening again
+Status: automated checks passed, owner test pending
+Blocked by: T07a
+Delivers: The Save As dialog has a format menu (PDF, PNG, JPEG, TIFF) and remembers the last one.
+Opening pdfShot while it runs shows Settings, because there is no Dock icon. Starting it with the
+Shot Button off also shows Settings. Closing Settings does not quit pdfShot.
+Files: `src-tauri/`, `checks/t07c*`
+Verify: `checks/run.sh T07c`
+OWNER: save one Shot in each format; open pdfShot from Applications while it is running.
 
 ### T07b: Settings and folder recovery
 Status: automated checks passed, owner test pending

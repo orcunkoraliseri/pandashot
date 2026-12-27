@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>pdfShot</title>
+<meta name="description" content="Free, open-source screenshots for Mac, saved as exact, searchable PDFs.">
+<style>
+:root { --bg:#fbfaf7; --ink:#1b2430; --soft:#5a6573; --line:#dcd9d0; --accent:#1a529e; --on:#fff; }
+@media (prefers-color-scheme: dark) { :root { --bg:#141a22; --ink:#eef1f5; --soft:#a5b0bd; --line:#303a47; --accent:#7fb0f0; --on:#10161d; } }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--ink); font:17px/1.6 -apple-system, "Segoe UI", Roboto, sans-serif; }
+main, header, footer { max-width:760px; margin:0 auto; padding:0 24px; }
+header { display:flex; justify-content:space-between; align-items:center; padding-top:24px; }
+header strong { font-size:19px; }
+button.lang { font:inherit; font-size:15px; color:var(--ink); background:none; border:1px solid var(--line); border-radius:8px; padding:6px 14px; cursor:pointer; }
+h1 { font-size:clamp(34px, 7vw, 54px); line-height:1.1; letter-spacing:-.02em; margin:72px 0 20px; text-wrap:balance; }
+.lead { font-size:20px; color:var(--soft); max-width:56ch; margin:0 0 32px; }
+a { color:var(--accent); }
+a.get { display:inline-block; background:var(--accent); color:var(--on); text-decoration:none; font-weight:600; padding:14px 26px; border-radius:10px; }
+a:focus-visible, button:focus-visible { outline:3px solid var(--accent); outline-offset:3px; }
+.note { font-size:15px; color:var(--soft); margin:14px 0 0; }
+h2 { font-size:25px; margin:72px 0 12px; }
+dl { margin:0; }
+dl div { border-top:1px solid var(--line); padding:16px 0; }
+dt { font-weight:600; }
+dd { margin:2px 0 0; color:var(--soft); }
+li { margin:8px 0; }
+footer { border-top:1px solid var(--line); margin-top:80px; padding-top:20px; padding-bottom:48px; font-size:15px; color:var(--soft); }
+[lang=tr] .en, [lang=en] .tr { display:none; }
+</style>
+</head>
+<body>
+<header>
+  <strong data-name></strong>
+  <button class="lang" type="button" id="lang"></button>
+</header>
+<main>
+  <h1><span class="en">Screenshots you can search.</span><span class="tr">İçinde arama yapabileceğiniz ekran görüntüleri.</span></h1>
+  <p class="lead">
+    <span class="en"><span data-name></span> saves your Mac screen as a PDF with exactly the same pixels, and makes the text in it searchable. Free and open source.</span>
+    <span class="tr"><span data-name></span>, Mac ekranınızı birebir aynı piksellerle PDF olarak kaydeder ve içindeki metni aranabilir yapar. Ücretsiz ve açık kaynaklı.</span>
+  </p>
+  <a class="get" data-download><span class="en">Download for Mac</span><span class="tr">Mac için indir</span></a>
+  <p class="note"><span class="en">macOS 13 or later, Apple silicon and Intel.</span><span class="tr">macOS 13 veya üstü, Apple silicon ve Intel.</span></p>
+
+  <h2><span class="en">What it does</span><span class="tr">Neler yapar</span></h2>
+  <dl>
+    <div><dt><span class="en">Exact picture</span><span class="tr">Birebir görüntü</span></dt>
+      <dd><span class="en">Full Retina resolution with lossless compression. The page has the same size as on your screen.</span><span class="tr">Tam Retina çözünürlük, kayıpsız sıkıştırma. Sayfa, ekranınızdakiyle aynı boyuttadır.</span></dd></div>
+    <div><dt><span class="en">Searchable text</span><span class="tr">Aranabilir metin</span></dt>
+      <dd><span class="en">English and Turkish text is recognised on your Mac, so you can search and copy it.</span><span class="tr">İngilizce ve Türkçe metin Mac’inizde tanınır; arayabilir ve kopyalayabilirsiniz.</span></dd></div>
+    <div><dt><span class="en">PDF, PNG, JPEG or TIFF</span><span class="tr">PDF, PNG, JPEG veya TIFF</span></dt>
+      <dd><span class="en">Every screenshot is a PDF. Save As can also write a copy as an image.</span><span class="tr">Her ekran görüntüsü PDF’tir. Farklı Kaydet ile resim kopyası da alabilirsiniz.</span></dd></div>
+    <div><dt><span class="en">Private</span><span class="tr">Gizli</span></dt>
+      <dd><span class="en">No account, no upload, no tracking. The app makes no network connections.</span><span class="tr">Hesap yok, yükleme yok, takip yok. Uygulama hiçbir ağ bağlantısı kurmaz.</span></dd></div>
+  </dl>
+
+  <h2><span class="en">Install</span><span class="tr">Kurulum</span></h2>
+  <ol class="en">
+    <li>Open the downloaded file and drag <span data-name></span> to Applications.</li>
+    <li>Open it. macOS will warn you, because the app is not registered with Apple. Go to System Settings, Privacy &amp; Security, and choose Open Anyway.</li>
+    <li>Take a screenshot with Cmd+Shift+7, and allow Screen Recording when asked.</li>
+  </ol>
+  <ol class="tr">
+    <li>İndirdiğiniz dosyayı açın ve <span data-name></span> simgesini Uygulamalar klasörüne sürükleyin.</li>
+    <li>Uygulamayı açın. Apple’a kayıtlı olmadığı için macOS sizi uyarır. Sistem Ayarları, Gizlilik ve Güvenlik bölümünde Yine de Aç’ı seçin.</li>
+    <li>Cmd+Shift+7 ile ekran görüntüsü alın ve istendiğinde Ekran Kaydı izni verin.</li>
+  </ol>
+</main>
+<footer>
+  <a data-repo><span class="en">Source code</span><span class="tr">Kaynak kodu</span></a> · GPL-3.0
+</footer>
+<script>
+// The only place to change the name and links.
+const NAME = "pdfShot";
+const REPO = "https://github.com/orcunkoraliseri/pdfShot";
+const FILE = "pdfShot.dmg";
+
+document.title = NAME;
+document.querySelectorAll("[data-name]").forEach(e => e.textContent = NAME);
+document.querySelector("[data-repo]").href = REPO;
+document.querySelector("[data-download]").href = `${REPO}/releases/latest/download/${FILE}`;
+const root = document.documentElement, button = document.getElementById("lang");
+function show(lang) { root.lang = lang; button.textContent = lang === "tr" ? "English" : "Türkçe"; }
+button.onclick = () => show(root.lang === "tr" ? "en" : "tr");
+show((navigator.language || "").startsWith("tr") ? "tr" : "en");
+</script>
+</body>
+</html>

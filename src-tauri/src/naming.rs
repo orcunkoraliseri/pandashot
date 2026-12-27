@@ -130,11 +130,8 @@ pub fn write_bytes_atomic_no_overwrite(
     loop {
         let name = build_pdf_filename(&safe_title, timestamp, suffix);
         let candidate = dir.join(name);
-        match fs::hard_link(&tmp_path, &candidate) {
-            Ok(()) => {
-                let _ = fs::remove_file(&tmp_path);
-                return Ok(candidate);
-            }
+        match move_new(&tmp_path, &candidate) {
+            Ok(()) => return Ok(candidate),
             Err(err) if err.kind() == ErrorKind::AlreadyExists => {
                 suffix = suffix.saturating_add(1);
                 if suffix > 10_000 {
@@ -150,6 +147,36 @@ pub fn write_bytes_atomic_no_overwrite(
                 return Err(err);
             }
         }
+    }
+}
+
+/// Moves `src` to `dest` in the same folder tree, failing with `AlreadyExists` instead of
+/// overwriting. Disks without hard links (exFAT USB sticks, some network disks) get an
+/// empty placeholder first, which reserves the name just as safely.
+fn move_new(src: &Path, dest: &Path) -> io::Result<()> {
+    match fs::hard_link(src, dest) {
+        Ok(()) => fs::remove_file(src),
+        Err(err)
+            if matches!(
+                err.raw_os_error(),
+                Some(libc::ENOTSUP) | Some(libc::EOPNOTSUPP) | Some(libc::EPERM) | Some(libc::ENOSYS)
+            ) =>
+        {
+            OpenOptions::new().write(true).create_new(true).open(dest)?;
+            fs::rename(src, dest).inspect_err(|_| {
+                let _ = fs::remove_file(dest);
+            })
+        }
+        Err(err) => Err(err),
+    }
+}
+
+/// True if both paths are one file, as with `foo.pdf` and `Foo.pdf` on a Mac disk.
+fn same_single_file(a: &Path, b: &Path) -> bool {
+    use std::os::unix::fs::MetadataExt;
+    match (fs::symlink_metadata(a), fs::symlink_metadata(b)) {
+        (Ok(x), Ok(y)) => x.dev() == y.dev() && x.ino() == y.ino() && x.nlink() == 1,
+        _ => false,
     }
 }
 
@@ -179,9 +206,13 @@ pub fn rename_pdf_safe(current_path: &Path, new_name_input: &str) -> io::Result<
         if target == current_path {
             return Ok(target);
         }
-        match fs::hard_link(current_path, &target) {
-            Ok(()) => {
-                fs::remove_file(current_path)?;
+        match move_new(current_path, &target) {
+            Ok(()) => return Ok(target),
+            Err(err)
+                if err.kind() == ErrorKind::AlreadyExists
+                    && same_single_file(current_path, &target) =>
+            {
+                fs::rename(current_path, &target)?;
                 return Ok(target);
             }
             Err(err) if err.kind() == ErrorKind::AlreadyExists => {
@@ -219,11 +250,8 @@ pub fn move_file_no_overwrite(src: &Path, dest_dir: &Path) -> io::Result<PathBuf
             format!("{safe_stem} {suffix}.pdf")
         };
         let candidate = dest_dir.join(filename);
-        match fs::hard_link(src, &candidate) {
-            Ok(()) => {
-                fs::remove_file(src)?;
-                return Ok(candidate);
-            }
+        match move_new(src, &candidate) {
+            Ok(()) => return Ok(candidate),
             Err(err) if err.kind() == ErrorKind::AlreadyExists => {
                 suffix = suffix.saturating_add(1);
                 if suffix > 10_000 {
@@ -352,11 +380,8 @@ fn write_raw_name_no_overwrite(dir: &Path, safe_stem: &str, bytes: &[u8]) -> io:
             format!("{safe_stem} {suffix}.pdf")
         };
         let candidate = dir.join(name);
-        match fs::hard_link(&tmp_path, &candidate) {
-            Ok(()) => {
-                let _ = fs::remove_file(&tmp_path);
-                return Ok(candidate);
-            }
+        match move_new(&tmp_path, &candidate) {
+            Ok(()) => return Ok(candidate),
             Err(err) if err.kind() == ErrorKind::AlreadyExists => {
                 suffix = suffix.saturating_add(1);
             }
@@ -371,6 +396,41 @@ fn write_raw_name_no_overwrite(dir: &Path, safe_stem: &str, bytes: &[u8]) -> io:
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Set PDFSHOT_TEST_DIR to a folder on another disk (such as exFAT) to test it there.
+    #[test]
+    fn saves_moves_and_renames_without_overwriting() {
+        let base = std::env::var_os("PDFSHOT_TEST_DIR")
+            .map(PathBuf::from)
+            .unwrap_or_else(std::env::temp_dir);
+        let dir = base.join(format!("pdfshot-disk-{}", std::process::id()));
+        let local = std::env::temp_dir().join(format!("pdfshot-local-{}", std::process::id()));
+        fs::create_dir_all(&local).unwrap();
+        let save = |b: &[u8]| write_bytes_atomic_no_overwrite(&dir, "T", "S", "1", b).unwrap();
+        let (a, b) = (save(b"a"), save(b"b"));
+        assert!(a.ends_with("T 1.pdf") && b.ends_with("T 1 2.pdf"));
+        let src = local.join("T 1.pdf");
+        fs::write(&src, b"c").unwrap();
+        let c = move_file_no_overwrite(&src, &dir).unwrap();
+        assert!(c.ends_with("T 1 3.pdf") && !src.exists());
+        let d = rename_pdf_safe(&c, "T 1").unwrap();
+        assert!(d.ends_with("T 1 3.pdf"));
+        // Changing only the case keeps one file and adds no number.
+        let e = rename_pdf_safe(&a, "t 1").unwrap();
+        assert!(e.ends_with("t 1.pdf"));
+        assert!(replace_pdf_if_unchanged(&e, b"a", b"text").unwrap());
+        let mut names: Vec<_> = fs::read_dir(&dir)
+            .unwrap()
+            .map(|f| f.unwrap().file_name().into_string().unwrap())
+            .filter(|n| !n.starts_with("._"))
+            .collect();
+        names.sort();
+        assert_eq!(names, ["T 1 2.pdf", "T 1 3.pdf", "t 1.pdf"]);
+        let read = |p: &Path| fs::read(p).unwrap();
+        assert_eq!((read(&e), read(&b), read(&d)), (b"text".to_vec(), b"b".to_vec(), b"c".to_vec()));
+        fs::remove_dir_all(&dir).unwrap();
+        fs::remove_dir_all(&local).unwrap();
+    }
 
     #[test]
     fn move_to_chosen_path_moves_replaces_and_keeps_source_on_error() {
