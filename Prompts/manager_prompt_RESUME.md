@@ -5,6 +5,10 @@ the plan. Old log entries move to `Prompts/archive/` when the log passes about 1
 
 > **START HERE (new session)**
 >
+> **If this computer runs Windows:** the owner has moved to the Windows PC with GitHub's Download ZIP
+> and pastes only this file. Go straight to "Windows version" below and start with its first session
+> steps. Do not ask the owner to explain again.
+>
 > **What this is:** PandaShot a free, open-source screenshot tool whose output is
 > an accurate PDF. Terms are in `GLOSSARY.md`.
 >
@@ -74,11 +78,15 @@ No Windows code exists and nothing was tried on Windows yet. The points below co
 code on 2026-12-27; "proposed" means not decided.
 
 **First session on the PC**
-1. Clone `https://github.com/orcunkoraliseri/pandashot.git`. Set the commit address again, because
-   it is saved per computer: `git config user.email 31666573+orcunkoraliseri@users.noreply.github.com`.
-2. Install Git, Node.js, Rust (MSVC version) and Visual Studio Build Tools with "Desktop development
+1. The folder comes from a ZIP (`pandashot-main`), so it has no Git connection. Install Git if it is
+   missing, then connect the folder before changing any file: `git init -b main`,
+   `git remote add origin https://github.com/orcunkoraliseri/pandashot.git`, `git fetch origin`,
+   `git reset origin/main` (keeps all files), `git branch -u origin/main`. `git status` should then
+   show no real changes; if it does, look before restoring anything. Set the commit address:
+   `git config user.email 31666573+orcunkoraliseri@users.noreply.github.com`.
+2. Install Node.js, Rust (MSVC version) and Visual Studio Build Tools with "Desktop development
    with C++". Tauri also needs WebView2, normally already in Windows 11.
-3. Not in the clone, because git ignores them: private samples, the signing certificate, built
+3. Not in the ZIP, because git ignores them: private samples, the signing certificate, built
    programs, and the text-reading program with its language files. The Mac chat history and memory
    are not there either: this file is the whole handover.
 4. Agree the plan with the owner, write it as `docs/plan/windows-milestone.md`, then make one
