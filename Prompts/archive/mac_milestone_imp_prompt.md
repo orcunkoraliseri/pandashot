@@ -1,6 +1,6 @@
 # IMP prompt: check the Mac milestone plan before Gemini builds
 
-Use: in a terminal, run `cd ~/Desktop/pdf_software && opencode`, stay in Plan mode, and paste
+Use: in a terminal, run `cd ~/Desktop/PandaShot && opencode`, stay in Plan mode, and paste
 the block below. This prompt checks the plan only. The build check is a separate, later step.
 
 ````text
@@ -14,7 +14,7 @@ code is not a finding. Look for missing decisions, tickets that are too big or i
 order, and checks that could pass while the result is wrong. Do not flatter the plan.
 
 PROJECT
-pdfShot (working name) is a screenshot tool whose output is an accurate PDF. This milestone is a
+PandaShot (working name) is a screenshot tool whose output is an accurate PDF. This milestone is a
 macOS app for the owner's own daily use: Area Shot and Screen Shot with searchable text. The
 project is not in your skill's project table. Use the red lines below instead.
 
@@ -54,7 +54,7 @@ QUESTIONS YOU MUST ANSWER
    P3, alpha, night or True Tone settings, and whether `screencapture` is a fair, independent
    reference that should match with 0 differences.
 2. macOS 13: which capture method works on 13 and also on current macOS, can it be built with
-   SDK 13.3, and can it leave out pdfShot's own windows?
+   SDK 13.3, and can it leave out PandaShot's own windows?
 3. Text recognition: is a bundled Tesseract realistic for Apple Silicon and Intel? Are 95% of
    words, 20 seconds and 5 seconds sensible limits? Should a small trial come before T01 or T02?
 4. Permission: which process does macOS give Screen Recording permission to when Gemini starts

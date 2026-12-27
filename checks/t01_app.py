@@ -252,6 +252,7 @@ def run_rebrand_test() -> None:
                 "target",
                 "node_modules",
                 "spike",
+                "PandaShot_private_samples",
                 "pdfShot_private_samples",
                 "dist",
                 "dist-release",

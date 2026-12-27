@@ -5,7 +5,7 @@ the plan. Old log entries move to `Prompts/archive/` when the log passes about 1
 
 > **START HERE (new session)**
 >
-> **What this is:** PandaShot (called pdfShot until 2026-12-27), a free, open-source screenshot tool whose output is
+> **What this is:** PandaShot a free, open-source screenshot tool whose output is
 > an accurate PDF. Terms are in `GLOSSARY.md`.
 >
 > **Where we are:** the Mac app is built and installed at `/Applications/PandaShot.app` with the
@@ -17,12 +17,12 @@ the plan. Old log entries move to `Prompts/archive/` when the log passes about 1
 > with a cleaned history (no Gmail address): commit only with the GitHub noreply address. GitHub
 > Pages publishes `main`, so the root `index.html` and `icon.svg` are the website; the app's own
 > window is `src/settings.html`. The old private `pdfShot` repository was replaced by this one; its
-> full history is in `dist-release/pdfShot-old-history.bundle` on the owner's Mac. Never publish it.
+> full history is in `dist-release/old-history.bundle` on the owner's Mac. Never publish it.
 >
 > **Done on 2026-12-27 evening:** panda icon, the rename to PandaShot everywhere
 > (identifier `org.pandashot.desktop`; old settings are copied once at first start), Cmd+P in
 > Chrome, the Ko-fi link on the website, `AGENTS.md`. Kept on purpose: the signing certificate
-> name `pdfShot Local Dev`, `pdfShot_private_samples/`, the GitHub repository name, the archive.
+> name `pdfShot Local Dev`, the GitHub repository name, the archive.
 >
 > **Cmd+P in Chrome (test version):** `extension/` catches Cmd+P, captures the whole page through
 > Chrome's debugger and sends it to the app (`src-tauri/src/page_host.rs`), which writes one
@@ -39,20 +39,89 @@ the plan. Old log entries move to `Prompts/archive/` when the log passes about 1
 > marketing page does this). To see why a page is refused, make a folder `debug-pages` in the app's
 > settings folder. Gmail was tried in the owner's Chrome and works.
 >
-> **Owner's order of work (2026-12-27):** 1 website live on GitHub Pages; 2 Ko-fi; 3 Stripe;
-> 4 Coinbase; 5 commit and push the whole project; 6 the owner downloads it on a Windows PC, the
-> Windows version is built and tested there; 7 the website offers both Mac and Windows.
+> **Owner's order of work (updated 2026-12-27, night):** website, Ko-fi, Coinbase addresses in the
+> Donate window and the full push are done (Stripe's review result is not confirmed). The Mac download is live too. Next, in order:
+> 1 (done) Mac download; 2 (done) YouTube channel with one wide video and four Shorts, and X
+> (https://x.com/pandashotapp) with the same four Shorts; Facebook is on hold, see "How to reach people";
+> 3 **now:** the owner downloads the repository on a Windows PC and
+> continues there from this file; 4 plan and build the Windows version, see "Windows version"; 5 the website offers both Mac and Windows.
 >
-> **Website:** https://orcunkoraliseri.github.io/pandashot/ (one screen, EN/TR/FR, owner approved). `RELEASED = false` in the page hides the download.
-> The owner is buying `pandashot.app`. Still to check: trademark registers and the App Store.
+> **How to reach people (parked by the owner, 2026-12-27): discuss later, decide nothing alone.**
+> The owner is not sure about Facebook, and is also wondering about TikTok and Instagram. Do not
+> create accounts or post there until this talk. The four vertical Shorts could be reused; they are
+> in `~/Desktop/PandaShot archive/`. Earlier ideas are in `docs/plan/launch-plan.md`.
+> Owner's rule: promotion texts never say Mac-only; Windows and Linux are "planned".
+> Use the project's help Gmail for new accounts; the owner has it.
+>
+> **Folder rename: done 2026-12-27.** The Mac project folder is `~/Desktop/PandaShot` and the
+> private samples folder inside it is `PandaShot_private_samples/`. "pdfShot" stays only where it is
+> needed: the signing certificate `pdfShot Local Dev` (a new name would reset the Mac permissions),
+> the code that copies settings from the old app, the two ignore rules, and history notes.
+>
+> **Mac download: live since 2026-12-27.** Release `v0.1.0` holds `PandaShot.dmg` (built from
+> `e218786`, SHA-256 `28cc4ef1099e9287c6cd5bf6ebf525ac893df271db60f00a5e4dab3426a81cff`); the live
+> button points to the latest release. Full T08 passed from Antigravity (PyCharm's terminal has no
+> Screen Recording permission). Not tried: a first install on another Mac with Apple's warning.
+> For a new release, keep the file name `PandaShot.dmg`, or the website button breaks.
+>
+> **Website:** https://pandashot.app (one screen, EN/TR/FR, owner approved). `RELEASED = true` in the page shows the download.
+> The domain is bought (Porkbun); keep the `CNAME` file in the repository root. Still to check: trademark registers and the App Store.
 > Then the owner tests below and `docs/plan/launch-plan.md` (draft, to discuss).
+
+## Windows version (next work; start here on the Windows PC)
+
+No Windows code exists and nothing was tried on Windows yet. The points below come from reading the
+code on 2026-12-27; "proposed" means not decided.
+
+**First session on the PC**
+1. Clone `https://github.com/orcunkoraliseri/pandashot.git`. Set the commit address again, because
+   it is saved per computer: `git config user.email 31666573+orcunkoraliseri@users.noreply.github.com`.
+2. Install Git, Node.js, Rust (MSVC version) and Visual Studio Build Tools with "Desktop development
+   with C++". Tauri also needs WebView2, normally already in Windows 11.
+3. Not in the clone, because git ignores them: private samples, the signing certificate, built
+   programs, and the text-reading program with its language files. The Mac chat history and memory
+   are not there either: this file is the whole handover.
+4. Agree the plan with the owner, write it as `docs/plan/windows-milestone.md`, then make one
+   complete Gemini prompt. Work on a branch: `main` is the live website.
+
+**Can be reused:** PDF writing (`pdf_writer.rs`, `ttf_glyphless.rs`), images (`image_io.rs`),
+`preview_timer.rs`, `ui_state.rs`, the web windows in `src/`, and most of `shot.rs`, `cli.rs`,
+the extension.
+
+**Mac-only today, needs a Windows part**
+- Screen capture: `src-tauri/helper/CaptureHelper.swift`. Proposed: Windows Graphics Capture. It
+  must still leave out PandaShot's own windows.
+- Shot Button, toolbar, area selection, preview, shortcut: `src-tauri/src/platform/macos/*.m`,
+  called from `lib.rs` (about 50 Mac-only places). Move these behind one common interface first,
+  with the Mac checks still passing.
+- `naming.rs` does not compile on Windows: `localtime_r`, `renamex_np`, Unix file details, the
+  no-overwrite rules. It also needs Windows' forbidden file names and characters.
+- `settings.rs` uses `HOME` and `Library/Application Support`; Windows needs AppData and the real
+  Documents folder, which OneDrive may move.
+- `export.rs`: PNG, JPEG and TIFF saving uses macOS; elsewhere it only returns an error.
+- `page_host.rs` (Cmd+P in Chrome): on Windows, Chrome finds the app through the registry, and
+  the shortcut is Ctrl+P. Its PDF page check is Mac-only too.
+- Delete must go to the Recycle Bin; Copy must put the PDF file on the Windows clipboard.
+- Text reading: `scripts/build-tesseract.sh` builds for Mac only. Keep the same version and the
+  same English and Turkish files (pinned in that script).
+- `tauri.conf.json` builds only a Mac app: add an `.ico` icon and a Windows installer (proposed: NSIS).
+- Checks in `checks/` are mostly Mac-only. Plan Windows checks with the same pass rules.
+
+**Test early, because they can change the plan:** exact pixels at 125% and 150% screen scaling, two
+screens with different scaling, HDR screens, the floating button above full-screen apps, and that
+the chosen shortcut is free (the Mac default is Cmd+Shift+7; proposed Ctrl+Shift+7).
+
+**Risks to tell the owner:** without a paid signing certificate, Windows SmartScreen will warn new
+users. Keep the Mac file name `PandaShot.dmg` in every release, or the website button breaks;
+a release that holds only a Windows file would break it too. Offer Windows on the website only
+after a real download test.
 
 ## Left to do on the Mac milestone
 
 1. Owner: `docs/plan/owner-checklist.md`, then `docs/plan/device-tests.md` (files are ready in
    `dist-release/device-test/`). Only the owner can pass those steps.
-2. `T04` and `T08` cannot pass from a terminal without Screen Recording permission: T04 needs the
-   system `screencapture` tool to see the test window. Run both from Antigravity.
+2. `T04`, `T05` and `T08` cannot pass from a terminal without Screen Recording permission: T04 needs the
+   system `screencapture` tool to see the test window. Run them from Antigravity (all passed there on 2026-12-27).
 3. Optional IMP review: Claude reviewed the code (`docs/plan/code-review-2026-12-27.md`) but also
    wrote part of it.
 4. Not testable here: a second monitor, a real Intel Mac, macOS versions other than 13.5.2.
@@ -75,8 +144,8 @@ the plan. Old log entries move to `Prompts/archive/` when the log passes about 1
 
 ## Decisions waiting for the owner
 
-1. What comes after the Mac milestone: Windows and Linux are next in the roadmap.
-2. Final product name, before anything is public.
+1. Windows: which Windows versions to support, and the default shortcut (see "Windows version").
+2. How to reach people: Facebook, TikTok, Instagram or others (parked, talk later).
 
 ## 1. Role
 
@@ -103,8 +172,8 @@ If this file and the plan disagree, the plan wins. Fix this file.
 ## 3. Binding rules
 
 - The owner's private samples were moved on 2026-12-26 to
-  `~/Desktop/pdfShot_private_samples`, then back into this project at the owner's request, to
-  `pdfShot_private_samples/`, which `.gitignore` excludes. Never remove that rule, and never commit, upload, describe in reports or use as test fixtures. Gemini and IMP must
+  the Desktop, then back into this project at the owner's request, to
+  `PandaShot_private_samples/`, which `.gitignore` excludes. Never remove that rule, and never commit, upload, describe in reports or use as test fixtures. Gemini and IMP must
   not open them.
 - Commit or push only when the owner asks. The GitHub repo is
   public: check for private details before every push.
@@ -114,8 +183,8 @@ If this file and the plan disagree, the plan wins. Fix this file.
 
 ## 4. Roadmap
 
-1. Mac milestone: Area Shot and Screen Shot (current).
-2. Windows and Linux, update check, website with donations, public release.
+1. Mac milestone: Area Shot and Screen Shot (done, `v0.1.0`).
+2. Windows (current), then Linux, update check, website with donations, public release.
 3. Browser extension with Document Shot: full Gmail emails and YouTube pages. Test early on
    those two; Chrome's debugger permission shows a warning.
 4. Android. 5. iOS, through Share, because iOS allows no floating button over other apps.
@@ -134,6 +203,8 @@ want many rounds between Claude and Gemini.
 
 ## 6. Session log (newest first)
 
+- **2026-12-27 (night):** Domain `pandashot.app`, YouTube and X are live. Folder and leftover names
+  renamed. Promotion talk parked. Windows notes written; next work moves to the owner's Windows PC.
 - **2026-12-27 (end of day):** The owner found that the preview stayed open after Save As. Now every
   successful Save As closes it; a failed one keeps it open with the error. Unit tests 22/22 and
   T07c pass. T07a failed once (preview closed while the save dialog was open; cause not proven,

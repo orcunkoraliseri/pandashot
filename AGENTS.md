@@ -1,4 +1,4 @@
-# PandaShot (formerly pdfShot): rules for every assistant
+# PandaShot: rules for every assistant
 
 Project state, plan and working rules: start with `Prompts/manager_prompt_RESUME.md`.
 

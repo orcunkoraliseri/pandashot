@@ -32,6 +32,7 @@ checks/fixtures/
 checks/build/
 
 # Private samples: never commit, upload or use as fixtures
+/PandaShot_private_samples/
 /pdfShot_private_samples/
 
 # Python cache
