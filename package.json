@@ -4,7 +4,7 @@
   "private": true,
   "license": "GPL-3.0-only",
   "scripts": {
-    "build:web": "mkdir -p dist && cp index.html dist/index.html && cp -R src dist/",
+    "build:web": "rm -rf dist && mkdir dist && cp -R src dist/ && mv dist/src/settings.html dist/index.html",
     "build:mac": "./src-tauri/build-signed.sh"
   },
   "devDependencies": {

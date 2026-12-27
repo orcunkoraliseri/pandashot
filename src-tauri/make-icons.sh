@@ -21,8 +21,8 @@ icon_dir = Path(sys.argv[1])
 iconset_dir = Path(sys.argv[2])
 
 
-# The panda logo, rendered from site/icon.svg:
-#   rsvg-convert -w 1024 -h 1024 site/icon.svg -o src-tauri/icon-source.png
+# The panda logo, rendered from icon.svg:
+#   rsvg-convert -w 1024 -h 1024 icon.svg -o src-tauri/icon-source.png
 logo = Image.open(sys.argv[3]).convert("RGBA")
 
 
