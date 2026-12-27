@@ -5,6 +5,6 @@
   <key>LSUIElement</key>
   <true/>
   <key>NSScreenCaptureUsageDescription</key>
-  <string>pdfShot needs Screen Recording access to capture accurate PDFs of your screen or selected area.</string>
+  <string>PandaShot needs Screen Recording access to capture accurate PDFs of your screen or selected area.</string>
 </dict>
 </plist>

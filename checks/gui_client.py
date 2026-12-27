@@ -17,22 +17,22 @@ DEFAULT_APP = (
     / "release"
     / "bundle"
     / "macos"
-    / "pdfShot.app"
+    / "PandaShot.app"
 )
 PATTERN_LOW_SRC = REPO_ROOT / "checks" / "pattern_helper_low.swift"
 PATTERN_LOW_BIN = REPO_ROOT / "checks" / "build" / "pattern_helper_low"
 HOTKEY_HOLDER_SRC = REPO_ROOT / "checks" / "hotkey_holder.swift"
 HOTKEY_HOLDER_BIN = REPO_ROOT / "checks" / "build" / "hotkey_holder"
-BUNDLE_ID = "org.pdfshot.desktop"
+BUNDLE_ID = "org.pandashot.desktop"
 
 
 def get_app_path() -> Path:
-    """Return target pdfShot.app path from PDFSHOT_APP or default build output.
+    """Return target PandaShot.app path from PANDASHOT_APP or default build output.
 
     Returns:
         Path to `.app` bundle.
     """
-    override = os.environ.get("PDFSHOT_APP", "").strip()
+    override = os.environ.get("PANDASHOT_APP", "").strip()
     return Path(override) if override else DEFAULT_APP
 
 
@@ -172,13 +172,13 @@ def get_window_layer(window_id: int, bundle_id: str) -> int | None:
 
 
 class AppClient:
-    """File-IPC client for a running pdfShot.app started with --test-control-dir."""
+    """File-IPC client for a running PandaShot.app started with --test-control-dir."""
 
     def __init__(self, app_path: Path, cfg_dir: Path, ctrl_dir: Path) -> None:
         """Initialize the client.
 
         Args:
-            app_path: Path to pdfShot.app bundle.
+            app_path: Path to PandaShot.app bundle.
             cfg_dir: Isolated config directory for settings.json and unsaved/.
             ctrl_dir: Test control command directory.
         """
@@ -189,7 +189,7 @@ class AppClient:
         self.proc: subprocess.Popen[bytes] | None = None
 
     def start(self) -> None:
-        """Launch pdfShot.app via open -n and wait until IPC responds."""
+        """Launch PandaShot.app via open -n and wait until IPC responds."""
         self.cfg_dir.mkdir(parents=True, exist_ok=True)
         self.ctrl_dir.mkdir(parents=True, exist_ok=True)
         self.proc = subprocess.Popen(
@@ -213,7 +213,7 @@ class AppClient:
                     return
             except Exception:
                 time.sleep(0.15)
-        raise RuntimeError("pdfShot.app did not respond to test control IPC.")
+        raise RuntimeError("PandaShot.app did not respond to test control IPC.")
 
     def send(self, payload: dict[str, object], timeout: float = 45.0) -> dict[str, object]:
         """Send one JSON command and wait for its matching response.

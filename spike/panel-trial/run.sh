@@ -2,7 +2,7 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-APP_PATH="${SCRIPT_DIR}/build/PdfShotPanelTrial.app"
+APP_PATH="${SCRIPT_DIR}/build/PandaShotPanelTrial.app"
 
 if [[ ! -d "${APP_PATH}" ]]; then
   "${SCRIPT_DIR}/build.sh"

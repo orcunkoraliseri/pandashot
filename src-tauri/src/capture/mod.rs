@@ -51,10 +51,10 @@ impl CaptureError {
     pub fn user_message(&self) -> String {
         match self {
             CaptureError::PermissionDenied(_) => {
-                "Screen Recording permission is needed to take a Shot. Open System Settings -> Privacy & Security -> Screen Recording, enable pdfShot, and try again. No file was saved.".to_string()
+                "Screen Recording permission is needed to take a Shot. Open System Settings -> Privacy & Security -> Screen Recording, enable PandaShot, and try again. No file was saved.".to_string()
             }
             CaptureError::NotListed(msg) => {
-                format!("Capture cancelled because a pdfShot window was not excluded safely: {msg}")
+                format!("Capture cancelled because a PandaShot window was not excluded safely: {msg}")
             }
             CaptureError::HelperFailed(msg) => format!("Capture failed: {msg}"),
             CaptureError::NoMonitor => "No display was found to capture.".to_string(),

@@ -274,7 +274,7 @@ pub fn build_glyphless_font(chars: impl IntoIterator<Item = char>) -> GlyphlessF
     }
 
     let cmap = build_cmap_format4(&bmp_pairs);
-    let name = build_name_table("PdfShotInvisible");
+    let name = build_name_table("PandaShotInvisible");
 
     // Table directory must be sorted strictly by 4-byte ASCII tag.
     let mut tables: Vec<(&[u8; 4], Vec<u8>)> = vec![
@@ -347,7 +347,7 @@ pub fn build_to_unicode_cmap(gid_to_char: &[char]) -> Vec<u8> {
          12 dict begin\n\
          begincmap\n\
          /CIDSystemInfo << /Registry (Adobe) /Ordering (UCS) /Supplement 0 >> def\n\
-         /CMapName /PdfShotInvisible-UCS def\n\
+         /CMapName /PandaShotInvisible-UCS def\n\
          /CMapType 2 def\n\
          1 begincodespacerange\n\
          <0000> <FFFF>\n\

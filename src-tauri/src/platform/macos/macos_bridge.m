@@ -11,12 +11,12 @@ static char *dup_cstr(NSString *s) {
     return strdup(utf8);
 }
 
-void pdfshot_mac_free_str(char *p) {
+void pandashot_mac_free_str(char *p) {
     if (p) free(p);
 }
 
 // Returns JSON array of monitors in Quartz top-left global point coordinates.
-char *pdfshot_mac_list_monitors_json(void) {
+char *pandashot_mac_list_monitors_json(void) {
     @autoreleasepool {
         uint32_t count = 0;
         if (CGGetOnlineDisplayList(0, NULL, &count) != kCGErrorSuccess || count == 0) {
@@ -57,7 +57,7 @@ char *pdfshot_mac_list_monitors_json(void) {
 }
 
 // Returns pointer coordinates in Quartz top-left global point space.
-int pdfshot_mac_pointer_location(double *out_x, double *out_y) {
+int pandashot_mac_pointer_location(double *out_x, double *out_y) {
     @autoreleasepool {
         CGEventRef ev = CGEventCreate(NULL);
         if (!ev) return 0;
@@ -71,7 +71,7 @@ int pdfshot_mac_pointer_location(double *out_x, double *out_y) {
 
 // Returns the title of the frontmost normal window intersecting the monitor rect
 // that is not owned by exclude_bundle_id. Returns NULL if none has a non-empty title.
-char *pdfshot_mac_frontmost_window_title(
+char *pandashot_mac_frontmost_window_title(
     double mon_x,
     double mon_y,
     double mon_w,
@@ -139,7 +139,7 @@ char *pdfshot_mac_frontmost_window_title(
 // Displays a bright-magenta nonactivating raised panel for T04 visible-window exclusion test.
 static NSPanel *g_test_panel = nil;
 
-uint32_t pdfshot_mac_show_test_panel(double mon_x, double mon_y, double mon_w, double mon_h) {
+uint32_t pandashot_mac_show_test_panel(double mon_x, double mon_y, double mon_w, double mon_h) {
     @autoreleasepool {
         NSApplication *app = [NSApplication sharedApplication];
         [app setActivationPolicy:NSApplicationActivationPolicyAccessory];
@@ -192,13 +192,13 @@ uint32_t pdfshot_mac_show_test_panel(double mon_x, double mon_y, double mon_w, d
     }
 }
 
-void pdfshot_mac_pump_events(double seconds) {
+void pandashot_mac_pump_events(double seconds) {
     @autoreleasepool {
         [[NSRunLoop currentRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:seconds]];
     }
 }
 
-void pdfshot_mac_hide_test_panel(void) {
+void pandashot_mac_hide_test_panel(void) {
     @autoreleasepool {
         if (g_test_panel) {
             [g_test_panel orderOut:nil];
@@ -215,13 +215,13 @@ typedef void (*AreaSelectionCallback)(int selected, double x, double y, double w
 static NSPanel *g_area_overlay = nil;
 static AreaSelectionCallback g_area_cb = NULL;
 
-@interface PdfShotAreaView : NSView
+@interface PandaShotAreaView : NSView
 @property (nonatomic) BOOL dragging;
 @property (nonatomic) NSPoint startPt;
 @property (nonatomic) NSPoint curPt;
 @end
 
-@implementation PdfShotAreaView
+@implementation PandaShotAreaView
 - (BOOL)acceptsFirstMouse:(NSEvent *)event { return YES; }
 - (BOOL)acceptsFirstResponder { return YES; }
 
@@ -309,14 +309,14 @@ static AreaSelectionCallback g_area_cb = NULL;
 }
 @end
 
-@interface PdfShotOverlayPanel : NSPanel
+@interface PandaShotOverlayPanel : NSPanel
 @end
-@implementation PdfShotOverlayPanel
+@implementation PandaShotOverlayPanel
 - (BOOL)canBecomeKeyWindow { return YES; }
 - (BOOL)canBecomeMainWindow { return NO; }
 @end
 
-void pdfshot_mac_show_area_overlay(
+void pandashot_mac_show_area_overlay(
     double mon_x,
     double mon_y,
     double mon_w,
@@ -332,7 +332,7 @@ void pdfshot_mac_show_area_overlay(
         double primaryH = CGDisplayBounds(CGMainDisplayID()).size.height;
         double appkitY = primaryH - (mon_y + mon_h);
         NSRect frame = NSMakeRect(mon_x, appkitY, mon_w, mon_h);
-        PdfShotOverlayPanel *panel = [[PdfShotOverlayPanel alloc]
+        PandaShotOverlayPanel *panel = [[PandaShotOverlayPanel alloc]
             initWithContentRect:frame
             styleMask:(NSWindowStyleMaskBorderless | NSWindowStyleMaskNonactivatingPanel)
             backing:NSBackingStoreBuffered
@@ -347,7 +347,7 @@ void pdfshot_mac_show_area_overlay(
             NSWindowCollectionBehaviorCanJoinAllSpaces
             | NSWindowCollectionBehaviorFullScreenAuxiliary
             | NSWindowCollectionBehaviorStationary];
-        PdfShotAreaView *view = [[PdfShotAreaView alloc] initWithFrame:NSMakeRect(0, 0, mon_w, mon_h)];
+        PandaShotAreaView *view = [[PandaShotAreaView alloc] initWithFrame:NSMakeRect(0, 0, mon_w, mon_h)];
         [panel setContentView:view];
         [panel makeFirstResponder:view];
         [panel orderFrontRegardless];

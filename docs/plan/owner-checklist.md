@@ -1,4 +1,4 @@
-# pdfShot Mac Milestone — Owner Checklist
+# PandaShot Mac Milestone — Owner Checklist
 
 Tests to run in one sitting after automated checks finish.
 No item below is marked passed by the agent unless explicitly confirmed by the owner.
@@ -10,12 +10,12 @@ No item below is marked passed by the agent unless explicitly confirmed by the o
 ## Pending Owner Tests
 
 ### T01 — System bar app
-- Open `pdfShot.app`. Confirm a small icon appears in the top macOS system bar, there is **no Dock icon**, and no window opens at start.
+- Open `PandaShot.app`. Confirm a small icon appears in the top macOS system bar, there is **no Dock icon**, and no window opens at start.
 - Click the system bar icon and click **Quit**. Confirm the icon disappears and the app closes cleanly.
 
 ### T04 — Screen Shot
-- **No-permission test:** In System Settings → Privacy & Security → Screen Recording, temporarily switch **pdfShot** OFF, take a Screen Shot from the menu, and confirm it explains what to do and saves **no** file. Switch **pdfShot** back ON afterwards.
-- With permission ON, click **Screen Shot** in the system bar menu. Confirm the saved PDF in `~/Documents/pdfShot` matches your screen and its filename uses the frontmost window's title.
+- **No-permission test:** In System Settings → Privacy & Security → Screen Recording, temporarily switch **PandaShot** OFF, take a Screen Shot from the menu, and confirm it explains what to do and saves **no** file. Switch **PandaShot** back ON afterwards.
+- With permission ON, click **Screen Shot** in the system bar menu. Confirm the saved PDF in `~/Documents/PandaShot` matches your screen and its filename uses the frontmost window's title.
 - Note: Second monitor is **NOT TESTED** (only one display was available).
 
 ### T05 — Area Shot
@@ -25,7 +25,7 @@ No item below is marked passed by the agent unless explicitly confirmed by the o
 - Note: Second monitor is **NOT TESTED**.
 
 ### T06a — Floating Shot Button
-- Drag the floating **Shot Button** to a new spot, quit and reopen `pdfShot`, and confirm it stays there.
+- Drag the floating **Shot Button** to a new spot, quit and reopen `PandaShot`, and confirm it stays there.
 - Two-finger click the button. Confirm **Cancel** keeps it and **Turn Off** hides it, then bring it back in **Settings...**.
 - Enter a full-screen app, confirm the button stays visible above it, and confirm typing continues uninterrupted there.
 
@@ -36,11 +36,11 @@ No item below is marked passed by the agent unless explicitly confirmed by the o
 ### T07a — Preview after a Shot
 - After a Shot, test all six buttons: **Open**, **Save As…** (pick another folder and confirm the PDF moves there and the preview closes; macOS does not let a test press Save in this dialog), **Save** (on the next Shot, confirm it goes to that same folder without asking), **Rename** (confirm `.pdf` is kept and typing works), **Copy** (paste into Finder to confirm the PDF file itself is copied), and **Delete** (confirm the PDF moves to Trash; note: automated check verified exact Trash path, inode, device, and byte size because macOS blocks reading `~/.Trash` contents without Full Disk Access).
 - Confirm the preview closes by itself after 6 seconds, pauses while the pointer hovers over it, and does not interrupt typing in another app (except while renaming).
-- Note: You may empty the invented test PDFs (`pdfShot-T07a-Safe-Name 2.pdf` and `Safe-Name 2.pdf`) from your Trash.
+- Note: You may empty the invented test PDFs (`PandaShot-T07a-Safe-Name 2.pdf` and `Safe-Name 2.pdf`) from your Trash.
 
 ### T07c — Save As formats and opening again
 - After a Shot, click **Save As…** and pick **PNG**, **JPEG** and **TIFF** in the **Format** menu. Confirm the preview closes after each save, each copy opens and the PDF is still in its folder.
-- With pdfShot running, open it again from Applications. Confirm **Settings** appears. Close it and confirm the system bar icon stays.
+- With PandaShot running, open it again from Applications. Confirm **Settings** appears. Close it and confirm the system bar icon stays.
 
 ### Fixes of 2026-12-27
 - Drag the **Shot Button** to the top of the screen and click it. Confirm the toolbar opens below it, fully visible.
@@ -48,11 +48,11 @@ No item below is marked passed by the agent unless explicitly confirmed by the o
 - If you have a USB stick, use **Save As…** to it once, then **Save** on the next Shot. Confirm both PDFs are there.
 
 ### T07b — Settings and folder recovery
-- Open **Settings...** from the system bar menu. Change the save folder and shortcut, uncheck **Show floating Shot Button**, quit and reopen `pdfShot`.
+- Open **Settings...** from the system bar menu. Change the save folder and shortcut, uncheck **Show floating Shot Button**, quit and reopen `PandaShot`.
 - Confirm all three settings persisted, take one Shot from the system bar menu, and take one Shot using your new shortcut (toolbar should open at the bottom right).
 
-### T08 — Installed app check (`/Applications/pdfShot.app`)
-- Open `/Applications/pdfShot.app` (installed from `dist-release/pdfShot.dmg`). Take one **Area Shot** and one **Screen Shot**.
+### T08 — Installed app check (`/Applications/PandaShot.app`)
+- Open `/Applications/PandaShot.app` (installed from `dist-release/PandaShot.dmg`). Take one **Area Shot** and one **Screen Shot**.
 - From a dark window containing Turkish text, search a Turkish word inside the saved PDF in **Preview**.
 - Compare the saved PDF against the screen at **100% zoom**.
 - Note: **Second monitor: NOT TESTED** | **Real Intel hardware: NOT TESTED** (Intel slice checked under Rosetta 2).

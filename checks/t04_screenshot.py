@@ -24,23 +24,23 @@ DEFAULT_APP = (
     / "release"
     / "bundle"
     / "macos"
-    / "pdfShot.app"
+    / "PandaShot.app"
 )
 PATTERN_BUILD = REPO_ROOT / "spike" / "pattern-window" / "build.sh"
 PATTERN_BIN = REPO_ROOT / "spike" / "pattern-window" / "build" / "pattern-window"
-BUNDLE_ID = "org.pdfshot.desktop"
+BUNDLE_ID = "org.pandashot.desktop"
 MARKER_A_RGB = (18, 173, 229)
 MARKER_B_RGB = (229, 77, 18)
 LOG_TS_RE = re.compile(r"^(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\.\d{3})")
 
 
 def get_app_path() -> Path:
-    """Return target pdfShot.app path.
+    """Return target PandaShot.app path.
 
     Returns:
         Path to `.app` bundle.
     """
-    override = os.environ.get("PDFSHOT_APP", "").strip()
+    override = os.environ.get("PANDASHOT_APP", "").strip()
     return Path(override) if override else DEFAULT_APP
 
 
@@ -326,7 +326,7 @@ def main() -> int:
     print("=== T04: Screen Shot start-to-finish verification ===")
     check_no_screencapture_calls()
     app_path = get_app_path()
-    if not os.environ.get("PDFSHOT_APP", "").strip():
+    if not os.environ.get("PANDASHOT_APP", "").strip():
         env = os.environ.copy()
         env["MACOSX_DEPLOYMENT_TARGET"] = "13.0"
         subprocess.run(["cargo", "test"], cwd=REPO_ROOT / "src-tauri", env=env, check=True)
@@ -334,7 +334,7 @@ def main() -> int:
     subprocess.run([str(PATTERN_BUILD)], check=True)
     stop_timeouts = 0
 
-    with tempfile.TemporaryDirectory(prefix="pdfshot_t04_") as tmp_name:
+    with tempfile.TemporaryDirectory(prefix="pandashot_t04_") as tmp_name:
         tmp = Path(tmp_name)
         cfg_dir = tmp / "cfg"
 
@@ -361,7 +361,7 @@ def main() -> int:
             timeout=45,
         )
         if not probe_status.is_file():
-            raise RuntimeError("pdfShot.app wrote no status file on first probe.")
+            raise RuntimeError("PandaShot.app wrote no status file on first probe.")
         pst = json.loads(probe_status.read_text(encoding="utf-8"))
         if pst.get("permission_denied"):
             pdfs = list(probe_out.rglob("*.pdf")) if probe_out.exists() else []
@@ -428,7 +428,7 @@ def main() -> int:
                 raise RuntimeError(f"Plain Screen Shot mismatch: {msg1}")
             print(f"Pattern test + missing folder creation PASS: {msg1}")
 
-            # 2. Screen Shot with visible magenta pdfShot test window on top.
+            # 2. Screen Shot with visible magenta PandaShot test window on top.
             out2 = tmp / "with_win_out"
             st2_path = tmp / "st2.json"
             win_ready = tmp / "win_ready.json"
@@ -533,7 +533,7 @@ def main() -> int:
             except subprocess.TimeoutExpired:
                 pattern_proc.kill()
 
-        # 4. Frontmost non-pdfShot window title.
+        # 4. Frontmost non-PandaShot window title.
         run_title_window_test(app_path, tmp)
 
     print(f"T04 stop_timeouts={stop_timeouts}")

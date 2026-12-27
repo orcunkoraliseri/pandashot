@@ -1,6 +1,6 @@
 # Third-Party Components
 
-`pdfShot` itself is licensed under the **GNU General Public License v3.0 (GPL-3.0)** (`LICENSE`).
+`PandaShot` itself is licensed under the **GNU General Public License v3.0 (GPL-3.0)** (`LICENSE`).
 Every component bundled with the app uses a GPL-3.0-compatible license.
 
 ## Bundled OCR Engine & Static Libraries
@@ -27,7 +27,7 @@ Every component bundled with the app uses a GPL-3.0-compatible license.
 
 ## Invisible Searchable-PDF Font
 
-`PdfShotInvisible` is generated directly by original GPL-3.0 Rust code in `src-tauri/src/ttf_glyphless.rs` with no third-party font file bundled.
+`PandaShotInvisible` is generated directly by original GPL-3.0 Rust code in `src-tauri/src/ttf_glyphless.rs` with no third-party font file bundled.
 
 ## macOS System Frameworks & Libraries (Not Redistributed)
 

@@ -21,18 +21,18 @@ DEFAULT_APP = (
     / "release"
     / "bundle"
     / "macos"
-    / "pdfShot.app"
+    / "PandaShot.app"
 )
-SIGN_IDENTITY = os.environ.get("PDFSHOT_SIGN_IDENTITY", "pdfShot Local Dev")
+SIGN_IDENTITY = os.environ.get("PANDASHOT_SIGN_IDENTITY", "pdfShot Local Dev")
 
 
 def get_app_path() -> Path:
-    """Return target app path from PDFSHOT_APP env var or repo build output.
+    """Return target app path from PANDASHOT_APP env var or repo build output.
 
     Returns:
         Path to the `.app` bundle.
     """
-    override = os.environ.get("PDFSHOT_APP", "").strip()
+    override = os.environ.get("PANDASHOT_APP", "").strip()
     return Path(override) if override else DEFAULT_APP
 
 
@@ -222,11 +222,11 @@ def run_negative_self_tests() -> None:
         {
             "LSMinimumSystemVersion": "13.0",
             "LSUIElement": False,
-            "CFBundleIdentifier": "org.pdfshot.app",
-            "CFBundleName": "pdfShot",
+            "CFBundleIdentifier": "org.pandashot.app",
+            "CFBundleName": "PandaShot",
         },
-        "pdfShot",
-        "org.pdfshot.app",
+        "PandaShot",
+        "org.pandashot.app",
     )
     ok_win, _ = check_window_layers([25, 0])
     ok_notray, _ = check_window_layers([])
@@ -240,9 +240,9 @@ def run_negative_self_tests() -> None:
 
 def run_rebrand_test() -> None:
     """Copy project to temp dir, change name & ID in tauri.conf.json, and build."""
-    new_name = "pdfShotRebrandTest"
-    new_id = "org.pdfshot.rebrand-test"
-    with tempfile.TemporaryDirectory(prefix="pdfshot_t01_rebrand_") as tmp_name:
+    new_name = "PandaShotRebrandTest"
+    new_id = "org.pandashot.rebrand-test"
+    with tempfile.TemporaryDirectory(prefix="pandashot_t01_rebrand_") as tmp_name:
         tmp_root = Path(tmp_name) / "proj"
         shutil.copytree(
             REPO_ROOT,
@@ -288,7 +288,7 @@ def main() -> int:
     print("=== T01: System bar app check ===")
     run_negative_self_tests()
 
-    app_override = os.environ.get("PDFSHOT_APP", "").strip()
+    app_override = os.environ.get("PANDASHOT_APP", "").strip()
     if not app_override:
         subprocess.run(["npm", "run", "build:web"], cwd=REPO_ROOT, check=True)
         subprocess.run(["cargo", "test"], cwd=SRC_TAURI, check=True)

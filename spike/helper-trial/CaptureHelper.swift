@@ -327,7 +327,7 @@ final class CaptureHelperDelegate: NSObject, NSApplicationDelegate {
                     }
                 }
 
-                // Exclude helper itself + parent/pdfShot bundle + owner of expected windows.
+                // Exclude helper itself + parent/PandaShot bundle + owner of expected windows.
                 var expectedOwnerPids = Set<pid_t>()
                 for win in content.windows where self.options.expectWindowIds.contains(win.windowID) {
                     if let owner = win.owningApplication {
@@ -396,7 +396,7 @@ final class CaptureHelperDelegate: NSObject, NSApplicationDelegate {
                 config.queueDepth = 3
 
                 let displayIcc = CGDisplayCopyColorSpace(targetDisplay.displayID).copyICCData() as Data?
-                let queue = DispatchQueue(label: "org.pdfshot.helper-trial.capture", qos: .userInitiated)
+                let queue = DispatchQueue(label: "org.pandashot.helper-trial.capture", qos: .userInitiated)
                 let anchorIdSnapshot = self.anchorWindowID
 
                 let output = HelperSingleFrameOutput { [weak self] result in

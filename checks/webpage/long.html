@@ -1,0 +1,8 @@
+<!doctype html><meta charset=utf-8><title>Long test page</title>
+<style>body{margin:0;font:18px/1.5 sans-serif}header{position:sticky;top:0;background:#246;color:#fff;padding:16px}
+.bar{position:fixed;bottom:0;left:0;right:0;background:#fd6;padding:12px}main{max-width:640px;margin:auto}
+section{border:1px solid #aaa;border-radius:8px;padding:16px;margin:24px 0;height:300px}</style>
+<header>HEADERWORD</header><main id=m></main><div class=bar>BOTTOMBAR</div>
+<script>for(let i=1;i<=20;i++)m.insertAdjacentHTML('beforeend',`<section><h2>Box${i} çığ şöğü</h2><p>Paragraph text number${i} stays inside its box.</p></section>`);
+m.insertAdjacentHTML('beforeend','<img loading=lazy width=200 height=80 src="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22%3E%3Crect width=%22200%22 height=%2280%22 fill=%22red%22/%3E%3C/svg%3E"><iframe srcdoc="<p>FRAMEWORD</p>" height=80></iframe><p>LASTWORD</p>');
+m.insertAdjacentHTML('beforeend','<p style="visibility:hidden">HIDDENWORD</p>')</script>

@@ -3,7 +3,7 @@ set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 SPIKE_DIR="${ROOT_DIR}/spike/tauri-trial"
-APP_PATH="${SPIKE_DIR}/src-tauri/target/universal-apple-darwin/release/bundle/macos/pdfShotT00Trial.app"
+APP_PATH="${SPIKE_DIR}/src-tauri/target/universal-apple-darwin/release/bundle/macos/PandaShotT00Trial.app"
 
 check_universal_arch() {
   local bin_path="$1"

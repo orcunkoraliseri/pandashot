@@ -8,7 +8,7 @@ use unicode_normalization::UnicodeNormalization;
 pub const MAX_TITLE_CHARS: usize = 120;
 pub const MAX_TITLE_BYTES: usize = 200;
 
-/// Sanitizes a Shot title according to pdfShot naming defaults.
+/// Sanitizes a Shot title according to PandaShot naming defaults.
 ///
 /// Applies Unicode NFC normalization, replaces `/`, `:`, NUL, and control
 /// characters with `-`, strips leading dots and outer whitespace, and truncates
@@ -110,7 +110,7 @@ pub fn write_bytes_atomic_no_overwrite(
         .unwrap_or_default()
         .as_nanos();
     let pid = std::process::id();
-    let tmp_path = dir.join(format!(".pdfshot-tmp-{pid}-{stamp_ns}.part"));
+    let tmp_path = dir.join(format!(".pandashot-tmp-{pid}-{stamp_ns}.part"));
 
     let write_res = (|| -> io::Result<()> {
         let mut file = OpenOptions::new()
@@ -298,7 +298,7 @@ pub fn replace_pdf_if_unchanged(path: &Path, expected: &[u8], bytes: &[u8]) -> i
         .duration_since(UNIX_EPOCH)
         .unwrap_or_default()
         .as_nanos();
-    let tmp = dir.join(format!(".pdfshot-text-{}-{stamp_ns}.part", std::process::id()));
+    let tmp = dir.join(format!(".pandashot-text-{}-{stamp_ns}.part", std::process::id()));
     let result = (|| {
         let mut out = OpenOptions::new().write(true).create_new(true).open(&tmp)?;
         out.write_all(bytes)?;
@@ -346,7 +346,7 @@ fn copy_then_remove(src: &Path, dest: &Path) -> io::Result<()> {
         .duration_since(UNIX_EPOCH)
         .unwrap_or_default()
         .as_nanos();
-    let tmp = dir.join(format!(".pdfshot-move-{}-{stamp_ns}.part", std::process::id()));
+    let tmp = dir.join(format!(".pandashot-move-{}-{stamp_ns}.part", std::process::id()));
     let copied = (|| {
         let mut out = OpenOptions::new().write(true).create_new(true).open(&tmp)?;
         out.write_all(&fs::read(src)?)?;
@@ -365,7 +365,7 @@ fn write_raw_name_no_overwrite(dir: &Path, safe_stem: &str, bytes: &[u8]) -> io:
         .duration_since(UNIX_EPOCH)
         .unwrap_or_default()
         .as_nanos();
-    let tmp_path = dir.join(format!(".pdfshot-move-{}-{stamp_ns}.part", std::process::id()));
+    let tmp_path = dir.join(format!(".pandashot-move-{}-{stamp_ns}.part", std::process::id()));
     let mut f = OpenOptions::new()
         .write(true)
         .create_new(true)
@@ -397,14 +397,14 @@ fn write_raw_name_no_overwrite(dir: &Path, safe_stem: &str, bytes: &[u8]) -> io:
 mod tests {
     use super::*;
 
-    /// Set PDFSHOT_TEST_DIR to a folder on another disk (such as exFAT) to test it there.
+    /// Set PANDASHOT_TEST_DIR to a folder on another disk (such as exFAT) to test it there.
     #[test]
     fn saves_moves_and_renames_without_overwriting() {
-        let base = std::env::var_os("PDFSHOT_TEST_DIR")
+        let base = std::env::var_os("PANDASHOT_TEST_DIR")
             .map(PathBuf::from)
             .unwrap_or_else(std::env::temp_dir);
-        let dir = base.join(format!("pdfshot-disk-{}", std::process::id()));
-        let local = std::env::temp_dir().join(format!("pdfshot-local-{}", std::process::id()));
+        let dir = base.join(format!("pandashot-disk-{}", std::process::id()));
+        let local = std::env::temp_dir().join(format!("pandashot-local-{}", std::process::id()));
         fs::create_dir_all(&local).unwrap();
         let save = |b: &[u8]| write_bytes_atomic_no_overwrite(&dir, "T", "S", "1", b).unwrap();
         let (a, b) = (save(b"a"), save(b"b"));
@@ -434,7 +434,7 @@ mod tests {
 
     #[test]
     fn move_to_chosen_path_moves_replaces_and_keeps_source_on_error() {
-        let dir = std::env::temp_dir().join(format!("pdfshot-saveas-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("pandashot-saveas-{}", std::process::id()));
         fs::create_dir_all(dir.join("b")).unwrap();
         for mv in [move_file_to_chosen_path, copy_then_remove] {
             let (src, dest) = (dir.join("a.pdf"), dir.join("b/c.pdf"));
@@ -476,7 +476,7 @@ mod tests {
     #[test]
     fn atomic_write_never_overwrites() {
         let tmp = std::env::temp_dir().join(format!(
-            "pdfshot_naming_test_{}",
+            "pandashot_naming_test_{}",
             SystemTime::now()
                 .duration_since(UNIX_EPOCH)
                 .unwrap()

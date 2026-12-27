@@ -1,14 +1,14 @@
 {
-  "productName": "pdfShotT00Trial",
+  "productName": "PandaShotT00Trial",
   "version": "0.0.1",
-  "identifier": "org.pdfshot.t00-tauri-trial",
+  "identifier": "org.pandashot.t00-tauri-trial",
   "build": {
     "frontendDist": "../dist"
   },
   "app": {
     "windows": [
       {
-        "title": "pdfShot T00 Tauri Trial",
+        "title": "PandaShot T00 Tauri Trial",
         "width": 480,
         "height": 320
       }

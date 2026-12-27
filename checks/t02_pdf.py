@@ -26,19 +26,19 @@ DEFAULT_APP = (
     / "release"
     / "bundle"
     / "macos"
-    / "pdfShot.app"
+    / "PandaShot.app"
 )
 SRGB_ICC_PATH = Path("/System/Library/ColorSync/Profiles/sRGB Profile.icc")
 P3_ICC_PATH = Path("/System/Library/ColorSync/Profiles/Display P3.icc")
 
 
 def get_app_binary() -> Path:
-    """Return path to the main executable inside pdfShot.app.
+    """Return path to the main executable inside PandaShot.app.
 
     Returns:
         Path to the Mach-O executable.
     """
-    override = os.environ.get("PDFSHOT_APP", "").strip()
+    override = os.environ.get("PANDASHOT_APP", "").strip()
     app = Path(override) if override else DEFAULT_APP
     with (app / "Contents" / "Info.plist").open("rb") as handle:
         exec_name = str(plistlib.load(handle)["CFBundleExecutable"])
@@ -279,7 +279,7 @@ def verify_pdf_exact(
 
 def run_negative_self_tests(valid_pdf: Path, source_rgb: Image.Image, icc: bytes, scale: float) -> None:
     """Prove verify_pdf_exact rejects pixel, JPEG, ICC, and matrix tampering."""
-    with tempfile.TemporaryDirectory(prefix="pdfshot_t02_neg_") as tmp_name:
+    with tempfile.TemporaryDirectory(prefix="pandashot_t02_neg_") as tmp_name:
         tmp = Path(tmp_name)
 
         # 1. One changed pixel.
@@ -348,7 +348,7 @@ def run_naming_table_test(bin_path: Path, sample_png: Path) -> None:
         ("DupTest", "DupTest 2026-12-26 19.49 2.pdf"),
         ("DupTest", "DupTest 2026-12-26 19.49 3.pdf"),
     ]
-    with tempfile.TemporaryDirectory(prefix="pdfshot_t02_names_") as tmp_name:
+    with tempfile.TemporaryDirectory(prefix="pandashot_t02_names_") as tmp_name:
         out_dir = Path(tmp_name)
         saved_hashes: dict[Path, str] = {}
         for title, expected_name in cases:
@@ -408,7 +408,7 @@ def main() -> int:
     first_valid_icc = b""
     first_valid_scale = 2.0
 
-    with tempfile.TemporaryDirectory(prefix="pdfshot_t02_out_") as tmp_name:
+    with tempfile.TemporaryDirectory(prefix="pandashot_t02_out_") as tmp_name:
         out_root = Path(tmp_name)
         for name, (png_path, scale, exp_icc, expect_ok) in fixtures.items():
             case_dir = out_root / name

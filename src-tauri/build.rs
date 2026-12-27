@@ -20,14 +20,16 @@ fn main() {
         .and_then(|v| v.as_str())
         .expect("tauri.conf.json missing identifier");
 
-    println!("cargo:rustc-env=PDFSHOT_PRODUCT_NAME={product_name}");
-    println!("cargo:rustc-env=PDFSHOT_BUNDLE_ID={identifier}");
+    println!("cargo:rustc-env=PANDASHOT_PRODUCT_NAME={product_name}");
+    println!("cargo:rustc-env=PANDASHOT_BUNDLE_ID={identifier}");
 
     #[cfg(target_os = "macos")]
     {
         let bridge = manifest_dir.join("src/platform/macos/macos_bridge.m");
         let ui_panels = manifest_dir.join("src/platform/macos/ui_panels.m");
         let export = manifest_dir.join("src/platform/macos/export_image.m");
+        let page_check = manifest_dir.join("src/platform/macos/page_check.m");
+        println!("cargo:rerun-if-changed={}", page_check.display());
         println!("cargo:rerun-if-changed={}", bridge.display());
         println!("cargo:rerun-if-changed={}", export.display());
         println!("cargo:rerun-if-changed={}", ui_panels.display());
@@ -42,7 +44,8 @@ fn main() {
             build.file(&ui_panels);
         }
         build.file(&export);
-        build.compile("pdfshot_macos_bridge");
+        build.file(&page_check);
+        build.compile("pandashot_macos_bridge");
         println!("cargo:rustc-link-lib=framework=AppKit");
         println!("cargo:rustc-link-lib=framework=Carbon");
         println!("cargo:rustc-link-lib=framework=CoreGraphics");

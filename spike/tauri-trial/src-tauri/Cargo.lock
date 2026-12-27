@@ -1990,7 +1990,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "pdfshot-t00-tauri-trial"
+name = "pandashot-t00-tauri-trial"
 version = "0.0.1"
 dependencies = [
  "tauri",

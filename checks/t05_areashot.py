@@ -25,19 +25,19 @@ DEFAULT_APP = (
     / "release"
     / "bundle"
     / "macos"
-    / "pdfShot.app"
+    / "PandaShot.app"
 )
 PATTERN_BUILD = REPO_ROOT / "spike" / "pattern-window" / "build.sh"
 PATTERN_BIN = REPO_ROOT / "spike" / "pattern-window" / "build" / "pattern-window"
 
 
 def get_app_path() -> Path:
-    """Return target pdfShot.app path.
+    """Return target PandaShot.app path.
 
     Returns:
         Path to `.app` bundle.
     """
-    override = os.environ.get("PDFSHOT_APP", "").strip()
+    override = os.environ.get("PANDASHOT_APP", "").strip()
     return Path(override) if override else DEFAULT_APP
 
 
@@ -45,14 +45,14 @@ def main() -> int:
     """Run all T05 Area Shot checks."""
     print("=== T05: Area Shot exact crop verification ===")
     app_path = get_app_path()
-    if not os.environ.get("PDFSHOT_APP", "").strip():
+    if not os.environ.get("PANDASHOT_APP", "").strip():
         env = os.environ.copy()
         env["MACOSX_DEPLOYMENT_TARGET"] = "13.0"
         subprocess.run(["cargo", "test"], cwd=REPO_ROOT / "src-tauri", env=env, check=True)
     subprocess.run([str(PATTERN_BUILD)], check=True)
 
     stop_timeouts = 0
-    with tempfile.TemporaryDirectory(prefix="pdfshot_t05_") as tmp_name:
+    with tempfile.TemporaryDirectory(prefix="pandashot_t05_") as tmp_name:
         tmp = Path(tmp_name)
         cfg_dir = tmp / "cfg"
         ready_file = tmp / "pattern_ready.json"

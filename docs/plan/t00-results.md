@@ -18,7 +18,7 @@
 
 - **Result:** **PASS** (from latest `./checks/run.sh T00`, exit `0`)
 - **Spike:** `spike/tauri-trial/` (`@tauri-apps/cli` v2, `tauri` 2.13.1, minimal static HTML, `minimumSystemVersion: "13.0"`)
-- **Built bundle:** `spike/tauri-trial/src-tauri/target/universal-apple-darwin/release/bundle/macos/pdfShotT00Trial.app` (18.80 MiB)
+- **Built bundle:** `spike/tauri-trial/src-tauri/target/universal-apple-darwin/release/bundle/macos/PandaShotT00Trial.app` (18.80 MiB)
 - **Architectures (`lipo -archs`):** `x86_64 arm64`
 - **Minimum macOS:** `Info.plist` `LSMinimumSystemVersion = 13.0`; `otool -l` shows `minos 13.0` for both `arm64` and `x86_64`
 - **Startup check:** Launched via `open -n` (native, lived >= 2 s and exited cleanly) and `arch -x86_64` (Rosetta); both passed.
@@ -31,10 +31,10 @@
 
 ### Helper-Process Trial (`spike/helper-trial/`, Owner Decisions 3 & 4)
 
-- **Setup:** Signed universal (`arm64` + `x86_64`, `macos13.0`) parent app `spike/helper-trial/build/PdfShotHelperTrial.app` (`org.pdfshot.t00-helper-trial`) with a visible bright-magenta nonactivating raised panel (`RGB(235, 50, 245)` at `mainMenuWindow + 150`), spawning `Contents/MacOS/pdfshot-helper-trial-worker` directly via `Foundation.Process` (not `open`).
+- **Setup:** Signed universal (`arm64` + `x86_64`, `macos13.0`) parent app `spike/helper-trial/build/PandaShotHelperTrial.app` (`org.pandashot.t00-helper-trial`) with a visible bright-magenta nonactivating raised panel (`RGB(235, 50, 245)` at `mainMenuWindow + 150`), spawning `Contents/MacOS/pandashot-helper-trial-worker` directly via `Foundation.Process` (not `open`).
 - **Permission inheritance (Owner Decision 4):**
   - Initial probe before granting permission: both helper (`PID 23469`) and parent direct probe returned `SCStreamErrorDomain (-3801) The user declined TCCs for application, window, display capture`.
-  - Owner granted Screen Recording **only** to `PdfShotHelperTrial.app` (not the helper binary).
+  - Owner granted Screen Recording **only** to `PandaShotHelperTrial.app` (not the helper binary).
   - Subsequent probe: helper inherited parent permission and passed (`0 pixel diffs, ICC equal (4032 bytes)`, `stop_ms=1.84 ms`, `stop_timed_out=false`). **Decision 4 fallback was NOT needed.**
 - **Negative self-test (panel in picture):** With panel hidden (`ref.png`) vs shown (`with_panel_ref.png`), exact comparator rejected the shown-panel image (`diff_pixels=134400`, `max_diff=225`, `first_diff=(1272,842) ref=(235, 234, 234) cand=(235, 50, 245)`).
 - **Earlier trial bug fixed:** First run had the magenta panel at `.statusWindow` (level 25), below `PatternWindow`'s `mainMenuWindow + 50`; the negative self-test caught it (`center=(20, 20, 20)`). Raised trial panel to `mainMenuWindow + 150`.
@@ -126,7 +126,7 @@
 ## (c) Floating Nonactivating `NSPanel`
 
 - **Automated check:** **PASS** (from latest `./checks/run.sh T00`, exit `0`)
-  - `spike/panel-trial/build/PdfShotPanelTrial.app` compiled cleanly as universal `arm64` + `x86_64`.
+  - `spike/panel-trial/build/PandaShotPanelTrial.app` compiled cleanly as universal `arm64` + `x86_64`.
   - Observed `kCGWindowLayer = 25` (`window_id=36174`).
   - Observed `app_is_active = false`; frontmost application stayed unchanged (`com.westbridge.stremio5-mac`).
   - Negative self-tests rejected `app_is_active = true`, `layer <= 0`, and stolen frontmost focus.

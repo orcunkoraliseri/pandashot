@@ -5,11 +5,11 @@ Read: all of `lib.rs`, `shot.rs`, `naming.rs`, `settings.rs`, `ui_panels.m`, `ma
 full: `cli.rs`, `ttf_glyphless.rs`, `capture/area.rs`, `hotkey.rs`. Claude wrote part of this code,
 so an IMP review is still useful.
 
-Fixed the same day, because the owner reported it: opening pdfShot while it already runs showed
+Fixed the same day, because the owner reported it: opening PandaShot while it already runs showed
 nothing.
 
 **All 10 fixed on 2026-12-27, approved by the owner.** Most serious first. Tests: unit tests, `T07c`,
-and the disk test run on an exFAT image (`PDFSHOT_TEST_DIR=<folder> cargo test saves_moves`).
+and the disk test run on an exFAT image (`PANDASHOT_TEST_DIR=<folder> cargo test saves_moves`).
 Not tried on a real device: 6 (no second monitor) and 4 (needs a click in the folder dialog); 7 has
 no test of its own because it depends on timing. The toolbar (9) now closes after 15 seconds or a
 click elsewhere.

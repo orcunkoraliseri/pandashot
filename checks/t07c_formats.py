@@ -1,4 +1,4 @@
-"""T07c: Save As formats, opening pdfShot again, and closing Settings. Takes no screen capture."""
+"""T07c: Save As formats, opening PandaShot again, and closing Settings. Takes no screen capture."""
 
 import json
 import os
@@ -14,10 +14,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import gui_client as gc
 
 APP = Path(
-    os.environ.get("PDFSHOT_APP", "").strip()
+    os.environ.get("PANDASHOT_APP", "").strip()
     or gc.__file__.replace(
         "checks/gui_client.py",
-        "src-tauri/target/universal-apple-darwin/release/bundle/macos/pdfShot.app",
+        "src-tauri/target/universal-apple-darwin/release/bundle/macos/PandaShot.app",
     )
 )
 STEM = "Örnek Title 2026-12-26 19.49"
@@ -36,9 +36,9 @@ def until(label, test, timeout=8.0):
 
 def main() -> None:
     """Run every T07c check against APP."""
-    if subprocess.run(["pgrep", "-x", "pdfshot"], capture_output=True).returncode == 0:
-        raise RuntimeError("Quit pdfShot first: opening it again must reach the test copy.")
-    with tempfile.TemporaryDirectory(prefix="pdfshot_t07c_") as name:
+    if subprocess.run(["pgrep", "-x", "pandashot"], capture_output=True).returncode == 0:
+        raise RuntimeError("Quit PandaShot first: opening it again must reach the test copy.")
+    with tempfile.TemporaryDirectory(prefix="pandashot_t07c_") as name:
         tmp = Path(name)
         src_png = tmp / "src.png"
         img = Image.new("RGB", (640, 400), (250, 250, 250))
@@ -46,7 +46,7 @@ def main() -> None:
         img.save(src_png)
         made = tmp / "made"
         subprocess.run(
-            [str(APP / "Contents/MacOS/pdfshot"), "--image", str(src_png), "--scale", "2", "--out", str(made)],
+            [str(APP / "Contents/MacOS/pandashot"), "--image", str(src_png), "--scale", "2", "--out", str(made)],
             check=True, capture_output=True,
         )
         pdf = tmp / f"{STEM}.pdf"
@@ -101,7 +101,7 @@ def main() -> None:
             until("TIFF preselected", lambda: ui()["save_panel_name"] == f"{STEM}.tiff")
             client.send({"action": "test_ui", "what": "save_as_cancel"})
             bad = client.send({"action": "preview_save_as", "dest": str(tmp / "nope" / "x.png")})
-            if bad.get("ok") or list(tmp.glob(".pdfshot-*")):
+            if bad.get("ok") or list(tmp.glob(".pandashot-*")):
                 raise RuntimeError(f"Bad folder: {bad}")
             if not ui()["preview_visible"]:
                 raise RuntimeError("A failed Save As closed the preview.")
@@ -140,12 +140,12 @@ def main() -> None:
             if window():
                 raise RuntimeError("Settings was already open.")
             subprocess.run(["/usr/bin/open", str(APP)], check=True)
-            until("Settings after opening pdfShot again", window)
+            until("Settings after opening PandaShot again", window)
             window(True)
             until("Settings closed", lambda: not window())
             time.sleep(1.0)
             client.send({"action": "get_state"}, timeout=5.0)
-            print("Opening again shows Settings, closing Settings keeps pdfShot running PASS")
+            print("Opening again shows Settings, closing Settings keeps PandaShot running PASS")
         finally:
             client.quit()
     print("T07c PASSED")

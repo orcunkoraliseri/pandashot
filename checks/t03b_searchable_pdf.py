@@ -30,7 +30,7 @@ DEFAULT_APP = (
     / "release"
     / "bundle"
     / "macos"
-    / "pdfShot.app"
+    / "PandaShot.app"
 )
 SRGB_ICC_PATH = Path("/System/Library/ColorSync/Profiles/sRGB Profile.icc")
 FONT_PATH = "/System/Library/Fonts/Supplemental/Arial.ttf"
@@ -38,12 +38,12 @@ TURKISH_REQUIRED = "çğıİöşü"
 
 
 def get_app_path() -> Path:
-    """Return target pdfShot.app path.
+    """Return target PandaShot.app path.
 
     Returns:
         Path to `.app` bundle.
     """
-    override = os.environ.get("PDFSHOT_APP", "").strip()
+    override = os.environ.get("PANDASHOT_APP", "").strip()
     return Path(override) if override else DEFAULT_APP
 
 
@@ -162,7 +162,7 @@ def check_render_identical(pdf_path: Path) -> tuple[bool, str]:
     Returns:
         Tuple of (is_equal, message).
     """
-    with tempfile.TemporaryDirectory(prefix="pdfshot_t03b_rnd_") as tmp_name:
+    with tempfile.TemporaryDirectory(prefix="pandashot_t03b_rnd_") as tmp_name:
         no_text = Path(tmp_name) / "notext.pdf"
         strip_text_layer(pdf_path, no_text)
         im_with = render_pdf_rgb(pdf_path, scale=1.0)
@@ -307,7 +307,7 @@ def check_pdfkit_turkish(pdf_path: Path) -> None:
 
 def run_negative_self_tests(valid_pdf: Path, ocr_words: list[dict[str, object]], page_h_pt: float, scale: float) -> None:
     """Prove checks reject visible 0 Tr text and shifted word boxes."""
-    with tempfile.TemporaryDirectory(prefix="pdfshot_t03b_neg_") as tmp_name:
+    with tempfile.TemporaryDirectory(prefix="pandashot_t03b_neg_") as tmp_name:
         tmp = Path(tmp_name)
 
         # 1. Visible 0 Tr fails both Tr check and pixel-diff check.
@@ -334,7 +334,7 @@ def run_negative_self_tests(valid_pdf: Path, ocr_words: list[dict[str, object]],
 def run_fallback_tests(app_path: Path, png_path: Path, src_rgb: Image.Image, icc: bytes) -> None:
     """Verify valid image-only PDF is still saved on missing tessdata and 20 s timeout."""
     # 1. Missing tessdata
-    with tempfile.TemporaryDirectory(prefix="pdfshot_t03b_nodata_") as tmp_name:
+    with tempfile.TemporaryDirectory(prefix="pandashot_t03b_nodata_") as tmp_name:
         tmp_app = Path(tmp_name) / app_path.name
         shutil.copytree(app_path, tmp_app, symlinks=True)
         shutil.rmtree(tmp_app / "Contents" / "Resources" / "tessdata")
@@ -369,7 +369,7 @@ def run_fallback_tests(app_path: Path, png_path: Path, src_rgb: Image.Image, icc
         print(f"Missing-tessdata fallback PASS: {msg}, warning='{st['ocr_warning']}'")
 
     # 2. Forced 20 s hang
-    with tempfile.TemporaryDirectory(prefix="pdfshot_t03b_hang_") as tmp_name:
+    with tempfile.TemporaryDirectory(prefix="pandashot_t03b_hang_") as tmp_name:
         tmp_app = Path(tmp_name) / app_path.name
         shutil.copytree(app_path, tmp_app, symlinks=True)
         tess_path = tmp_app / "Contents" / "MacOS" / "tesseract"
@@ -430,7 +430,7 @@ def main() -> int:
     print("=== T03b: Searchable PDF text layer verification ===")
     app_path = get_app_path()
     bin_path = get_app_binary(app_path)
-    with tempfile.TemporaryDirectory(prefix="pdfshot_t03b_") as tmp_name:
+    with tempfile.TemporaryDirectory(prefix="pandashot_t03b_") as tmp_name:
         tmp = Path(tmp_name)
         png_path = tmp / "searchable.png"
         icc = render_test_image(png_path)

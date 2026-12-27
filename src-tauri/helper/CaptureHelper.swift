@@ -136,7 +136,7 @@ final class HelperSingleFrameOutput: NSObject, SCStreamOutput, SCStreamDelegate 
 
         guard let baseAddr = CVPixelBufferGetBaseAddress(pixelBuffer) else {
             completeOnce(
-                .failure(NSError(domain: "PdfShotCaptureHelper", code: 10, userInfo: [
+                .failure(NSError(domain: "PandaShotCaptureHelper", code: 10, userInfo: [
                     NSLocalizedDescriptionKey: "Pixel buffer base address is nil",
                 ]))
             )
@@ -393,7 +393,7 @@ final class CaptureHelperDelegate: NSObject, NSApplicationDelegate {
                 config.queueDepth = 3
 
                 let displayIcc = CGDisplayCopyColorSpace(targetDisplay.displayID).copyICCData() as Data?
-                let queue = DispatchQueue(label: "org.pdfshot.capture-helper", qos: .userInitiated)
+                let queue = DispatchQueue(label: "org.pandashot.capture-helper", qos: .userInitiated)
                 let anchorIdSnapshot = self.anchorWindowID
 
                 let output = HelperSingleFrameOutput { [weak self] result in

@@ -1,6 +1,6 @@
-# Device tests: do pdfShot files open correctly elsewhere?
+# Device tests: do PandaShot files open correctly elsewhere?
 
-pdfShot runs only on the Mac so far. These tests check its **files** on the owner's other devices.
+PandaShot runs only on the Mac so far. These tests check its **files** on the owner's other devices.
 They do not test an app there: no Windows, Android, iPhone or iPad version exists yet.
 
 **Test files:** `dist-release/device-test/`, made from an invented page (nothing private), as PDF,
@@ -18,7 +18,7 @@ Write PASS, FAIL (and what you saw) or NOT TESTED. Only the owner can fill this 
 | 5 | A word can be selected and copied, and pastes correctly | | | | |
 | 6 | The colour bars look the same as on the Mac (small screen differences are normal) | | | | |
 | 7 | PNG and JPEG open | | | | |
-| 8 | TIFF opens (many phones cannot show TIFF; that is not a pdfShot error) | | | | |
+| 8 | TIFF opens (many phones cannot show TIFF; that is not a PandaShot error) | | | | |
 | 9 | The PDF can be sent by email or a chat app and still opens | | | | |
 
 Open the PDF with:

@@ -158,7 +158,7 @@ pub fn maybe_run_cli(args: &[String]) -> Option<i32> {
 
 fn run_shot_cli(parsed: CliArgs, mode: &str) -> i32 {
     let Some(out_dir) = parsed.out_dir else {
-        eprintln!("Usage: pdfshot --shot screen|area [--rect X,Y,W,H] --out DIR");
+        eprintln!("Usage: pandashot --shot screen|area [--rect X,Y,W,H] --out DIR");
         return 1;
     };
     let area = match mode {
@@ -258,7 +258,7 @@ fn run_shot_cli(parsed: CliArgs, mode: &str) -> i32 {
 
 fn run_ocr_only_cli(parsed: CliArgs) -> i32 {
     let Some(img_path) = parsed.image else {
-        eprintln!("Usage: pdfshot --ocr-only --image FILE --scale N");
+        eprintln!("Usage: pandashot --ocr-only --image FILE --scale N");
         return 1;
     };
     let decoded = match decode_png_exact(&img_path) {
@@ -296,7 +296,7 @@ fn run_ocr_only_cli(parsed: CliArgs) -> i32 {
 
 fn run_image_cli(parsed: CliArgs) -> i32 {
     let (Some(img_path), Some(out_dir)) = (parsed.image, parsed.out_dir) else {
-        eprintln!("Usage: pdfshot --image FILE --scale N --out DIR");
+        eprintln!("Usage: pandashot --image FILE --scale N --out DIR");
         return 1;
     };
 

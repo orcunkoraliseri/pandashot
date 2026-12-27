@@ -1,4 +1,4 @@
-# pdfShot
+# PandaShot
 
 A screenshot tool whose output is an accurate PDF instead of an image.
 

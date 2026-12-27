@@ -105,7 +105,7 @@ def check_save_series(
     last = client.send({**base, "show_preview": False, "wait_text": True})
     if not all(late) or not last["ocr_words_count"]:
         raise RuntimeError(f"Searchable text missing: {early} -> {late}, {last}")
-    if gone.exists() or list(out_dir.glob(".pdfshot*")) or list(folder.glob(".pdfshot*")):
+    if gone.exists() or list(out_dir.glob(".pandashot*")) or list(folder.glob(".pandashot*")):
         raise RuntimeError("A deleted PDF came back, or a temporary file was left.")
     print(f"Save series PASS: 3 in a row, preview ready in {ready} ms, text {early} -> {late}.")
 
@@ -115,7 +115,7 @@ def main() -> int:
     print("=== T07a: Preview after Shot verification ===")
     gc.ensure_helpers_built()
     app_path = gc.get_app_path()
-    if not os.environ.get("PDFSHOT_APP", "").strip():
+    if not os.environ.get("PANDASHOT_APP", "").strip():
         env = os.environ.copy()
         env["MACOSX_DEPLOYMENT_TARGET"] = "13.0"
         subprocess.run(["cargo", "test"], cwd=gc.REPO_ROOT / "src-tauri", env=env, check=True)
@@ -131,7 +131,7 @@ def main() -> int:
             raise RuntimeError("Negative test failed: plain text accepted as file URL.")
         print("Negative clipboard self-test PASS: plain text path rejected.")
 
-        with tempfile.TemporaryDirectory(prefix="pdfshot_t07a_") as tmp_name:
+        with tempfile.TemporaryDirectory(prefix="pandashot_t07a_") as tmp_name:
             tmp = Path(tmp_name)
             cfg_dir = tmp / "cfg"
             ctrl_dir = tmp / "ctrl"
@@ -158,17 +158,17 @@ def main() -> int:
                 t04.audit_stop_timeout(shot1, "t07a_shot1")
 
                 # Existing colliding file to verify rename never overwrites.
-                collide = out_dir / "pdfShot-T07a-Safe-Name.pdf"
+                collide = out_dir / "PandaShot-T07a-Safe-Name.pdf"
                 collide.write_bytes(b"existing-do-not-overwrite")
                 collide_hash = sha256_file(collide)
 
                 ren = client.send(
-                    {"action": "preview_rename", "new_name": "pdfShot-T07a-Safe/Name"}
+                    {"action": "preview_rename", "new_name": "PandaShot-T07a-Safe/Name"}
                 )
                 if not ren.get("ok"):
                     raise RuntimeError(f"Rename failed: {ren}")
                 renamed_path = Path(ren["pdf_path"])
-                if renamed_path.name != "pdfShot-T07a-Safe-Name 2.pdf":
+                if renamed_path.name != "PandaShot-T07a-Safe-Name 2.pdf":
                     raise RuntimeError(f"Unexpected renamed filename: {renamed_path.name}")
                 if sha256_file(collide) != collide_hash:
                     raise RuntimeError("Rename overwrote existing file!")
@@ -196,7 +196,7 @@ def main() -> int:
                 bad = client.send({"action": "preview_save_as", "dest": str(tmp / "nope" / "x.pdf")})
                 if bad.get("ok") or not renamed_path.is_file():
                     raise RuntimeError(f"Failed Save As must keep the PDF: {bad}")
-                moved = tmp / "elsewhere" / "pdfShot-T07a-Moved.pdf"
+                moved = tmp / "elsewhere" / "PandaShot-T07a-Moved.pdf"
                 moved.parent.mkdir()
                 pre_hash = sha256_file(renamed_path)
                 sv = client.send({"action": "preview_save_as", "dest": str(moved)})

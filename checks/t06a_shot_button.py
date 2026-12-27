@@ -20,13 +20,13 @@ def main() -> int:
     print("=== T06a: Floating Shot Button verification ===")
     gc.ensure_helpers_built()
     app_path = gc.get_app_path()
-    if not os.environ.get("PDFSHOT_APP", "").strip():
+    if not os.environ.get("PANDASHOT_APP", "").strip():
         env = os.environ.copy()
         env["MACOSX_DEPLOYMENT_TARGET"] = "13.0"
         subprocess.run(["cargo", "test"], cwd=gc.REPO_ROOT / "src-tauri", env=env, check=True)
 
     stop_timeouts = 0
-    with tempfile.TemporaryDirectory(prefix="pdfshot_t06a_") as tmp_name:
+    with tempfile.TemporaryDirectory(prefix="pandashot_t06a_") as tmp_name:
         tmp = Path(tmp_name)
         cfg_dir = tmp / "cfg"
         ctrl_dir = tmp / "ctrl"

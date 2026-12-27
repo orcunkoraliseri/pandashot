@@ -9,8 +9,8 @@ trap 'rm -rf "${TMP_ICONSET}"' EXIT
 ICONSET_DIR="${TMP_ICONSET}/AppIcon.iconset"
 mkdir -p "${ICONSET_DIR}"
 
-uv run --no-project --no-build --with pillow python3 - "${ICON_DIR}" "${ICONSET_DIR}" <<'PY'
-"""Generate minimal original app icons and system bar template icons."""
+uv run --no-project --no-build --with pillow python3 - "${ICON_DIR}" "${ICONSET_DIR}" "${SCRIPT_DIR}/icon-source.png" <<'PY'
+"""Generate the panda app icons and system bar template icons."""
 
 from pathlib import Path
 import sys
@@ -21,22 +21,17 @@ icon_dir = Path(sys.argv[1])
 iconset_dir = Path(sys.argv[2])
 
 
+# The panda logo, rendered from site/icon.svg:
+#   rsvg-convert -w 1024 -h 1024 site/icon.svg -o src-tauri/icon-source.png
+logo = Image.open(sys.argv[3]).convert("RGBA")
+
+
 def make_app_icon(size: int) -> Image.Image:
-    img = Image.new("RGBA", (size, size), (24, 78, 152, 255))
-    draw = ImageDraw.Draw(img)
-    pad = max(2, size // 7)
-    stroke = max(1, size // 16)
-    draw.rounded_rectangle(
-        (pad, pad, size - pad - 1, size - pad - 1),
-        radius=max(2, size // 8),
-        outline=(255, 255, 255, 255),
-        width=stroke,
-    )
-    inner = max(4, size // 3)
-    draw.rectangle(
-        (inner, inner, size - inner - 1, size - inner - 1),
-        fill=(255, 255, 255, 255),
-    )
+    """The logo with the usual macOS margin (824 of 1024) around it."""
+    inner = round(size * 824 / 1024)
+    img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    offset = (size - inner) // 2
+    img.paste(logo.resize((inner, inner), Image.LANCZOS), (offset, offset))
     return img
 
 

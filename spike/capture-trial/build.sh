@@ -3,12 +3,12 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 BUILD_DIR="${SCRIPT_DIR}/build"
-APP_PATH="${BUILD_DIR}/PdfShotCaptureTrial.app"
+APP_PATH="${BUILD_DIR}/PandaShotCaptureTrial.app"
 CONTENTS="${APP_PATH}/Contents"
 MACOS_DIR="${CONTENTS}/MacOS"
-BIN_PATH="${MACOS_DIR}/PdfShotCaptureTrial"
-BUNDLE_ID="org.pdfshot.t00-capture-trial"
-IDENTITY="${PDFSHOT_SIGN_IDENTITY:-pdfShot Local Dev}"
+BIN_PATH="${MACOS_DIR}/PandaShotCaptureTrial"
+BUNDLE_ID="org.pandashot.t00-capture-trial"
+IDENTITY="${PANDASHOT_SIGN_IDENTITY:-pdfShot Local Dev}"
 
 mkdir -p "${MACOS_DIR}"
 
@@ -23,11 +23,11 @@ cat > "${CONTENTS}/Info.plist" <<EOF
 <plist version="1.0">
 <dict>
   <key>CFBundleExecutable</key>
-  <string>PdfShotCaptureTrial</string>
+  <string>PandaShotCaptureTrial</string>
   <key>CFBundleIdentifier</key>
   <string>${BUNDLE_ID}</string>
   <key>CFBundleName</key>
-  <string>PdfShotCaptureTrial</string>
+  <string>PandaShotCaptureTrial</string>
   <key>CFBundlePackageType</key>
   <string>APPL</string>
   <key>CFBundleShortVersionString</key>
@@ -54,7 +54,7 @@ EOF
   -framework UniformTypeIdentifiers \
   "${BUILD_DIR}/BuildStamp.swift" \
   "${SCRIPT_DIR}/CaptureTrial.swift" \
-  -o "${BUILD_DIR}/PdfShotCaptureTrial_arm64"
+  -o "${BUILD_DIR}/PandaShotCaptureTrial_arm64"
 
 /usr/bin/swiftc \
   -O \
@@ -68,11 +68,11 @@ EOF
   -framework UniformTypeIdentifiers \
   "${BUILD_DIR}/BuildStamp.swift" \
   "${SCRIPT_DIR}/CaptureTrial.swift" \
-  -o "${BUILD_DIR}/PdfShotCaptureTrial_x86_64"
+  -o "${BUILD_DIR}/PandaShotCaptureTrial_x86_64"
 
 /usr/bin/lipo -create \
-  "${BUILD_DIR}/PdfShotCaptureTrial_arm64" \
-  "${BUILD_DIR}/PdfShotCaptureTrial_x86_64" \
+  "${BUILD_DIR}/PandaShotCaptureTrial_arm64" \
+  "${BUILD_DIR}/PandaShotCaptureTrial_x86_64" \
   -output "${BIN_PATH}"
 chmod +x "${BIN_PATH}"
 

@@ -18,13 +18,13 @@ from PIL import Image
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 HELPER_DIR = REPO_ROOT / "spike" / "helper-trial"
 BUILD_SH = HELPER_DIR / "build.sh"
-APP_PATH = HELPER_DIR / "build" / "PdfShotHelperTrial.app"
-PARENT_BIN = APP_PATH / "Contents" / "MacOS" / "PdfShotHelperTrial"
-HELPER_BIN = APP_PATH / "Contents" / "MacOS" / "pdfshot-helper-trial-worker"
+APP_PATH = HELPER_DIR / "build" / "PandaShotHelperTrial.app"
+PARENT_BIN = APP_PATH / "Contents" / "MacOS" / "PandaShotHelperTrial"
+HELPER_BIN = APP_PATH / "Contents" / "MacOS" / "pandashot-helper-trial-worker"
 PATTERN_BUILD = REPO_ROOT / "spike" / "pattern-window" / "build.sh"
 PATTERN_BIN = REPO_ROOT / "spike" / "pattern-window" / "build" / "pattern-window"
 TRIAL_LOG = HELPER_DIR / "out" / "trial-log.jsonl"
-BUNDLE_ID = "org.pdfshot.t00-helper-trial"
+BUNDLE_ID = "org.pandashot.t00-helper-trial"
 
 MARKER_A_RGB = (18, 173, 229)
 MARKER_B_RGB = (229, 77, 18)
@@ -307,7 +307,7 @@ def verify_replayd_stop(
         if not (
             any(k in line for k in keywords)
             or pid_str in line
-            or "pdfshot-helper-trial-worker" in line
+            or "pandashot-helper-trial-worker" in line
         ):
             continue
         if (
@@ -331,7 +331,7 @@ def verify_replayd_stop(
 
 
 class ParentController:
-    """File-based IPC controller for a running PdfShotHelperTrial.app instance."""
+    """File-based IPC controller for a running PandaShotHelperTrial.app instance."""
 
     def __init__(self, control_dir: Path) -> None:
         """Initialize the controller for a control directory.
@@ -346,7 +346,7 @@ class ParentController:
         self.parent_pid = 0
 
     def start(self) -> dict[str, object]:
-        """Launch PdfShotHelperTrial.app with open -n and wait for readiness.
+        """Launch PandaShotHelperTrial.app with open -n and wait for readiness.
 
         Returns:
             Parsed parent_ready.json dictionary.
@@ -581,7 +581,7 @@ def main() -> int:
     )
 
     timeout_stats = {"stop_timeouts": 0}
-    with tempfile.TemporaryDirectory(prefix="pdfshot_helper_trial_") as tmp_name:
+    with tempfile.TemporaryDirectory(prefix="pandashot_helper_trial_") as tmp_name:
         tmp = Path(tmp_name)
         ready_file = tmp / "pattern_ready.json"
         pattern_proc = subprocess.Popen(

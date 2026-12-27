@@ -289,7 +289,7 @@ mod tests {
 
     /// A saved image-only PDF in its own folder, waiting for text.
     fn waiting_pdf(name: &str) -> (PathBuf, PathBuf, PendingText) {
-        let dir = std::env::temp_dir().join(format!("pdfshot-text-{name}-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("pandashot-text-{name}-{}", std::process::id()));
         let _ = fs::remove_dir_all(&dir);
         fs::create_dir_all(dir.join("x")).unwrap();
         let image = DecodedImage {
@@ -342,7 +342,7 @@ mod tests {
     #[test]
     fn simulated_permission_denied_saves_no_pdf() {
         let base = std::env::temp_dir().join(format!(
-            "pdfshot_denied_test_{}",
+            "pandashot_denied_test_{}",
             SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos()
         ));
         let out_dir = base.join("out");

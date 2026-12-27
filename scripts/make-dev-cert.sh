@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-IDENTITY="${PDFSHOT_SIGN_IDENTITY:-pdfShot Local Dev}"
+IDENTITY="${PANDASHOT_SIGN_IDENTITY:-pdfShot Local Dev}"
 LOGIN_KC="${HOME}/Library/Keychains/login.keychain-db"
 OPENSSL="/usr/bin/openssl"
 SECURITY="/usr/bin/security"

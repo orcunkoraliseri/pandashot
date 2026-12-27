@@ -1,0 +1,20 @@
+{
+  "manifest_version": 3,
+  "name": "PandaShot",
+  "version": "0.1.0",
+  "description": "Cmd+P saves the whole page as one searchable PDF with PandaShot.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAjzjJSfiwPKhMET0ZrfJLslPehu08adXHzyaMwQTYX4TSwopQoclfVvcQtPWObmAt3Ts0xrkRjLgBPMdajot+ycenZHeH2Zmsk+I7HvsLrbvetntOsyNi3JfibWFTO74TVOKlV24yF/u4Zo5QkcIlukVI2TrhOlIjv2DbY4PgoKQc/AXuAR152wO1EHK7IONdAWvTWkvGUwkadjebEQbxEMXCseMyrTU26OkaVBLhw1ETEUG/0qWRAiCpdA6BT3H2H4Kpm+GLjET//GpJ8HUoLqIjKyj041YoqdaJ3PhShuzLcjgSX59k35nPQfXVDtKukt+CZuKw1i9U1Q/FwzkI1QIDAQAB",
+  "minimum_chrome_version": "120",
+  "permissions": ["debugger", "nativeMessaging", "scripting"],
+  "host_permissions": ["<all_urls>"],
+  "background": { "service_worker": "background.js", "type": "module" },
+  "content_scripts": [{
+    "matches": ["<all_urls>"],
+    "exclude_matches": ["https://docs.google.com/*"],
+    "js": ["shortcut.js"],
+    "run_at": "document_start",
+    "all_frames": true
+  }],
+  "action": { "default_title": "Save the whole page with PandaShot" },
+  "icons": { "16": "icons/16.png", "48": "icons/48.png", "128": "icons/128.png" }
+}

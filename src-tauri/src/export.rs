@@ -39,7 +39,7 @@ pub fn export_image(pdf: &Path, dest: &Path, format: ImageFormat) -> Result<(), 
         .duration_since(UNIX_EPOCH)
         .unwrap_or_default()
         .as_nanos();
-    let tmp: PathBuf = dir.join(format!(".pdfshot-export-{}-{stamp}.part", std::process::id()));
+    let tmp: PathBuf = dir.join(format!(".pandashot-export-{}-{stamp}.part", std::process::id()));
     #[cfg(target_os = "macos")]
     let written = crate::platform::macos::export_image(pdf, &tmp, format.id());
     #[cfg(not(target_os = "macos"))]
@@ -59,7 +59,7 @@ mod tests {
 
     #[test]
     fn exports_exact_png_and_other_formats_and_keeps_the_pdf() {
-        let dir = std::env::temp_dir().join(format!("pdfshot-export-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("pandashot-export-{}", std::process::id()));
         let _ = fs::remove_dir_all(&dir);
         fs::create_dir_all(&dir).unwrap();
         let (w, h) = (64u32, 48u32);

@@ -108,7 +108,7 @@ fn write_temp_png(image: &DecodedImage, invert: bool) -> Result<TempFileGuard, O
         .unwrap_or_default()
         .as_nanos();
     let tmp_path = std::env::temp_dir().join(format!(
-        "pdfshot-ocr-{}-{stamp}.png",
+        "pandashot-ocr-{}-{stamp}.png",
         std::process::id()
     ));
     let guard = TempFileGuard(tmp_path.clone());

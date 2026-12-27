@@ -53,7 +53,7 @@ func writeStatus(_ path: String, payload: [String: Any]) {
 }
 
 func stopLogFileURL() -> URL {
-    // Bundle.main.bundleURL is .../spike/capture-trial/build/PdfShotCaptureTrial.app
+    // Bundle.main.bundleURL is .../spike/capture-trial/build/PandaShotCaptureTrial.app
     return Bundle.main.bundleURL
         .standardizedFileURL
         .deletingLastPathComponent() // .../spike/capture-trial/build
@@ -391,7 +391,7 @@ final class CaptureAppDelegate: NSObject, NSApplicationDelegate {
                     return
                 }
 
-                let bundleId = Bundle.main.bundleIdentifier ?? "org.pdfshot.t00-capture-trial"
+                let bundleId = Bundle.main.bundleIdentifier ?? "org.pandashot.t00-capture-trial"
                 let anchorListed = content.windows.contains { $0.windowID == self.anchorWindowID }
                 let ownApps = content.applications.filter {
                     $0.bundleIdentifier == bundleId
@@ -448,7 +448,7 @@ final class CaptureAppDelegate: NSObject, NSApplicationDelegate {
                 // Leave colorSpaceName unset so macOS 13 uses the display's exact profile.
 
                 let displayIcc = CGDisplayCopyColorSpace(targetDisplay.displayID).copyICCData() as Data?
-                let queue = DispatchQueue(label: "org.pdfshot.t00.capture", qos: .userInitiated)
+                let queue = DispatchQueue(label: "org.pandashot.t00.capture", qos: .userInitiated)
                 let anchorIdSnapshot = self.anchorWindowID
 
                 let output = SingleFrameOutput { [weak self] result in

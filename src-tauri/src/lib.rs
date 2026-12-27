@@ -6,6 +6,7 @@ pub mod hotkey;
 pub mod image_io;
 pub mod naming;
 pub mod ocr;
+pub mod page_host;
 pub mod pdf_writer;
 pub mod platform;
 pub mod preview_timer;
@@ -78,7 +79,7 @@ fn app_handle() -> Option<AppHandle> {
 static BUSY: Mutex<u32> = Mutex::new(0);
 
 /// Captures in progress. The preview does not close by itself during one: the capture
-/// refuses to run if a pdfShot window it was told about disappears.
+/// refuses to run if a PandaShot window it was told about disappears.
 static CAPTURING: Mutex<u32> = Mutex::new(0);
 
 /// The monitor the Area selection is open on.
@@ -89,7 +90,7 @@ fn set_tray_busy(more: bool) {
     *count = if more { *count + 1 } else { count.saturating_sub(1) };
     let busy = *count > 0;
     if let Some(app) = app_handle() {
-        if let Some(tray) = app.tray_by_id("pdfshot-tray") {
+        if let Some(tray) = app.tray_by_id("pandashot-tray") {
             let bytes = if busy { TRAY_BUSY_PNG } else { TRAY_IDLE_PNG };
             if let Ok(icon) = Image::from_bytes(bytes) {
                 let _ = tray.set_icon_templated(Some(icon));
@@ -892,7 +893,18 @@ fn start_preview_timer_thread() {
             #[cfg(target_os = "macos")]
             platform::macos::hide_preview();
         }
+        show_saved_web_page();
     });
+}
+
+/// Shows the preview for a web page that Chrome's Cmd+P has just saved.
+fn show_saved_web_page() {
+    let cfg_dir = runtime().lock().unwrap().config_dir.clone();
+    if let Some(pdf) = page_host::take_saved_page(&cfg_dir) {
+        let pdf = pdf.display().to_string();
+        runtime().lock().unwrap().last_message = Some(format!("Saved {pdf}"));
+        show_preview_ui(&pdf, "");
+    }
 }
 
 fn start_test_control_loop(control_dir: PathBuf) {
@@ -1159,7 +1171,7 @@ fn handle_test_command(cmd: &Value) -> Value {
     }
 }
 
-/// Starts the pdfShot desktop application in the system bar with no Dock icon or window.
+/// Starts the PandaShot desktop application in the system bar with no Dock icon or window.
 pub fn run(args: &[String]) {
     let mut cfg_dir_override: Option<PathBuf> = None;
     let mut test_control_dir: Option<PathBuf> = None;
@@ -1178,6 +1190,15 @@ pub fn run(args: &[String]) {
         }
     }
 
+    // Test runs use their own folder and must not touch the real Chrome setup.
+    if cfg_dir_override.is_none() {
+        if let Err(err) = settings::bring_settings_from_old_name() {
+            eprintln!("WARNING: the old settings could not be copied: {err}");
+        }
+        if let Err(err) = page_host::register_with_chrome() {
+            eprintln!("WARNING: Chrome could not be connected: {err}");
+        }
+    }
     let config_dir = cfg_dir_override.unwrap_or_else(default_config_dir);
     let (settings, settings_warning) = load_settings(&config_dir);
     let init_state = Arc::new(Mutex::new(RuntimeState {
@@ -1227,7 +1248,7 @@ pub fn run(args: &[String]) {
             )?;
             let idle_icon = Image::from_bytes(TRAY_IDLE_PNG)?;
 
-            let _tray = TrayIconBuilder::with_id("pdfshot-tray")
+            let _tray = TrayIconBuilder::with_id("pandashot-tray")
                 .icon_templated(idle_icon)
                 .tooltip(branding::PRODUCT_NAME)
                 .menu(&menu)
@@ -1261,7 +1282,7 @@ pub fn run(args: &[String]) {
 
             // If files remain in unsaved/ from an earlier run, surface recovery UI.
             let cfg_dir_now = runtime().lock().unwrap().config_dir.clone();
-            // With the Shot Button off, nothing else would show that pdfShot is running.
+            // With the Shot Button off, nothing else would show that PandaShot is running.
             if test_control_dir.is_none()
                 && (!settings.show_shot_button || !list_unsaved_pdfs(&cfg_dir_now).is_empty())
             {
@@ -1275,9 +1296,9 @@ pub fn run(args: &[String]) {
             Ok(())
         })
         .build(tauri::generate_context!())
-        .expect("error while running pdfShot")
+        .expect("error while running PandaShot")
         .run(|_app, event| match event {
-            // Opening pdfShot while it already runs: show something, as it has no Dock icon.
+            // Opening PandaShot while it already runs: show something, as it has no Dock icon.
             #[cfg(target_os = "macos")]
             tauri::RunEvent::Reopen { .. } => open_settings_window(),
             // Closing the Settings window must not quit; only Quit does (it sets a code).

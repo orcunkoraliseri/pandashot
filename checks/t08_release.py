@@ -19,8 +19,8 @@ import t03a_ocr  # noqa: E402
 import t04_screenshot as t04  # noqa: E402
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-DMG_PATH = REPO_ROOT / "dist-release" / "pdfShot.dmg"
-INSTALLED_APP = Path("/Applications/pdfShot.app")
+DMG_PATH = REPO_ROOT / "dist-release" / "PandaShot.dmg"
+INSTALLED_APP = Path("/Applications/PandaShot.app")
 EXPECTED_IMAGE_ALLOWLIST = {"32x32.png", "128x128.png", "icon.icns"}
 IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".icns", ".gif", ".webp", ".tiff", ".bmp"}
 SANDBOX_PROFILE = "(version 1) (allow default) (deny network*)"
@@ -56,9 +56,9 @@ def audit_bundle_cleanliness(app_path: Path, check_repo: bool = True) -> tuple[b
 
 def run_rosetta_t02_checks(app_path: Path) -> None:
     """Run T02 --image exactness checks through Rosetta (arch -x86_64)."""
-    bin_path = app_path / "Contents" / "MacOS" / "pdfshot"
+    bin_path = app_path / "Contents" / "MacOS" / "pandashot"
     fixtures = t02_pdf.create_fixtures()
-    with tempfile.TemporaryDirectory(prefix="pdfshot_t08_rosetta_") as tmp_name:
+    with tempfile.TemporaryDirectory(prefix="pandashot_t08_rosetta_") as tmp_name:
         out_root = Path(tmp_name)
         for name, (png_path, scale, exp_icc, expect_ok) in fixtures.items():
             case_dir = out_root / name
@@ -116,8 +116,8 @@ def run_offline_sandbox_checks(app_path: Path) -> None:
         raise RuntimeError("Offline negative test failed: sandbox allowed network!")
     print("Sandbox negative self-test PASS: outbound socket blocked.")
 
-    bin_path = app_path / "Contents" / "MacOS" / "pdfshot"
-    with tempfile.TemporaryDirectory(prefix="pdfshot_t08_offline_") as tmp_name:
+    bin_path = app_path / "Contents" / "MacOS" / "pandashot"
+    with tempfile.TemporaryDirectory(prefix="pandashot_t08_offline_") as tmp_name:
         tmp = Path(tmp_name)
         cfg_dir = tmp / "cfg"
         for mode, extra in (
@@ -191,7 +191,7 @@ def audit_no_network_clients() -> None:
 
 
 def main() -> int:
-    """Run all T08 release checks against the DMG and /Applications/pdfShot.app."""
+    """Run all T08 release checks against the DMG and /Applications/PandaShot.app."""
     print("=== T08: Release DMG, installed app, and full audit ===")
     if not DMG_PATH.is_file():
         raise RuntimeError(f"DMG missing: {DMG_PATH}")
@@ -199,15 +199,15 @@ def main() -> int:
         raise RuntimeError(f"Installed app missing: {INSTALLED_APP}")
 
     # 1. Mount DMG and confirm contents.
-    with tempfile.TemporaryDirectory(prefix="pdfshot_t08_mnt_") as mnt_name:
+    with tempfile.TemporaryDirectory(prefix="pandashot_t08_mnt_") as mnt_name:
         subprocess.run(
             ["/usr/bin/hdiutil", "attach", str(DMG_PATH), "-mountpoint", mnt_name, "-nobrowse", "-readonly", "-quiet"],
             check=True,
         )
         try:
             mnt = Path(mnt_name)
-            if not (mnt / "pdfShot.app").is_dir() or not (mnt / "Applications").is_symlink():
-                raise RuntimeError("DMG missing pdfShot.app or Applications symlink.")
+            if not (mnt / "PandaShot.app").is_dir() or not (mnt / "Applications").is_symlink():
+                raise RuntimeError("DMG missing PandaShot.app or Applications symlink.")
         finally:
             subprocess.run(["/usr/bin/hdiutil", "detach", mnt_name, "-quiet"], check=False)
     print(f"DMG structure PASS: {DMG_PATH}")
@@ -219,7 +219,7 @@ def main() -> int:
         text=True,
         stderr=subprocess.STDOUT,
     )
-    if "cdhash" in req.lower() or 'identifier "org.pdfshot.desktop"' not in req:
+    if "cdhash" in req.lower() or 'identifier "org.pandashot.desktop"' not in req:
         raise RuntimeError(f"Unexpected signature on installed app: {req.strip()}")
     t03a_ocr.check_macho_bundle(INSTALLED_APP)
 
@@ -227,8 +227,8 @@ def main() -> int:
     ok_clean, clean_msg = audit_bundle_cleanliness(INSTALLED_APP, check_repo=True)
     if not ok_clean:
         raise RuntimeError(f"Cleanliness audit failed: {clean_msg}")
-    with tempfile.TemporaryDirectory(prefix="pdfshot_t08_negpdf_") as tmp_name:
-        tmp_app = Path(tmp_name) / "pdfShot.app"
+    with tempfile.TemporaryDirectory(prefix="pandashot_t08_negpdf_") as tmp_name:
+        tmp_app = Path(tmp_name) / "PandaShot.app"
         shutil.copytree(INSTALLED_APP, tmp_app, symlinks=True)
         (tmp_app / "Contents" / "Resources" / "invented_bad.pdf").write_bytes(b"%PDF-1.7\n")
         ok_neg, _ = audit_bundle_cleanliness(tmp_app, check_repo=False)
@@ -236,9 +236,9 @@ def main() -> int:
             raise RuntimeError("Negative cleanliness test accepted invented PDF!")
     print(f"Cleanliness audit + negative self-test PASS: {clean_msg}")
 
-    # 4. Run T02 through T07b against /Applications/pdfShot.app.
+    # 4. Run T02 through T07b against /Applications/PandaShot.app.
     env = os.environ.copy()
-    env["PDFSHOT_APP"] = str(INSTALLED_APP)
+    env["PANDASHOT_APP"] = str(INSTALLED_APP)
     for ticket in ("T02", "T03a", "T03b", "T04", "T05", "T06a", "T06b", "T07a", "T07b"):
         print(f"--- T08 running {ticket} against {INSTALLED_APP} ---")
         subprocess.run([str(REPO_ROOT / "checks" / "run.sh"), ticket], env=env, check=True)

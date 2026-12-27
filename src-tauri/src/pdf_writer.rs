@@ -115,7 +115,7 @@ fn write_pdf(
         let desc_id = objects.len() + 1;
         objects.push(
             format!(
-                "<< /Type /FontDescriptor /FontName /PdfShotInvisible /Flags 4 \
+                "<< /Type /FontDescriptor /FontName /PandaShotInvisible /Flags 4 \
                  /FontBBox [0 0 1000 1000] /ItalicAngle 0 /Ascent 1000 /Descent 0 \
                  /CapHeight 1000 /StemV 80 /FontFile2 {ttf_id} 0 R >>"
             )
@@ -125,7 +125,7 @@ fn write_pdf(
         let cid_id = objects.len() + 1;
         objects.push(
             format!(
-                "<< /Type /Font /Subtype /CIDFontType2 /BaseFont /PdfShotInvisible \
+                "<< /Type /Font /Subtype /CIDFontType2 /BaseFont /PandaShotInvisible \
                  /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >> \
                  /FontDescriptor {desc_id} 0 R /DW 1000 /CIDToGIDMap /Identity >>"
             )
@@ -143,7 +143,7 @@ fn write_pdf(
         let type0_id = objects.len() + 1;
         objects.push(
             format!(
-                "<< /Type /Font /Subtype /Type0 /BaseFont /PdfShotInvisible \
+                "<< /Type /Font /Subtype /Type0 /BaseFont /PandaShotInvisible \
                  /Encoding /Identity-H /DescendantFonts [{cid_id} 0 R] \
                  /ToUnicode {tu_id} 0 R >>"
             )

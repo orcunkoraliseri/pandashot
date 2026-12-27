@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Minimal local capability for pdfShot (no network access).",
+  "description": "Minimal local capability for PandaShot (no network access).",
   "windows": ["settings"],
   "permissions": [
     "core:default"

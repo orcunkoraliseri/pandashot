@@ -33,7 +33,7 @@ Document Shot comes with the browser extension.
    1512 x 982 points). One page, no margins, header, footer or forced A4.
 7. Invisible text lies over the image, from on-device recognition of English and Turkish.
    A recognition failure must not change the image or lose the Shot.
-8. Saves without a dialog to a `pdfShot` folder, which the owner can change. The name is
+8. Saves without a dialog to a `PandaShot` folder, which the owner can change. The name is
    window title plus date and time, e.g. `Title 2026-12-26 19.49.pdf`. Never overwrites.
 9. A small preview then offers open, save, save as, rename, copy and delete. Save As asks where to
    save and moves the PDF there. Save moves it to the last Save As folder without asking and
@@ -44,7 +44,7 @@ Document Shot comes with the browser extension.
     update check (can be switched off, asks before installing) moved to the public release
     milestone, because there is no public release to check yet.
 11. Free, open source, GPL-3.0.
-12. `pdfShot` is a working name, already used by other products. Keep the name and app
+12. `PandaShot` is a working name, already used by other products. Keep the name and app
     identifier easy to change; choose the final name before anything is public.
 
 ## Out of scope
@@ -83,9 +83,9 @@ the owner's free local certificate is in scope.
 
 ## Defaults, confirmed by the owner on 2026-12-26
 
-- Folder: `~/Documents/pdfShot`, created if missing; its last part follows the product name.
+- Folder: `~/Documents/PandaShot`, created if missing; its last part follows the product name.
   Shortcut: Cmd+Shift+7. Both can be changed in settings (T07b).
-- Title: the frontmost window on the captured monitor that is not pdfShot. With no title, use
+- Title: the frontmost window on the captured monitor that is not PandaShot. With no title, use
   `Screen` or `Area`.
 - Names: `Title 2026-12-26 19.49.pdf`; if taken, `Title 2026-12-26 19.49 2.pdf`, then ` 3`. Unicode
   NFC. Replace `/`, `:`, NUL and control characters with `-`. Remove leading dots and outer
@@ -98,7 +98,7 @@ the owner's free local certificate is in scope.
   deletes it. Dismissing the message never deletes it.
 - While text is recognised, the system bar icon shows that it is busy. The image-only PDF is
   saved and the preview opens right after the capture; the text is then added in the background.
-  It follows a PDF that pdfShot moved meanwhile and never restores a deleted or edited one.
+  It follows a PDF that PandaShot moved meanwhile and never restores a deleted or edited one.
   (Owner, 2026-12-27; replaces "the preview opens when the PDF is complete".)
 - With the Shot Button hidden, the shortcut opens the toolbar at the bottom right of the monitor
   under the pointer. Enter starts the preselected mode; Esc closes the toolbar.
@@ -114,7 +114,7 @@ the owner's free local certificate is in scope.
    a capture until the process exits:
    - The app starts the helper directly from inside its own bundle, not with `open`.
    - The helper makes a 1x1 invisible, excluded anchor panel, as in `spike/capture-trial`. It
-     excludes its own windows and all pdfShot windows, and refuses to capture if any is not listed.
+     excludes its own windows and all PandaShot windows, and refuses to capture if any is not listed.
    - It saves the image, reports `"image ready"`, stops the stream with a 1.5 s limit, then exits.
      The app force-ends it 5 s after `"image ready"` or 15 s after launch.
    - A stop timeout is allowed only if the image is exact, the helper is gone, and `replayd` logs
@@ -123,7 +123,7 @@ the owner's free local certificate is in scope.
    capture inside the main app instead, with the same 1.5 s limit. After a stop timeout, save the
    PDF first, then restart the app automatically. Record this and continue.
 5. "Three failures" means the same failure three times after real fix attempts.
-6. For T08, installing the app in `/Applications` is allowed if no other `pdfShot.app` is there.
+6. For T08, installing the app in `/Applications` is allowed if no other `PandaShot.app` is there.
 7. `scripts/build-tesseract.sh` must verify pinned SHA-256 checksums for every download (T03a).
 8. `README.md` must say that exact capture was tested only on macOS 13.5.2.
 
@@ -132,7 +132,7 @@ the owner's free local certificate is in scope.
 - **Capture:** ScreenCaptureKit, one frame from `SCStream` with an `SCContentFilter`, run in a
   short-lived helper process started directly from inside the app bundle (not `open`), per Owner
   decisions, 2026-12-26 (2). The helper creates a 1x1 invisible, nonactivating, click-through
-  excluded anchor panel, excludes its own windows and all pdfShot windows, refuses to capture if
+  excluded anchor panel, excludes its own windows and all PandaShot windows, refuses to capture if
   any is not listed, saves the image, reports `"image ready"`, stops the stream with a 1.5 s limit,
   and exits (force-ended by the parent 5 s after `"image ready"` or 15 s after launch). Fallback if
   the helper requires separate Screen Recording permission: capture inside the main app with the
@@ -164,7 +164,7 @@ the owner's free local certificate is in scope.
   - Native AppKit `NSPanel` subclasses in `src-tauri/src/platform/macos/ui_panels.m` and `macos_bridge.m` (compiled via `cc` in `build.rs` with `-fobjc-arc -mmacosx-version-min=13.0`) instead of `tauri-nspanel`, keeping dependencies minimal and avoiding third-party panel crates.
   - Global shortcut registration via Carbon `RegisterEventHotKey` with `kEventHotKeyExclusive` (returns `OSStatus -9878` on cross-process conflicts while preserving the existing hotkey); temporary Return/Esc Carbon bindings active only while the toolbar is visible.
   - Original GPL-3.0 minimal glyphless TrueType font generator (`src-tauri/src/ttf_glyphless.rs`) for invisible `3 Tr` searchable text (`Type0`/`CIDFontType2`/`Identity-H`/`ToUnicode`), yielding `0.000 pt` box error in `pypdfium2` and full Turkish extraction in Apple `PDFKit`.
-  - Bundle identifier set to `org.pdfshot.desktop` (single source in `src-tauri/tauri.conf.json`) to avoid Tauri's `.app` suffix warning.
+  - Bundle identifier set to `org.pandashot.desktop` (single source in `src-tauri/tauri.conf.json`) to avoid Tauri's `.app` suffix warning.
   - Minimal frontend (`index.html`, `src/main.js`, `src/styles.css`) using Tauri `withGlobalTauri: true`, zero bundler/network dependencies.
   - macOS `~/.Trash` privacy note: `NSFileManager.trashItemAtURL` returns the exact `resultingItemURL` inside `~/.Trash`, and `st_dev`/`st_ino`/`st_size` match the pre-trash APFS file, while reading bytes in `~/.Trash` requires Full Disk Access (left `NOT TESTED` honestly in `checks/t07a_preview.py`).
 
@@ -315,7 +315,7 @@ Verify: `checks/run.sh T03b` and all of these pass:
 Status: automated checks passed, owner test pending
 Blocked by: T03b
 Delivers: Screen in the system bar menu saves a PDF of the monitor under the pointer, at full
-Retina resolution, without the cursor or any pdfShot window. Capture sits behind
+Retina resolution, without the cursor or any PandaShot window. Capture sits behind
 `CaptureBackend`, using the short-lived bundled helper process (or Decision 4 in-app fallback if
 required by Screen Recording permission). Without Screen Recording permission, it explains what to
 do and saves nothing.
@@ -324,12 +324,12 @@ bar icon shows when it is busy.
 Files: `src-tauri/`, `src/`, `checks/t04*`
 Verify: OWNER first takes a Shot without permission, confirms the message and that no file was
 saved, then grants permission. Then `checks/run.sh T04` and all of these pass:
-- The pattern test gives 0 differences, also with a visible pdfShot test window over the pattern.
+- The pattern test gives 0 differences, also with a visible PandaShot test window over the pattern.
 - The embedded profile equals the display's profile. The page is the monitor's size in points.
 - App code contains no call to `screencapture`.
 - Unit tests for monitor choice and coordinates cover two invented monitors, negative origins, and
   mixed 1x and 2x.
-- The title comes from the frontmost window that is not pdfShot.
+- The title comes from the frontmost window that is not PandaShot.
 - A missing folder is created. An unwritable one leaves the complete PDF in `unsaved/`, a
   message, and no partial file.
 - With permission refused (simulated in a test), no PDF is saved and the message appears.
@@ -411,11 +411,11 @@ pause under the pointer. Confirm typing in another app is not interrupted.
 Status: automated checks passed, owner test pending
 Blocked by: T07a
 Delivers: The Save As dialog has a format menu (PDF, PNG, JPEG, TIFF) and remembers the last one.
-Opening pdfShot while it runs shows Settings, because there is no Dock icon. Starting it with the
-Shot Button off also shows Settings. Closing Settings does not quit pdfShot.
+Opening PandaShot while it runs shows Settings, because there is no Dock icon. Starting it with the
+Shot Button off also shows Settings. Closing Settings does not quit PandaShot.
 Files: `src-tauri/`, `checks/t07c*`
 Verify: `checks/run.sh T07c`
-OWNER: save one Shot in each format; open pdfShot from Applications while it is running.
+OWNER: save one Shot in each format; open PandaShot from Applications while it is running.
 
 ### T07b: Settings and folder recovery
 Status: automated checks passed, owner test pending
@@ -441,7 +441,7 @@ Delivers: One app and disk image for Apple Silicon and Intel, signed with the lo
 for the owner's own use. Everything it needs is inside. `THIRD_PARTY.md` lists each shipped
 component and licence, all compatible with GPL-3.0. `README.md` explains installing, permission, use, and notes that exact capture was tested only on
 macOS 13.5.2 (Owner decision 8). Installing into `/Applications` is allowed if no other
-`pdfShot.app` exists there (Owner decision 6).
+`PandaShot.app` exists there (Owner decision 6).
 Files: `src-tauri/`, `scripts/`, `checks/t08*`, `README.md`, `THIRD_PARTY.md`
 Verify: OWNER first installs from the disk image and grants permission. Then
 `checks/run.sh T08` and all of these pass:

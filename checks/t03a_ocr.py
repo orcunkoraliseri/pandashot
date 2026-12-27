@@ -25,7 +25,7 @@ DEFAULT_APP = (
     / "release"
     / "bundle"
     / "macos"
-    / "pdfShot.app"
+    / "PandaShot.app"
 )
 FONT_PATH = "/System/Library/Fonts/Supplemental/Arial.ttf"
 TURKISH_REQUIRED = "çğıİöşü"
@@ -57,12 +57,12 @@ TR_BANK = [
 
 
 def get_app_path() -> Path:
-    """Return target pdfShot.app path from PDFSHOT_APP or default build output.
+    """Return target PandaShot.app path from PANDASHOT_APP or default build output.
 
     Returns:
         Path to `.app` bundle.
     """
-    override = os.environ.get("PDFSHOT_APP", "").strip()
+    override = os.environ.get("PANDASHOT_APP", "").strip()
     return Path(override) if override else DEFAULT_APP
 
 
@@ -219,10 +219,10 @@ def evaluate_ocr(
 def run_ocr_cli(
     bin_path: Path, png_path: Path, scale: float, via_rosetta: bool
 ) -> dict[str, object]:
-    """Run pdfshot --ocr-only natively or through Rosetta.
+    """Run pandashot --ocr-only natively or through Rosetta.
 
     Args:
-        bin_path: Path to pdfshot executable.
+        bin_path: Path to pandashot executable.
         png_path: Path to PNG image.
         scale: Backing scale factor.
         via_rosetta: True to execute under `arch -x86_64`.
@@ -295,7 +295,7 @@ def check_macho_bundle(app_path: Path) -> None:
 
 def run_checksum_negative_test() -> None:
     """Prove build-tesseract.sh rejects a tampered cached download."""
-    with tempfile.TemporaryDirectory(prefix="pdfshot_t03a_sha_") as tmp_name:
+    with tempfile.TemporaryDirectory(prefix="pandashot_t03a_sha_") as tmp_name:
         dl = Path(tmp_name) / "downloads"
         dl.mkdir(parents=True)
         for name in (
@@ -325,7 +325,7 @@ def run_checksum_negative_test() -> None:
 
 def run_forced_hang_test(app_path: Path, sample_png: Path) -> None:
     """Replace tesseract in a temp app copy with a sleeper and verify 20 s kill."""
-    with tempfile.TemporaryDirectory(prefix="pdfshot_t03a_hang_") as tmp_name:
+    with tempfile.TemporaryDirectory(prefix="pandashot_t03a_hang_") as tmp_name:
         tmp_app = Path(tmp_name) / app_path.name
         shutil.copytree(app_path, tmp_app, symlinks=True)
         tess_path = tmp_app / "Contents" / "MacOS" / "tesseract"
@@ -379,7 +379,7 @@ def main() -> int:
     check_macho_bundle(app_path)
 
     rng = random.Random(int(time.time() * 1000))
-    with tempfile.TemporaryDirectory(prefix="pdfshot_t03a_") as tmp_name:
+    with tempfile.TemporaryDirectory(prefix="pandashot_t03a_") as tmp_name:
         tmp = Path(tmp_name)
         cases = [
             ("en_dark", EN_BANK, ["accurate", "document"], True),

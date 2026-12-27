@@ -13,8 +13,8 @@ import time
 
 from PIL import Image
 
-SIGN_IDENTITY = os.environ.get("PDFSHOT_SIGN_IDENTITY", "pdfShot Local Dev")
-BUNDLE_ID = "org.pdfshot.t00-capture-trial"
+SIGN_IDENTITY = os.environ.get("PANDASHOT_SIGN_IDENTITY", "pdfShot Local Dev")
+BUNDLE_ID = "org.pandashot.t00-capture-trial"
 
 # Marker centers in 2x pixel coordinates (matching PatternWindow logical points).
 MARKER_A_CENTER = (140, 180)
@@ -210,9 +210,9 @@ def main() -> int:
     pattern_bin = repo_root / "spike" / "pattern-window" / "build" / "pattern-window"
     capture_build = repo_root / "spike" / "capture-trial" / "build.sh"
     capture_app = (
-        repo_root / "spike" / "capture-trial" / "build" / "PdfShotCaptureTrial.app"
+        repo_root / "spike" / "capture-trial" / "build" / "PandaShotCaptureTrial.app"
     )
-    capture_bin = capture_app / "Contents" / "MacOS" / "PdfShotCaptureTrial"
+    capture_bin = capture_app / "Contents" / "MacOS" / "PandaShotCaptureTrial"
 
     print("=== T00(b): ScreenCaptureKit exact capture and exclusion trial ===")
     if not identity_exists(SIGN_IDENTITY):
@@ -244,7 +244,7 @@ def main() -> int:
         return 1
     print(f"Code signature verified: {req_text.strip()}")
 
-    with tempfile.TemporaryDirectory(prefix="pdfshot_t00_capture_") as tmp_name:
+    with tempfile.TemporaryDirectory(prefix="pandashot_t00_capture_") as tmp_name:
         tmp = Path(tmp_name)
         ready_file = tmp / "pattern_ready.json"
         pattern_proc = subprocess.Popen(

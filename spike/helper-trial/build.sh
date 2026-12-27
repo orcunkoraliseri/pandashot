@@ -3,14 +3,14 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 BUILD_DIR="${SCRIPT_DIR}/build"
-APP_PATH="${BUILD_DIR}/PdfShotHelperTrial.app"
+APP_PATH="${BUILD_DIR}/PandaShotHelperTrial.app"
 CONTENTS="${APP_PATH}/Contents"
 MACOS_DIR="${CONTENTS}/MacOS"
-PARENT_BIN="${MACOS_DIR}/PdfShotHelperTrial"
-HELPER_BIN="${MACOS_DIR}/pdfshot-helper-trial-worker"
-BUNDLE_ID="org.pdfshot.t00-helper-trial"
-HELPER_ID="org.pdfshot.t00-helper-trial.worker"
-IDENTITY="${PDFSHOT_SIGN_IDENTITY:-pdfShot Local Dev}"
+PARENT_BIN="${MACOS_DIR}/PandaShotHelperTrial"
+HELPER_BIN="${MACOS_DIR}/pandashot-helper-trial-worker"
+BUNDLE_ID="org.pandashot.t00-helper-trial"
+HELPER_ID="org.pandashot.t00-helper-trial.worker"
+IDENTITY="${PANDASHOT_SIGN_IDENTITY:-pdfShot Local Dev}"
 
 mkdir -p "${MACOS_DIR}"
 
@@ -25,11 +25,11 @@ cat > "${CONTENTS}/Info.plist" <<EOF
 <plist version="1.0">
 <dict>
   <key>CFBundleExecutable</key>
-  <string>PdfShotHelperTrial</string>
+  <string>PandaShotHelperTrial</string>
   <key>CFBundleIdentifier</key>
   <string>${BUNDLE_ID}</string>
   <key>CFBundleName</key>
-  <string>PdfShotHelperTrial</string>
+  <string>PandaShotHelperTrial</string>
   <key>CFBundlePackageType</key>
   <string>APPL</string>
   <key>CFBundleShortVersionString</key>

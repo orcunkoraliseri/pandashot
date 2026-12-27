@@ -1,0 +1,5 @@
+<!doctype html><meta charset=utf-8><title>Inner scroll page</title>
+<style>body{margin:0;height:100vh;display:flex;flex-direction:column;font:18px sans-serif;overflow:hidden}header{background:#724;color:#fff;padding:16px}
+.r{flex:1;display:flex;min-height:0}nav{width:200px;background:#eee}main{flex:1;overflow:auto;padding:0 20px}p{height:120px;border-bottom:1px solid #ccc}</style>
+<header>HEADERWORD</header><div class=r><nav>MENUWORD</nav><main id=m></main></div>
+<script>for(let i=1;i<=30;i++)m.insertAdjacentHTML('beforeend',`<p>Message${i} text</p>`);m.insertAdjacentHTML('beforeend','<p>LASTWORD</p>')</script>

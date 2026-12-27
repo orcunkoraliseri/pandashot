@@ -1,4 +1,4 @@
-"""Run the repo GUI checks with the reference taken by a separate pdfShot with no panels."""
+"""Run the repo GUI checks with the reference taken by a separate PandaShot with no panels."""
 import sys,json,tempfile,importlib,time
 from pathlib import Path
 R=Path(__file__).resolve().parent.parent; sys.path.insert(0,str(R/"checks"))

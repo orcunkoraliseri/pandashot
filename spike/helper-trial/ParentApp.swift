@@ -263,9 +263,9 @@ final class ParentAppDelegate: NSObject, NSApplicationDelegate {
         respUrl: URL
     ) {
         let helperUrl = Bundle.main.bundleURL
-            .appendingPathComponent("Contents/MacOS/pdfshot-helper-trial-worker")
+            .appendingPathComponent("Contents/MacOS/pandashot-helper-trial-worker")
         let statusUrl = controlDir.appendingPathComponent("helper_status_\(UUID().uuidString).json")
-        let bundleId = Bundle.main.bundleIdentifier ?? "org.pdfshot.t00-helper-trial"
+        let bundleId = Bundle.main.bundleIdentifier ?? "org.pandashot.t00-helper-trial"
 
         var args = [
             "--exclude-bundle-id", bundleId,
@@ -558,7 +558,7 @@ final class ParentAppDelegate: NSObject, NSApplicationDelegate {
                     try s.addStreamOutput(
                         out,
                         type: .screen,
-                        sampleHandlerQueue: DispatchQueue(label: "org.pdfshot.helper-trial.direct")
+                        sampleHandlerQueue: DispatchQueue(label: "org.pandashot.helper-trial.direct")
                     )
                     s.startCapture { _ in }
                 } catch {
@@ -586,7 +586,7 @@ struct ParentTrialMain {
             }
         }
         if controlDirPath.isEmpty {
-            fputs("Usage: PdfShotHelperTrial --control-dir DIR\n", stderr)
+            fputs("Usage: PandaShotHelperTrial --control-dir DIR\n", stderr)
             exit(1)
         }
 

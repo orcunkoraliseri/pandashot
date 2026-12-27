@@ -27,7 +27,7 @@ def main() -> int:
     print("README system-shortcut caveat PASS.")
 
     stop_timeouts = 0
-    with tempfile.TemporaryDirectory(prefix="pdfshot_t06b_") as tmp_name:
+    with tempfile.TemporaryDirectory(prefix="pandashot_t06b_") as tmp_name:
         tmp = Path(tmp_name)
         cfg_dir = tmp / "cfg"
         ctrl_dir = tmp / "ctrl"

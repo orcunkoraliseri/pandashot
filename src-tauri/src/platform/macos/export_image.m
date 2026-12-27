@@ -4,7 +4,7 @@
 #import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
 #include <string.h>
 
-// Returns the page image of a pdfShot PDF with its exact stored pixels, or NULL.
+// Returns the page image of a PandaShot PDF with its exact stored pixels, or NULL.
 static CGImageRef copy_shot_image(CGPDFDocumentRef doc, double *out_dpi) {
     CGPDFPageRef page = CGPDFDocumentGetPage(doc, 1);
     if (!page) return NULL;
@@ -52,9 +52,34 @@ static CGImageRef copy_shot_image(CGPDFDocumentRef doc, double *out_dpi) {
     return image;
 }
 
+// Draws a web page PDF (real text, no single page image) as a picture.
+static CGImageRef draw_page(CGPDFDocumentRef doc, double *out_dpi) {
+    CGPDFPageRef page = CGPDFDocumentGetPage(doc, 1);
+    if (!page) return NULL;
+    CGRect box = CGPDFPageGetBoxRect(page, kCGPDFMediaBox);
+    if (box.size.width <= 0 || box.size.height <= 0) return NULL;
+    // 288 dpi, less for very long pages to save memory.
+    double scale = MIN(4.0, sqrt(130e6 / (box.size.width * box.size.height)));
+    size_t w = (size_t)round(box.size.width * scale), h = (size_t)round(box.size.height * scale);
+    CGColorSpaceRef space = CGColorSpaceCreateWithName(kCGColorSpaceSRGB);
+    CGContextRef ctx = CGBitmapContextCreate(NULL, w, h, 8, 0, space,
+                                             (CGBitmapInfo)kCGImageAlphaNoneSkipLast);
+    CGColorSpaceRelease(space);
+    if (!ctx) return NULL;
+    CGContextSetRGBFillColor(ctx, 1, 1, 1, 1);
+    CGContextFillRect(ctx, CGRectMake(0, 0, w, h));
+    CGContextScaleCTM(ctx, scale, scale);
+    CGContextTranslateCTM(ctx, -box.origin.x, -box.origin.y);
+    CGContextDrawPDFPage(ctx, page);
+    CGImageRef image = CGBitmapContextCreateImage(ctx);
+    CGContextRelease(ctx);
+    *out_dpi = 72.0 * scale;
+    return image;
+}
+
 // Writes the Shot in `pdf_path` to `dest` as "png", "jpeg" or "tiff".
 // Returns 0 on success, 1 if the PDF has no Shot image, 2 if writing failed.
-int pdfshot_mac_export_image(const char *pdf_path, const char *dest, const char *format) {
+int pandashot_mac_export_image(const char *pdf_path, const char *dest, const char *format) {
     @autoreleasepool {
         UTType *type = UTTypePNG;
         NSMutableDictionary *props = [NSMutableDictionary dictionary];
@@ -71,6 +96,7 @@ int pdfshot_mac_export_image(const char *pdf_path, const char *dest, const char 
         if (!doc) return 1;
         double dpi = 72.0;
         CGImageRef image = copy_shot_image(doc, &dpi);
+        if (!image) image = draw_page(doc, &dpi);
         CGPDFDocumentRelease(doc);
         if (!image) return 1;
 

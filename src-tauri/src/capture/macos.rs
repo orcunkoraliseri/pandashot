@@ -26,7 +26,7 @@ impl MacosCaptureBackend {
     pub fn bundled(stop_log_path: Option<PathBuf>) -> Self {
         let exe = std::env::current_exe().unwrap_or_default();
         let exe_dir = exe.parent().unwrap_or_else(|| Path::new("."));
-        let helper_path = exe_dir.join("pdfshot-capture-helper");
+        let helper_path = exe_dir.join("pandashot-capture-helper");
         Self {
             helper_path,
             exclude_bundle_id: branding::BUNDLE_ID.to_string(),
@@ -104,8 +104,8 @@ impl CaptureBackend for MacosCaptureBackend {
             .as_nanos();
         let pid = std::process::id();
         let tmp_dir = std::env::temp_dir();
-        let out_png = tmp_dir.join(format!("pdfshot-cap-{pid}-{stamp}.png"));
-        let status_json = tmp_dir.join(format!("pdfshot-cap-{pid}-{stamp}.json"));
+        let out_png = tmp_dir.join(format!("pandashot-cap-{pid}-{stamp}.png"));
+        let status_json = tmp_dir.join(format!("pandashot-cap-{pid}-{stamp}.json"));
 
         let mut cmd = Command::new(&self.helper_path);
         cmd.arg("--display-id")

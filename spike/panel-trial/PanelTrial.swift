@@ -66,7 +66,7 @@ final class PanelAppDelegate: NSObject, NSApplicationDelegate {
             alpha: 0.9
         ).cgColor
 
-        let label = NSTextField(labelWithString: "pdfShot T00: 0")
+        let label = NSTextField(labelWithString: "PandaShot T00: 0")
         label.textColor = .white
         label.font = NSFont.systemFont(ofSize: 12, weight: .semibold)
         label.frame = NSRect(x: 12, y: 14, width: 112, height: 18)
@@ -124,7 +124,7 @@ final class PanelAppDelegate: NSObject, NSApplicationDelegate {
 
     @objc private func handleIncrement() {
         clickCount += 1
-        countLabel?.stringValue = "pdfShot T00: \(clickCount)"
+        countLabel?.stringValue = "PandaShot T00: \(clickCount)"
     }
 
     @objc private func handleQuit() {

@@ -87,7 +87,7 @@ static void ensure_hotkey_handler(void) {
 
 // Returns 0 on success, non-zero OSStatus (e.g. eventHotKeyExistsErr = -9878) on conflict.
 // On failure, leaves any previously registered hotkey untouched!
-int pdfshot_mac_register_hotkey(uint32_t keycode, uint32_t mods, VoidCallback cb) {
+int pandashot_mac_register_hotkey(uint32_t keycode, uint32_t mods, VoidCallback cb) {
     __block OSStatus result = -1;
     dispatch_block_t work = ^{
         ensure_hotkey_handler();
@@ -118,7 +118,7 @@ int pdfshot_mac_register_hotkey(uint32_t keycode, uint32_t mods, VoidCallback cb
     return (int)result;
 }
 
-void pdfshot_mac_unregister_hotkey(void) {
+void pandashot_mac_unregister_hotkey(void) {
     dispatch_block_t work = ^{
         if (g_main_hotkey_ref) {
             UnregisterEventHotKey(g_main_hotkey_ref);
@@ -132,9 +132,9 @@ void pdfshot_mac_unregister_hotkey(void) {
 // =========================================================================
 // Nonactivating floating Shot Button
 // =========================================================================
-@interface PdfShotFloatingPanel : NSPanel
+@interface PandaShotFloatingPanel : NSPanel
 @end
-@implementation PdfShotFloatingPanel
+@implementation PandaShotFloatingPanel
 - (BOOL)canBecomeKeyWindow { return NO; }
 - (BOOL)canBecomeMainWindow { return NO; }
 @end
@@ -168,7 +168,7 @@ static void ask_turn_off_shot_button(void) {
 }
 
 // Says why a Shot failed: without this a failed Shot looks like nothing happened.
-void pdfshot_mac_show_error(const char *text, int permission) {
+void pandashot_mac_show_error(const char *text, int permission) {
     NSString *info = text ? [NSString stringWithUTF8String:text] : @"";
     // performBlock, not dispatch: a modal alert must not block the main dispatch queue.
     CFRunLoopPerformBlock(CFRunLoopGetMain(), kCFRunLoopCommonModes, ^{
@@ -196,32 +196,22 @@ void pdfshot_mac_show_error(const char *text, int permission) {
     CFRunLoopWakeUp(CFRunLoopGetMain());
 }
 
-@interface PdfShotButtonView : NSView
+@interface PandaShotButtonView : NSView
 @property (nonatomic) NSPoint dragStartScreen;
 @property (nonatomic) NSPoint winStartOrigin;
 @property (nonatomic) BOOL didDrag;
 @end
 
-@implementation PdfShotButtonView
+@implementation PandaShotButtonView
 - (BOOL)acceptsFirstMouse:(NSEvent *)event { return YES; }
 
 - (void)drawRect:(NSRect)dirtyRect {
-    NSBezierPath *bg = [NSBezierPath bezierPathWithRoundedRect:NSInsetRect(self.bounds, 1, 1) xRadius:14 yRadius:14];
-    [[NSColor colorWithCalibratedRed:0.10 green:0.32 blue:0.62 alpha:0.95] setFill];
-    [bg fill];
-    [[NSColor colorWithCalibratedWhite:1.0 alpha:0.85] setStroke];
-    [bg setLineWidth:1.5];
-    [bg stroke];
-
-    NSRect outer = NSMakeRect(13, 13, 26, 26);
-    [[NSColor whiteColor] setStroke];
-    NSBezierPath *frame = [NSBezierPath bezierPathWithRoundedRect:outer xRadius:4 yRadius:4];
-    [frame setLineWidth:2.0];
-    [frame stroke];
-
-    NSRect inner = NSMakeRect(20, 20, 12, 12);
-    [[NSColor whiteColor] setFill];
-    NSRectFill(inner);
+    (void)dirtyRect;
+    // The app icon has a transparent margin (824 of 1024 is the logo); crop it so the logo fills the button.
+    NSImage *icon = [NSImage imageNamed:NSImageNameApplicationIcon];
+    NSSize s = icon.size;
+    NSRect logo = NSMakeRect(s.width * 100 / 1024, s.height * 100 / 1024, s.width * 824 / 1024, s.height * 824 / 1024);
+    [icon drawInRect:NSInsetRect(self.bounds, 1, 1) fromRect:logo operation:NSCompositingOperationSourceOver fraction:1.0];
 }
 
 - (void)mouseDown:(NSEvent *)event {
@@ -262,7 +252,7 @@ void pdfshot_mac_show_error(const char *text, int permission) {
 }
 @end
 
-void pdfshot_mac_set_shot_button(
+void pandashot_mac_set_shot_button(
     int visible,
     double x,
     double y,
@@ -282,7 +272,7 @@ void pdfshot_mac_set_shot_button(
         }
         NSRect frame = NSMakeRect(x, y, 52, 52);
         if (!g_shot_button) {
-            PdfShotFloatingPanel *p = [[PdfShotFloatingPanel alloc]
+            PandaShotFloatingPanel *p = [[PandaShotFloatingPanel alloc]
                 initWithContentRect:frame
                 styleMask:(NSWindowStyleMaskBorderless | NSWindowStyleMaskNonactivatingPanel)
                 backing:NSBackingStoreBuffered
@@ -299,7 +289,7 @@ void pdfshot_mac_set_shot_button(
                 | NSWindowCollectionBehaviorFullScreenAuxiliary
                 | NSWindowCollectionBehaviorStationary
                 | NSWindowCollectionBehaviorIgnoresCycle];
-            PdfShotButtonView *view = [[PdfShotButtonView alloc] initWithFrame:NSMakeRect(0, 0, 52, 52)];
+            PandaShotButtonView *view = [[PandaShotButtonView alloc] initWithFrame:NSMakeRect(0, 0, 52, 52)];
             [p setContentView:view];
             g_shot_button = p;
         } else {
@@ -314,12 +304,12 @@ void pdfshot_mac_set_shot_button(
 // =========================================================================
 // Toolbar Panel (EXACTLY Area and Screen; Document is hidden)
 // =========================================================================
-@interface PdfShotToolbarTarget : NSObject
+@interface PandaShotToolbarTarget : NSObject
 - (void)pickArea:(id)sender;
 - (void)pickScreen:(id)sender;
 @end
 
-static PdfShotToolbarTarget *g_tb_target = nil;
+static PandaShotToolbarTarget *g_tb_target = nil;
 
 static void update_toolbar_selection_style(void) {
     BOOL areaSel = [g_tb_selected isEqualToString:@"area"];
@@ -349,7 +339,7 @@ static void close_toolbar_internal(void) {
     if (g_tb_esc_ref) { UnregisterEventHotKey(g_tb_esc_ref); g_tb_esc_ref = NULL; }
 }
 
-@implementation PdfShotToolbarTarget
+@implementation PandaShotToolbarTarget
 - (void)pickArea:(id)sender {
     (void)sender;
     g_tb_selected = @"area";
@@ -364,7 +354,7 @@ static void close_toolbar_internal(void) {
 }
 @end
 
-void pdfshot_mac_show_toolbar(
+void pandashot_mac_show_toolbar(
     double x,
     double y,
     const char *selected_mode,
@@ -377,8 +367,8 @@ void pdfshot_mac_show_toolbar(
 
         NSRect frame = NSMakeRect(x, y, 200, 50);
         if (!g_toolbar) {
-            g_tb_target = [[PdfShotToolbarTarget alloc] init];
-            PdfShotFloatingPanel *p = [[PdfShotFloatingPanel alloc]
+            g_tb_target = [[PandaShotToolbarTarget alloc] init];
+            PandaShotFloatingPanel *p = [[PandaShotFloatingPanel alloc]
                 initWithContentRect:frame
                 styleMask:(NSWindowStyleMaskBorderless | NSWindowStyleMaskNonactivatingPanel)
                 backing:NSBackingStoreBuffered
@@ -460,7 +450,7 @@ void pdfshot_mac_show_toolbar(
     else dispatch_sync(dispatch_get_main_queue(), work);
 }
 
-void pdfshot_mac_hide_toolbar(void) {
+void pandashot_mac_hide_toolbar(void) {
     dispatch_block_t work = ^{ close_toolbar_internal(); };
     if ([NSThread isMainThread]) work();
     else dispatch_sync(dispatch_get_main_queue(), work);
@@ -469,17 +459,17 @@ void pdfshot_mac_hide_toolbar(void) {
 // =========================================================================
 // Preview Panel (Open, Rename, Copy file URL, Delete to Trash, 6s hover pause)
 // =========================================================================
-@interface PdfShotPreviewPanel : NSPanel
+@interface PandaShotPreviewPanel : NSPanel
 @end
-@implementation PdfShotPreviewPanel
+@implementation PandaShotPreviewPanel
 - (BOOL)canBecomeKeyWindow { return g_preview_renaming; }
 - (BOOL)canBecomeMainWindow { return NO; }
 @end
 
-@interface PdfShotPreviewView : NSView
+@interface PandaShotPreviewView : NSView
 @property (nonatomic, strong) NSTrackingArea *trackArea;
 @end
-@implementation PdfShotPreviewView
+@implementation PandaShotPreviewView
 - (void)updateTrackingAreas {
     [super updateTrackingAreas];
     if (self.trackArea) {
@@ -527,7 +517,7 @@ static void apply_save_format(NSSavePanel *panel, NSUInteger index) {
     panel.nameFieldStringValue = [name stringByAppendingPathExtension:[chosen[3] firstObject]];
 }
 
-@interface PdfShotPreviewTarget : NSObject <NSTextFieldDelegate>
+@interface PandaShotPreviewTarget : NSObject <NSTextFieldDelegate>
 - (void)pickSaveFormat:(NSPopUpButton *)sender;
 - (void)doOpen:(id)sender;
 - (void)doSave:(id)sender;
@@ -537,10 +527,10 @@ static void apply_save_format(NSSavePanel *panel, NSUInteger index) {
 - (void)doDelete:(id)sender;
 - (void)doClose:(id)sender;
 @end
-static PdfShotPreviewTarget *g_preview_target = nil;
-void pdfshot_mac_set_preview_note(const char *text, int is_warning);
+static PandaShotPreviewTarget *g_preview_target = nil;
+void pandashot_mac_set_preview_note(const char *text, int is_warning);
 
-@implementation PdfShotPreviewTarget
+@implementation PandaShotPreviewTarget
 - (void)pickSaveFormat:(NSPopUpButton *)sender {
     if (g_save_panel) apply_save_format(g_save_panel, (NSUInteger)sender.indexOfSelectedItem);
 }
@@ -638,7 +628,7 @@ void pdfshot_mac_set_preview_note(const char *text, int is_warning);
         if (![[NSFileManager defaultManager] trashItemAtURL:url resultingItemURL:&trashed error:&err]) {
             // Keep the preview: closing it would look as if the PDF was deleted.
             NSString *why = [NSString stringWithFormat:@"Not deleted: %@", err.localizedDescription ?: @"unknown error"];
-            pdfshot_mac_set_preview_note(why.UTF8String, 1);
+            pandashot_mac_set_preview_note(why.UTF8String, 1);
             return;
         }
     }
@@ -653,7 +643,7 @@ void pdfshot_mac_set_preview_note(const char *text, int is_warning);
 }
 @end
 
-int pdfshot_mac_copy_pdf_file(const char *path) {
+int pandashot_mac_copy_pdf_file(const char *path) {
     if (!path) return 0;
     __block int ok = 0;
     dispatch_block_t work = ^{
@@ -668,7 +658,7 @@ int pdfshot_mac_copy_pdf_file(const char *path) {
     return ok;
 }
 
-char *pdfshot_mac_trash_file(const char *path) {
+char *pandashot_mac_trash_file(const char *path) {
     if (!path) return NULL;
     NSString *p = [NSString stringWithUTF8String:path];
     NSURL *url = [NSURL fileURLWithPath:p];
@@ -680,7 +670,7 @@ char *pdfshot_mac_trash_file(const char *path) {
     return utf8 ? strdup(utf8) : NULL;
 }
 
-void pdfshot_mac_show_preview(
+void pandashot_mac_show_preview(
     const char *pdf_path,
     const char *warning_text,
     double x,
@@ -700,8 +690,8 @@ void pdfshot_mac_show_preview(
 
         NSRect frame = NSMakeRect(x, y, 456, 210);
         if (!g_preview) {
-            g_preview_target = [[PdfShotPreviewTarget alloc] init];
-            PdfShotPreviewPanel *p = [[PdfShotPreviewPanel alloc]
+            g_preview_target = [[PandaShotPreviewTarget alloc] init];
+            PandaShotPreviewPanel *p = [[PandaShotPreviewPanel alloc]
                 initWithContentRect:frame
                 styleMask:(NSWindowStyleMaskBorderless | NSWindowStyleMaskNonactivatingPanel)
                 backing:NSBackingStoreBuffered
@@ -718,7 +708,7 @@ void pdfshot_mac_show_preview(
                 | NSWindowCollectionBehaviorStationary
                 | NSWindowCollectionBehaviorIgnoresCycle];
 
-            PdfShotPreviewView *bg = [[PdfShotPreviewView alloc] initWithFrame:NSMakeRect(0, 0, 456, 210)];
+            PandaShotPreviewView *bg = [[PandaShotPreviewView alloc] initWithFrame:NSMakeRect(0, 0, 456, 210)];
             [bg setWantsLayer:YES];
             bg.layer.backgroundColor = [NSColor colorWithCalibratedRed:0.12 green:0.14 blue:0.18 alpha:0.96].CGColor;
             bg.layer.cornerRadius = 12;
@@ -788,7 +778,7 @@ void pdfshot_mac_show_preview(
     else dispatch_sync(dispatch_get_main_queue(), work);
 }
 
-void pdfshot_mac_hide_preview(void) {
+void pandashot_mac_hide_preview(void) {
     dispatch_block_t work = ^{
         g_preview_renaming = NO;
         if (g_preview) [g_preview orderOut:nil];
@@ -797,7 +787,7 @@ void pdfshot_mac_hide_preview(void) {
     else dispatch_sync(dispatch_get_main_queue(), work);
 }
 
-void pdfshot_mac_set_save_format(const char *format) {
+void pandashot_mac_set_save_format(const char *format) {
     NSString *f = format ? [NSString stringWithUTF8String:format] : @"pdf";
     dispatch_block_t work = ^{ g_save_format = f ?: @"pdf"; };
     if ([NSThread isMainThread]) work();
@@ -805,7 +795,7 @@ void pdfshot_mac_set_save_format(const char *format) {
 }
 
 // Small line above the preview buttons: a warning, or where Save will put the PDF.
-void pdfshot_mac_set_preview_note(const char *text, int is_warning) {
+void pandashot_mac_set_preview_note(const char *text, int is_warning) {
     NSString *note = text ? [NSString stringWithUTF8String:text] : @"";
     dispatch_block_t work = ^{
         g_preview_warn_label.textColor = is_warning ? [NSColor systemYellowColor]
@@ -817,7 +807,7 @@ void pdfshot_mac_set_preview_note(const char *text, int is_warning) {
     else dispatch_sync(dispatch_get_main_queue(), work);
 }
 
-void pdfshot_mac_update_preview_path(const char *pdf_path) {
+void pandashot_mac_update_preview_path(const char *pdf_path) {
     dispatch_block_t work = ^{
         g_preview_pdf_path = pdf_path ? [NSString stringWithUTF8String:pdf_path] : @"";
         if (g_preview_name_field) {
@@ -831,7 +821,7 @@ void pdfshot_mac_update_preview_path(const char *pdf_path) {
 // =========================================================================
 // Native folder picker + panel state inspection for tests
 // =========================================================================
-char *pdfshot_mac_choose_folder(void) {
+char *pandashot_mac_choose_folder(void) {
     __block char *out = NULL;
     dispatch_block_t work = ^{
         NSOpenPanel *panel = [NSOpenPanel openPanel];
@@ -849,7 +839,7 @@ char *pdfshot_mac_choose_folder(void) {
     return out;
 }
 
-char *pdfshot_mac_ui_state_json(void) {
+char *pandashot_mac_ui_state_json(void) {
     __block char *out = NULL;
     dispatch_block_t work = ^{
         NSMutableArray *panelIds = [NSMutableArray array];
@@ -910,7 +900,7 @@ char *pdfshot_mac_ui_state_json(void) {
 }
 
 // Test control only: drives the real views the way a pointer would.
-void pdfshot_mac_test_ui(const char *what) {
+void pandashot_mac_test_ui(const char *what) {
     if (!what) return;
     NSString *cmd = [NSString stringWithUTF8String:what];
     // performBlock, not dispatch: a modal alert must not block the main dispatch queue.

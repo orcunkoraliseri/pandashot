@@ -1,6 +1,6 @@
 /// Single source of branding constants loaded at compile time from `src-tauri/tauri.conf.json`.
-pub const PRODUCT_NAME: &str = env!("PDFSHOT_PRODUCT_NAME");
-pub const BUNDLE_ID: &str = env!("PDFSHOT_BUNDLE_ID");
+pub const PRODUCT_NAME: &str = env!("PANDASHOT_PRODUCT_NAME");
+pub const BUNDLE_ID: &str = env!("PANDASHOT_BUNDLE_ID");
 
 #[cfg(test)]
 mod tests {

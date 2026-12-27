@@ -9,7 +9,7 @@ import sys
 import tempfile
 import time
 
-PANEL_BUNDLE_ID = "org.pdfshot.t00-panel-trial"
+PANEL_BUNDLE_ID = "org.pandashot.t00-panel-trial"
 
 
 def get_frontmost_bundle_id() -> str:
@@ -81,7 +81,7 @@ def validate_panel_result(
     """Validate nonactivating and raised-level properties for the panel trial.
 
     Args:
-        report: JSON payload emitted by PdfShotPanelTrial.app.
+        report: JSON payload emitted by PandaShotPanelTrial.app.
         frontmost_before: Frontmost bundle ID before launch.
         frontmost_during: Frontmost bundle ID while the panel is visible.
         observed_layer: kCGWindowLayer reported by CGWindowListCopyWindowInfo.
@@ -134,14 +134,14 @@ def main() -> int:
     """Build and run the automated T00(c) NSPanel check."""
     repo_root = Path(__file__).resolve().parent.parent
     build_script = repo_root / "spike" / "panel-trial" / "build.sh"
-    app_path = repo_root / "spike" / "panel-trial" / "build" / "PdfShotPanelTrial.app"
+    app_path = repo_root / "spike" / "panel-trial" / "build" / "PandaShotPanelTrial.app"
 
     print("=== T00(c): Floating nonactivating NSPanel trial ===")
     subprocess.run([str(build_script)], check=True)
     run_negative_self_tests()
 
     frontmost_before = get_frontmost_bundle_id()
-    with tempfile.TemporaryDirectory(prefix="pdfshot_t00_panel_") as tmp_name:
+    with tempfile.TemporaryDirectory(prefix="pandashot_t00_panel_") as tmp_name:
         out_json = Path(tmp_name) / "panel_report.json"
         proc = subprocess.Popen(
             [

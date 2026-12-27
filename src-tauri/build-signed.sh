@@ -5,14 +5,14 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 CONF_PATH="${SCRIPT_DIR}/tauri.conf.json"
 ICON_DIR="${SCRIPT_DIR}/icons"
-IDENTITY="${PDFSHOT_SIGN_IDENTITY:-pdfShot Local Dev}"
+IDENTITY="${PANDASHOT_SIGN_IDENTITY:-pdfShot Local Dev}"
 
 if [[ ! -f "${ICON_DIR}/icon.icns" || ! -f "${ICON_DIR}/32x32.png" || ! -f "${ICON_DIR}/128x128.png" || ! -f "${ICON_DIR}/tray-idle.png" || ! -f "${ICON_DIR}/tray-busy.png" ]]; then
   "${SCRIPT_DIR}/make-icons.sh"
 fi
 
 if [[ -f "${SCRIPT_DIR}/helper/CaptureHelper.swift" ]]; then
-  if [[ ! -f "${SCRIPT_DIR}/binaries/pdfshot-capture-helper-universal-apple-darwin" || "${SCRIPT_DIR}/helper/CaptureHelper.swift" -nt "${SCRIPT_DIR}/binaries/pdfshot-capture-helper-universal-apple-darwin" ]]; then
+  if [[ ! -f "${SCRIPT_DIR}/binaries/pandashot-capture-helper-universal-apple-darwin" || "${SCRIPT_DIR}/helper/CaptureHelper.swift" -nt "${SCRIPT_DIR}/binaries/pandashot-capture-helper-universal-apple-darwin" ]]; then
     "${SCRIPT_DIR}/build-helper.sh"
   fi
 fi
@@ -38,9 +38,9 @@ if /usr/bin/security find-identity -v -p codesigning 2>/dev/null | grep -Fq "\"$
     /usr/bin/codesign --force --sign "${IDENTITY}" --identifier "${BUNDLE_ID}.tesseract" \
       "${APP_PATH}/Contents/MacOS/tesseract"
   fi
-  if [[ -f "${APP_PATH}/Contents/MacOS/pdfshot-capture-helper" ]]; then
+  if [[ -f "${APP_PATH}/Contents/MacOS/pandashot-capture-helper" ]]; then
     /usr/bin/codesign --force --sign "${IDENTITY}" --identifier "${BUNDLE_ID}.capture-helper" \
-      "${APP_PATH}/Contents/MacOS/pdfshot-capture-helper"
+      "${APP_PATH}/Contents/MacOS/pandashot-capture-helper"
   fi
   /usr/bin/codesign --force --sign "${IDENTITY}" --identifier "${BUNDLE_ID}" "${APP_PATH}"
   /usr/bin/codesign --verify --deep --strict "${APP_PATH}"

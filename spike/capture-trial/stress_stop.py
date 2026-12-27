@@ -1,4 +1,4 @@
-"""Stress-test PdfShotCaptureTrial stopCapture teardown across 30 launches."""
+"""Stress-test PandaShotCaptureTrial stopCapture teardown across 30 launches."""
 
 from __future__ import annotations
 
@@ -68,9 +68,9 @@ def print_summary(
 
 
 def main() -> int:
-    """Launch PdfShotCaptureTrial 30 times without --show-window and verify logs."""
+    """Launch PandaShotCaptureTrial 30 times without --show-window and verify logs."""
     trial_dir = Path(__file__).resolve().parent
-    capture_app = trial_dir / "build" / "PdfShotCaptureTrial.app"
+    capture_app = trial_dir / "build" / "PandaShotCaptureTrial.app"
     stop_log = trial_dir / "out" / "stop-log.jsonl"
 
     if not capture_app.is_dir():
@@ -88,7 +88,7 @@ def main() -> int:
     waited_count = 0
     stop_times: list[tuple[int, float]] = []
 
-    with tempfile.TemporaryDirectory(prefix="pdfshot_t00_stress_") as tmp_name:
+    with tempfile.TemporaryDirectory(prefix="pandashot_t00_stress_") as tmp_name:
         tmp = Path(tmp_name)
         for idx in range(1, TOTAL_LAUNCHES + 1):
             attempted = idx

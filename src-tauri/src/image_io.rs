@@ -44,7 +44,14 @@ impl std::error::Error for ImageError {}
 /// Drops a fully opaque alpha channel; refuses any image with real transparency.
 pub fn decode_png_exact(path: &Path) -> Result<DecodedImage, ImageError> {
     let file = File::open(path).map_err(ImageError::Io)?;
-    let mut decoder = Decoder::new(BufReader::new(file));
+    decode_png_reader(BufReader::new(file))
+}
+
+/// Same as [`decode_png_exact`], for a PNG that is already in memory or in a stream.
+pub fn decode_png_reader<R: std::io::BufRead + std::io::Seek>(
+    source: R,
+) -> Result<DecodedImage, ImageError> {
+    let mut decoder = Decoder::new(source);
     decoder.set_transformations(Transformations::EXPAND);
     let mut reader = decoder
         .read_info()
