@@ -1,0 +1,23 @@
+[package]
+name = "pdfshot"
+version = "0.1.0"
+edition = "2021"
+license = "GPL-3.0-only"
+
+[lib]
+name = "pdfshot_lib"
+crate-type = ["rlib"]
+
+[build-dependencies]
+cc = "1"
+serde_json = "1"
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+flate2 = "1"
+libc = "0.2"
+png = "0.18"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tauri = { version = "2", features = ["tray-icon", "image-png"] }
+unicode-normalization = "0.1"

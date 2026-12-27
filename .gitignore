@@ -12,3 +12,27 @@
 node_modules/
 target/
 dist/
+
+# T00 spike downloads and build outputs
+spike/tesseract-work/
+spike/tesseract-out/
+spike/capture-trial/build/
+spike/capture-trial/out/
+spike/helper-trial/build/
+spike/helper-trial/out/
+spike/pattern-window/build/
+spike/panel-trial/build/
+spike/ocr-trial/out/
+
+# App bundled generated binaries and release output
+dist-release/
+src-tauri/binaries/
+src-tauri/resources/tesseract/
+checks/fixtures/
+checks/build/
+
+# Private samples: never commit, upload or use as fixtures
+/pdfShot_private_samples/
+
+# Python cache
+__pycache__/

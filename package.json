@@ -1,0 +1,13 @@
+{
+  "name": "pdfshot",
+  "version": "0.1.0",
+  "private": true,
+  "license": "GPL-3.0-only",
+  "scripts": {
+    "build:web": "mkdir -p dist && cp index.html dist/index.html && cp -R src dist/",
+    "build:mac": "./src-tauri/build-signed.sh"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2"
+  }
+}

@@ -1,0 +1,80 @@
+:root {
+  color-scheme: light dark;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
+  font-size: 13px;
+}
+
+body {
+  margin: 0;
+  padding: 20px;
+}
+
+.container {
+  max-width: 480px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+h1 {
+  font-size: 19px;
+  margin: 0 0 4px 0;
+}
+
+h2 {
+  font-size: 14px;
+  margin: 0 0 6px 0;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.row {
+  display: flex;
+  gap: 8px;
+}
+
+input[type="text"] {
+  flex: 1;
+  padding: 6px 8px;
+  border-radius: 6px;
+  border: 1px solid rgba(128, 128, 128, 0.4);
+}
+
+button {
+  padding: 6px 12px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  background: #1a5ca8;
+  color: #fff;
+  cursor: pointer;
+}
+
+button.secondary {
+  background: rgba(128, 128, 128, 0.25);
+  color: inherit;
+}
+
+.banner {
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: rgba(26, 92, 168, 0.14);
+}
+
+.banner.warning {
+  background: rgba(220, 120, 20, 0.2);
+}
+
+.hint {
+  margin: 0;
+  font-size: 11px;
+  opacity: 0.78;
+}
+
+.hidden {
+  display: none;
+}

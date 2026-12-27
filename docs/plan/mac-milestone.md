@@ -21,7 +21,9 @@ Document Shot comes with the browser extension.
 1. Tauri desktop app: Rust core, web-style interface. macOS 13+, Intel and Apple Silicon.
    Keep the capture and OCR parts separable, because Windows and Linux follow.
 2. The Shot Button floats at the bottom right, is draggable, and can be switched off in
-   favour of the system bar only. It never appears in a Shot.
+   favour of the system bar only. It never appears in a Shot. A secondary click on it (two
+   fingers or right click; right click on Windows and Linux) asks whether to turn it off.
+   (Owner, 2026-12-27.)
 3. Clicking it opens a small toolbar with Area and Screen, last mode preselected. There is
    also a keyboard shortcut. Document is hidden, not disabled.
 4. A Screen Shot covers the monitor under the pointer. An Area Shot stays in one monitor.
@@ -33,7 +35,9 @@ Document Shot comes with the browser extension.
    A recognition failure must not change the image or lose the Shot.
 8. Saves without a dialog to a `pdfShot` folder, which the owner can change. The name is
    window title plus date and time, e.g. `Title 2026-12-26 19.49.pdf`. Never overwrites.
-9. A small preview then offers open, rename, copy and delete.
+9. A small preview then offers open, save, save as, rename, copy and delete. Save As asks where to
+   save and moves the PDF there. Save moves it to the last Save As folder without asking and
+   closes the preview; before any Save As it stays in the normal folder. The automatic save in Decision 8 stays. (Owner, 2026-12-27.)
 10. No account, upload or tracking. This milestone makes no network connections at all. The
     update check (can be switched off, asks before installing) moved to the public release
     milestone, because there is no public release to check yet.
@@ -70,7 +74,7 @@ the owner's free local certificate is in scope.
 - Never weaken a check to make it pass. If a ticket fails its check three times, stop and report.
 - Steps marked OWNER need a person. Stop and ask; never mark them as passed yourself. Checks that
   wait for the owner print WAITING, not PASS.
-- Update each ticket's Status: ready, in progress, waiting for owner, done, or blocked.
+- Update each ticket's Status: ready, in progress, waiting for owner, automated checks passed, owner test pending, done, or blocked.
 - Besides its own Files, every ticket may change this plan (status lines only), `checks/run.sh`,
   `package.json`, `package-lock.json`, `.gitignore`, and the frontend's root config files
   (`index.html`, `vite.config.*`, `tsconfig.json`).
@@ -90,16 +94,48 @@ the owner's free local certificate is in scope.
 - If the folder cannot be used, the PDF is kept in the app's own data folder under `unsaved/`,
   and a message offers Choose Folder. It stays, also after a restart, until the owner moves or
   deletes it. Dismissing the message never deletes it.
-- While text is recognised, the system bar icon shows that it is busy. The preview opens when the
-  PDF is complete.
+- While text is recognised, the system bar icon shows that it is busy. The image-only PDF is
+  saved and the preview opens right after the capture; the text is then added in the background.
+  It follows a PDF that pdfShot moved meanwhile and never restores a deleted or edited one.
+  (Owner, 2026-12-27; replaces "the preview opens when the PDF is complete".)
 - With the Shot Button hidden, the shortcut opens the toolbar at the bottom right of the monitor
   under the pointer. Enter starts the preselected mode; Esc closes the toolbar.
 - Settings: `~/Library/Application Support/<identifier>/settings.json`.
 
+## Owner decisions, 2026-12-26 (2)
+
+1. Do not stop between tickets. Finish one, show its check output, update its Status, and go on.
+2. OWNER steps no longer block execution. Collect them in `docs/plan/owner-checklist.md` in simple
+   words, and set such tickets to `automated checks passed, owner test pending`. Never mark an OWNER
+   step as passed. T00(c) was already confirmed by the owner on 2026-12-26.
+3. Each capture runs in a short-lived helper process, because macOS 13.5.2 sometimes fails to stop
+   a capture until the process exits:
+   - The app starts the helper directly from inside its own bundle, not with `open`.
+   - The helper makes a 1x1 invisible, excluded anchor panel, as in `spike/capture-trial`. It
+     excludes its own windows and all pdfShot windows, and refuses to capture if any is not listed.
+   - It saves the image, reports `"image ready"`, stops the stream with a 1.5 s limit, then exits.
+     The app force-ends it 5 s after `"image ready"` or 15 s after launch.
+   - A stop timeout is allowed only if the image is exact, the helper is gone, and `replayd` logs
+     show the stream stopped within 2 s of its exit. Count and report every one.
+4. Screen Recording permission must belong to the main app only. If the helper needs its own,
+   capture inside the main app instead, with the same 1.5 s limit. After a stop timeout, save the
+   PDF first, then restart the app automatically. Record this and continue.
+5. "Three failures" means the same failure three times after real fix attempts.
+6. For T08, installing the app in `/Applications` is allowed if no other `pdfShot.app` is there.
+7. `scripts/build-tesseract.sh` must verify pinned SHA-256 checksums for every download (T03a).
+8. `README.md` must say that exact capture was tested only on macOS 13.5.2.
+
 ## Technical choices all tickets share
 
-- **Capture:** ScreenCaptureKit, one frame from `SCStream` with an `SCContentFilter`. It works on
-  macOS 13; `SCScreenshotManager` needs macOS 14 and the older CoreGraphics calls are deprecated.
+- **Capture:** ScreenCaptureKit, one frame from `SCStream` with an `SCContentFilter`, run in a
+  short-lived helper process started directly from inside the app bundle (not `open`), per Owner
+  decisions, 2026-12-26 (2). The helper creates a 1x1 invisible, nonactivating, click-through
+  excluded anchor panel, excludes its own windows and all pdfShot windows, refuses to capture if
+  any is not listed, saves the image, reports `"image ready"`, stops the stream with a 1.5 s limit,
+  and exits (force-ended by the parent 5 s after `"image ready"` or 15 s after launch). Fallback if
+  the helper requires separate Screen Recording permission: capture inside the main app with the
+  same 1.5 s limit and save-then-restart on stop timeout. It works on macOS 13;
+  `SCScreenshotManager` needs macOS 14 and the older CoreGraphics calls are deprecated.
   Settings: 32BGRA, native pixel size, no scaling, `showsCursor` off, the display's own colour
   profile. App code never runs `/usr/sbin/screencapture`; only the checks do.
 - **Own windows:** excluded in the filter by app identifier, not process number, so a Shot
@@ -121,6 +157,14 @@ the owner's free local certificate is in scope.
 - **Permission in checks:** a program started from a terminal uses the terminal's permission.
   Checks that take a Shot therefore start the `.app` with `open -n -W`, and pass results through
   files. The tool running the checks needs its own permission for the `screencapture` reference.
+
+- **Technical choices made during build:**
+  - Native AppKit `NSPanel` subclasses in `src-tauri/src/platform/macos/ui_panels.m` and `macos_bridge.m` (compiled via `cc` in `build.rs` with `-fobjc-arc -mmacosx-version-min=13.0`) instead of `tauri-nspanel`, keeping dependencies minimal and avoiding third-party panel crates.
+  - Global shortcut registration via Carbon `RegisterEventHotKey` with `kEventHotKeyExclusive` (returns `OSStatus -9878` on cross-process conflicts while preserving the existing hotkey); temporary Return/Esc Carbon bindings active only while the toolbar is visible.
+  - Original GPL-3.0 minimal glyphless TrueType font generator (`src-tauri/src/ttf_glyphless.rs`) for invisible `3 Tr` searchable text (`Type0`/`CIDFontType2`/`Identity-H`/`ToUnicode`), yielding `0.000 pt` box error in `pypdfium2` and full Turkish extraction in Apple `PDFKit`.
+  - Bundle identifier set to `org.pdfshot.desktop` (single source in `src-tauri/tauri.conf.json`) to avoid Tauri's `.app` suffix warning.
+  - Minimal frontend (`index.html`, `src/main.js`, `src/styles.css`) using Tauri `withGlobalTauri: true`, zero bundler/network dependencies.
+  - macOS `~/.Trash` privacy note: `NSFileManager.trashItemAtURL` returns the exact `resultingItemURL` inside `~/.Trash`, and `st_dev`/`st_ino`/`st_size` match the pre-trash APFS file, while reading bytes in `~/.Trash` requires Full Disk Access (left `NOT TESTED` honestly in `checks/t07a_preview.py`).
 
 ## Why these choices
 
@@ -157,11 +201,14 @@ any failure.
 Order: T00, T01, T02, T03a, T03b, T04, T05, T06a, T06b, T07a, T07b, T08.
 
 ### T00: Trial of the four risky parts
-Status: ready
+Status: done
 Blocked by: none
 Delivers: Small throwaway programs in `spike/`, not app code, that answer:
 (a) Does a minimal Tauri 2 app build here without full Xcode?
 (b) Does one `SCStream` frame equal `screencapture` exactly, without the app's own window?
+    Also `spike/helper-trial/` testing a signed parent app + directly spawned short-lived helper
+    (30 captures from one open parent; 10 quit/rebuild/sign/start/capture rounds; 3 exits without
+    stop; 3 hangs force-ended) with exact pixel/ICC comparison and `replayd` stop verification.
 (c) Can an `NSPanel` stay above a full-screen app without taking focus?
 (d) Can Tesseract be built for arm64 and x86_64 without Homebrew libraries, and how accurate and
 fast is it on an invented 3024 x 1964 screen with at least 200 English and Turkish words, dark on
@@ -171,18 +218,22 @@ Also `scripts/make-dev-cert.sh`, which creates the local signing certificate. In
 sources and `tessdata_fast` is allowed. If (a), (b), (c) or (d) fails, stop and report options.
 Files: `spike/`, `scripts/`, `docs/plan/t00-results.md`, `checks/t00*`
 Verify: OWNER first runs `scripts/make-dev-cert.sh` and grants Screen Recording to the trial app
-and to the tool running the checks. Then `checks/run.sh T00` and all of these pass:
+and to the tool running the checks. Then `checks/run.sh T00`, `spike/helper-trial/`, and 5 runs of
+`checks/t00_capture.py` pass:
 - The Tauri app builds for both processors and starts.
 - The pattern test gives 0 differences, and the trial app's visible window is not in the capture.
 - After a rebuild, the signed trial app still captures without a new permission request.
+- Helper-trial suites (a)-(d) pass (or Decision 4 fallback suites pass); stop timeouts are allowed
+  only when image is exact, helper is gone, and `replayd` logs stream stop within 2 s of exit.
 - `lipo -archs` shows both processors for Tesseract, `otool -L` shows no `/opt/homebrew`, and
   `otool -l` shows a minimum of macOS 13.0.
-- `t00-results.md` records word accuracy and time for each case. This is a measurement, not a
-  pass mark; under 95% or over 20 seconds is reported to the owner before T01.
+- `t00-results.md` records word accuracy and time for each case, past failures, and helper-trial
+  results (labelling the `replayd` cause as a hypothesis).
 OWNER: with the panel over a full-screen app, confirm it is visible and typing continues there.
+(Confirmed by owner on 2026-12-26.)
 
 ### T01: App starts in the system bar
-Status: ready
+Status: automated checks passed, owner test pending
 Blocked by: T00
 Delivers: A Tauri 2 app with a system bar icon and a menu with Quit. It has no Dock icon and
 opens no window at start. The product name and identifier are set in one documented place.
@@ -197,7 +248,7 @@ Verify: `checks/run.sh T01` and all of these pass:
 OWNER: confirm that the icon and Quit work and that there is no Dock icon.
 
 ### T02: Exact PDF from an image, with safe names
-Status: ready
+Status: done
 Blocked by: T01
 Delivers: `--image` turns a PNG into a one-page PDF. Pixels are stored losslessly as 8-bit RGB,
 the source colour profile is embedded and used by the image, and the page size in points is
@@ -222,10 +273,11 @@ Verify: `checks/run.sh T02` and all of these pass:
   shifted placement.
 
 ### T03a: Bundled text recognition
-Status: ready
+Status: done
 Blocked by: T02
 Delivers: The Tesseract build from T00 made part of the app, behind `OcrEngine`: given an image,
-it returns words with boxes. It stops after 20 seconds. `THIRD_PARTY.md` lists each part and
+it returns words with boxes. It stops after 20 seconds. `scripts/build-tesseract.sh` verifies pinned
+SHA-256 checksums for every download (Owner decision 7). `THIRD_PARTY.md` lists each part and
 licence.
 Files: `src-tauri/`, `scripts/`, `checks/t03a*`, `checks/fixtures/`, `THIRD_PARTY.md`
 Verify: `checks/run.sh T03a` and all of these pass:
@@ -242,7 +294,7 @@ Verify: `checks/run.sh T03a` and all of these pass:
   Rosetta. Over 5 seconds is reported to the owner, not failed.
 
 ### T03b: Searchable PDF
-Status: ready
+Status: done
 Blocked by: T03a
 Delivers: The PDF gets invisible text placed over the matching words, with an embedded font that
 maps every Turkish letter correctly. If recognition fails or is stopped, the PDF is saved without
@@ -258,11 +310,13 @@ Verify: `checks/run.sh T03b` and all of these pass:
   message is reported.
 
 ### T04: Screen Shot, start to finish
-Status: ready
+Status: automated checks passed, owner test pending
 Blocked by: T03b
 Delivers: Screen in the system bar menu saves a PDF of the monitor under the pointer, at full
 Retina resolution, without the cursor or any pdfShot window. Capture sits behind
-`CaptureBackend`. Without Screen Recording permission, it explains what to do and saves nothing.
+`CaptureBackend`, using the short-lived bundled helper process (or Decision 4 in-app fallback if
+required by Screen Recording permission). Without Screen Recording permission, it explains what to
+do and saves nothing.
 If the folder cannot be used, the PDF is kept in `unsaved/` and a message says where. The system
 bar icon shows when it is busy.
 Files: `src-tauri/`, `src/`, `checks/t04*`
@@ -281,7 +335,7 @@ OWNER: take one Screen Shot from the menu and confirm that it matches the screen
 title is right. Second monitor: NOT TESTED.
 
 ### T05: Area Shot
-Status: ready
+Status: automated checks passed, owner test pending
 Blocked by: T04
 Delivers: Area in the menu dims the monitor under the pointer, also over a full-screen app,
 without leaving it. Dragging in any direction marks a region and releasing saves exactly that
@@ -299,7 +353,7 @@ right and no dimming appears. Confirm that Esc and a single click save nothing. 
 Shot over a full-screen app. Second monitor: NOT TESTED.
 
 ### T06a: Floating Shot Button
-Status: ready
+Status: automated checks passed, owner test pending
 Blocked by: T05
 Delivers: A small Shot Button at the bottom right, above other windows and full-screen apps. It
 can be dragged and its position is kept. It never takes keyboard focus from the current app and
@@ -310,10 +364,12 @@ Verify: `checks/run.sh T06a` and all of these pass:
   the Shot equals the pattern-only reference with 0 differences.
 - Another app stays active after the button appears and after it is clicked.
 - The position survives a restart. One that is off screen returns to the bottom right.
+- A secondary click asks before turning the button off. Cancel keeps it; Turn Off survives a
+  restart; Settings brings it back.
 OWNER: confirm dragging, the button over a full-screen app, and that typing continues there.
 
 ### T06b: Toolbar and shortcut
-Status: ready
+Status: automated checks passed, owner test pending
 Blocked by: T06a
 Delivers: A click on the Shot Button opens a toolbar with Area and Screen, last mode preselected.
 Cmd+Shift+7 opens the same toolbar. Enter, Esc and the hidden-button position follow the
@@ -329,24 +385,28 @@ OWNER: from another app, use the shortcut to take one Area and one Screen Shot, 
 Esc. Confirm the last mode is preselected.
 
 ### T07a: Preview after a Shot
-Status: ready
+Status: automated checks passed, owner test pending
 Blocked by: T06b
-Delivers: After each Shot, a small preview offers open, rename, copy and delete, and closes by
+Delivers: After each Shot, a small preview offers open, save, save as, rename, copy and delete, and closes by
 itself after 6 seconds unless the pointer is on it. Copy puts the PDF file itself on the
-clipboard. The preview takes keyboard focus only while renaming.
+clipboard. The preview takes keyboard focus only while renaming or in the save dialog.
 Files: `src-tauri/`, `src/`, `checks/t07a*`
 Verify: `checks/run.sh T07a` and all of these pass:
 - Rename keeps `.pdf`, applies the name rules and never overwrites.
+- Save As opens the system save dialog and the preview waits for it. Cancel or an error keeps the
+  PDF; a save moves it. It replaces a file only after the dialog has asked.
+- Three Shots saved in a row with Save land in the last Save As folder without a dialog, and each
+  gets its text. A PDF deleted before its text is ready does not come back.
 - Delete moves only that PDF to Trash: an invented file is found in Trash with the same hash.
 - Copy puts a file reference to the right PDF on the clipboard, not just its path as text; the
   check restores the clipboard's text afterwards.
 - The preview is on screen just before a second Shot and absent from it, with 0 differences.
 - Timer tests cover closing at 6 seconds and waiting while the pointer is on it.
-OWNER: try all four actions, paste the copied file into Finder, and check the 6 seconds and the
+OWNER: try all six actions, paste the copied file into Finder, and check the 6 seconds and the
 pause under the pointer. Confirm typing in another app is not interrupted.
 
 ### T07b: Settings and folder recovery
-Status: ready
+Status: automated checks passed, owner test pending
 Blocked by: T07a
 Delivers: Settings change the folder, the shortcut, and whether the Shot Button is shown, with
 immediate effect. With the button hidden, the system bar still offers everything. Settings
@@ -363,12 +423,13 @@ OWNER: change the folder and shortcut in settings, hide the button, restart, and
 the system bar and one with the new shortcut.
 
 ### T08: Installable app and full accuracy check
-Status: ready
+Status: automated checks passed, owner test pending
 Blocked by: T07b
 Delivers: One app and disk image for Apple Silicon and Intel, signed with the local certificate,
 for the owner's own use. Everything it needs is inside. `THIRD_PARTY.md` lists each shipped
-component and licence, all compatible with GPL-3.0. `README.md` explains installing, permission
-and use.
+component and licence, all compatible with GPL-3.0. `README.md` explains installing, permission, use, and notes that exact capture was tested only on
+macOS 13.5.2 (Owner decision 8). Installing into `/Applications` is allowed if no other
+`pdfShot.app` exists there (Owner decision 6).
 Files: `src-tauri/`, `scripts/`, `checks/t08*`, `README.md`, `THIRD_PARTY.md`
 Verify: OWNER first installs from the disk image and grants permission. Then
 `checks/run.sh T08` and all of these pass:
