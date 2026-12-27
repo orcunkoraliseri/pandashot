@@ -30,11 +30,11 @@ h1 { font-size:clamp(38px,5.4vw,62px); line-height:1.04; letter-spacing:-.03em; 
 dialog { width:min(480px,calc(100% - 32px)); color:var(--ink); background:var(--bg); border:1px solid var(--line); border-radius:14px; padding:24px 28px; }
 dialog::backdrop { background:#0009; }
 dialog h2 { font-size:24px; margin:0 0 8px; }
-dialog p { margin:0 0 16px; color:var(--soft); }
-.ways { display:grid; gap:10px; margin:0 0 18px; padding:0; list-style:none; }
-.ways li { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:12px 14px; }
-.ways b { display:block; }
-.ways a { color:inherit; } .ways code { display:block; font-size:13px; overflow-wrap:anywhere; user-select:all; }
+dialog p { margin:0 0 16px; color:var(--soft); } dialog .warn { font-size:13px; }
+.ways { display:grid; gap:8px; margin:0 0 12px; padding:0; list-style:none; }
+.ways li { display:grid; grid-template-columns:1fr auto; align-items:center; gap:4px 12px; background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:10px 14px; }
+.ways small { display:block; font-weight:400; font-size:13px; color:var(--soft); } .copy { font:inherit; font-size:14px; color:inherit; background:var(--bg); border:1px solid var(--line); border-radius:8px; padding:5px 12px; cursor:pointer; }
+.ways a { color:inherit; } .ways code { grid-column:1/-1; font-size:13px; overflow-wrap:anywhere; user-select:all; }
 .ways i { font-style:normal; color:var(--soft); font-size:15px; }
 .close { font:inherit; color:inherit; background:none; border:1px solid var(--line); border-radius:8px; padding:8px 18px; cursor:pointer; }
 .note { font-size:15px; color:var(--soft); margin:12px 0 0; }
@@ -148,7 +148,7 @@ footer .wrap { display:flex; flex-wrap:wrap; gap:4px 16px; }
   </div>
 </section>
 <dialog id="soon" aria-labelledby="soon-t"><h2 id="soon-t"><span class="en">Download opens soon</span><span class="tr">İndirme yakında açılıyor</span><span class="fr">Téléchargement bientôt disponible</span></h2><p><span class="en">The Mac app is ready and in final testing.</span><span class="tr">Mac uygulaması hazır, son testleri yapılıyor.</span><span class="fr">L’application Mac est prête et en phase de test final.</span></p><form method="dialog"><button class="close"><span class="en">Close</span><span class="tr">Kapat</span><span class="fr">Fermer</span></button></form></dialog>
-<dialog id="donate" aria-labelledby="don-t"><h2 id="don-t"><span class="en">Support the project</span><span class="tr">Projeyi destekleyin</span><span class="fr">Soutenir le projet</span></h2><p><span class="en">The app is free. A donation helps keep it going.</span><span class="tr">Uygulama ücretsizdir. Bağışınız devam etmesine yardımcı olur.</span><span class="fr">L’application est gratuite. Un don l’aide à continuer.</span></p><ul class="ways"><li data-way="money"><b><span class="en">Card</span><span class="tr">Kart</span><span class="fr">Carte</span></b><i><span class="en">Available soon</span><span class="tr">Yakında</span><span class="fr">Bientôt disponible</span></i></li><li data-way="btc"><b>Bitcoin</b><i><span class="en">Available soon</span><span class="tr">Yakında</span><span class="fr">Bientôt disponible</span></i></li><li data-way="eth"><b>Ethereum / USDC</b><i><span class="en">Available soon</span><span class="tr">Yakında</span><span class="fr">Bientôt disponible</span></i></li></ul><form method="dialog"><button class="close"><span class="en">Close</span><span class="tr">Kapat</span><span class="fr">Fermer</span></button></form></dialog>
+<dialog id="donate" aria-labelledby="don-t"><h2 id="don-t"><span class="en">Support the project</span><span class="tr">Projeyi destekleyin</span><span class="fr">Soutenir le projet</span></h2><p><span class="en">The app is free. A donation helps keep it going.</span><span class="tr">Uygulama ücretsizdir. Bağışınız devam etmesine yardımcı olur.</span><span class="fr">L’application est gratuite. Un don l’aide à continuer.</span></p><ul class="ways"><li data-way="money"><b><span class="en">Card</span><span class="tr">Kart</span><span class="fr">Carte</span></b><i><span class="en">Available soon</span><span class="tr">Yakında</span><span class="fr">Bientôt disponible</span></i></li><li data-way="btc"><b>Bitcoin (BTC)<small><span class="en">Bitcoin network only</span><span class="tr">Yalnızca Bitcoin ağı</span><span class="fr">Réseau Bitcoin uniquement</span></small></b><i><span class="en">Available soon</span><span class="tr">Yakında</span><span class="fr">Bientôt disponible</span></i></li><li data-way="eth"><b>Ethereum (ETH)<small><span class="en">Ethereum network only</span><span class="tr">Yalnızca Ethereum ağı</span><span class="fr">Réseau Ethereum uniquement</span></small></b><i><span class="en">Available soon</span><span class="tr">Yakında</span><span class="fr">Bientôt disponible</span></i></li><li data-way="sol"><b>Solana (SOL)<small><span class="en">Solana network only</span><span class="tr">Yalnızca Solana ağı</span><span class="fr">Réseau Solana uniquement</span></small></b><i><span class="en">Available soon</span><span class="tr">Yakında</span><span class="fr">Bientôt disponible</span></i></li><li data-way="usdt"><b>Tether (USDT)<small><span class="en">Ethereum network only</span><span class="tr">Yalnızca Ethereum ağı</span><span class="fr">Réseau Ethereum uniquement</span></small></b><i><span class="en">Available soon</span><span class="tr">Yakında</span><span class="fr">Bientôt disponible</span></i></li></ul><p class="warn"><span class="en">Crypto payments cannot be reversed. Please check the network first.</span><span class="tr">Kripto ödemeler geri alınamaz. Lütfen önce ağı kontrol edin.</span><span class="fr">Les paiements en crypto sont irréversibles. Vérifiez d’abord le réseau.</span></p><form method="dialog"><button class="close"><span class="en">Close</span><span class="tr">Kapat</span><span class="fr">Fermer</span></button></form></dialog>
 </main>
 <footer><div class="wrap"><span data-live><a id="repo"><span class="en">Source code</span><span class="tr">Kaynak kodu</span><span class="fr">Code source</span></a> · </span><span class="en">Free software, GPL-3.0</span><span class="tr">Özgür yazılım, GPL-3.0</span><span class="fr">Logiciel libre, GPL-3.0</span><span class="copy">© 2026 Orçun Koral İşeri</span></div></footer>
 <script>
@@ -158,7 +158,7 @@ const REPO = "https://github.com/orcunkoraliseri/pandashot";
 const FILE = "PandaShot.dmg";
 const RELEASED = false; // set to true once the repository is public and the release exists
 // Donations: an empty value shows "Available soon". Paste only addresses you own.
-const DONATE = { money: "https://ko-fi.com/orcunkoral", btc: "", eth: "" }; // money: Ko-fi or GitHub Sponsors link
+const DONATE = { money: "https://ko-fi.com/orcunkoral", btc: "3BMhDDrNKfWsNW1wu6nMchBLpjrsDkKXdD", eth: "0x783323dADAaBF3073811b5CD9E3042BD31dB5294", sol: "7L3chx8YPzippV8ArduQ9WS5CFs1gfeEX3EknE1MfeJU", usdt: "0x7C95ff62C757621D69c9ad4db6d9EA333A8d0af0" }; // money: Ko-fi link; the rest: public receiving addresses
 
 const $ = id => document.getElementById(id), root = document.documentElement;
 document.title = NAME;
@@ -168,9 +168,13 @@ if (RELEASED) { $("repo").href = REPO; $("get").href = `${REPO}/releases/latest/
 else $("get").onclick = e => { e.preventDefault(); $("soon").showModal(); };
 $("give").onclick = () => $("donate").showModal();
 for (const [key, value] of Object.entries(DONATE)) if (value) {
-  const e = document.createElement(key === "money" ? "a" : "code");
-  e.textContent = value; if (key === "money") e.href = value;
-  document.querySelector(`[data-way=${key}] i`).replaceWith(e);
+  const e = document.createElement(key === "money" ? "a" : "button"), way = document.querySelector(`[data-way=${key}] i`);
+  if (key === "money") { e.href = value; e.textContent = value.replace("https://", ""); way.replaceWith(e); continue; }
+  const code = document.createElement("code"), say = word => e.textContent = { copy: { en: "Copy", tr: "Kopyala", fr: "Copier" }, done: { en: "Copied", tr: "Kopyalandı", fr: "Copié" } }[word][root.lang];
+  code.textContent = value; e.type = "button"; e.className = "copy"; say("copy");
+  e.onclick = async () => { try { await navigator.clipboard.writeText(value); say("done"); setTimeout(() => say("copy"), 2000); } catch { getSelection().selectAllChildren(code); } };
+  $("give").addEventListener("click", () => say("copy"));
+  way.replaceWith(e); e.parentNode.append(code);
 }
 
 const lower = s => s.toLocaleLowerCase(root.lang);
