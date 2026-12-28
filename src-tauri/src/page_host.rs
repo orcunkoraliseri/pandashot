@@ -17,9 +17,14 @@ use crate::image_io::{decode_png_reader, DecodedImage};
 use crate::naming::{format_timestamp_local, write_bytes_atomic_no_overwrite};
 use crate::ocr::OcrWord;
 use crate::pdf_writer::write_searchable_pdf;
+#[cfg(target_os = "macos")]
 use crate::platform::macos::{page_difference, words_in_place};
+#[cfg(target_os = "windows")]
+use crate::platform::windows::{page_difference, words_in_place};
 use crate::ttf_glyphless::{build_glyphless_font, build_to_unicode_cmap};
-use crate::settings::{default_config_dir, home_dir, load_settings, unsaved_dir_path};
+use crate::settings::{default_config_dir, load_settings, unsaved_dir_path};
+#[cfg(target_os = "macos")]
+use crate::settings::home_dir;
 
 /// Fixed by the "key" in `extension/manifest.json`.
 pub const EXTENSION_ID: &str = "amkejpppjkfgjpabhjfagbbkedakmofo";
@@ -35,16 +40,84 @@ fn origin() -> String {
 }
 
 pub fn started_by_browser(args: &[String]) -> bool {
-    args.first().is_some_and(|a| *a == origin())
+    let want = origin();
+    args.iter().any(|a| *a == want)
 }
 
 /// Tells Chrome where this app is. Runs at every start, so moving the app repairs itself.
 pub fn register_with_chrome() -> io::Result<()> {
-    let chrome = home_dir().join("Library/Application Support/Google/Chrome");
-    if !chrome.is_dir() {
-        return Ok(());
+    #[cfg(target_os = "macos")]
+    {
+        let chrome = home_dir().join("Library/Application Support/Google/Chrome");
+        if !chrome.is_dir() {
+            return Ok(());
+        }
+        write_host_manifest(&chrome.join("NativeMessagingHosts"), &std::env::current_exe()?)
     }
-    write_host_manifest(&chrome.join("NativeMessagingHosts"), &std::env::current_exe()?)
+    #[cfg(target_os = "windows")]
+    {
+        register_with_chrome_windows(&default_config_dir(), &std::env::current_exe()?)
+    }
+    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
+    {
+        Ok(())
+    }
+}
+
+#[cfg(target_os = "windows")]
+fn register_with_chrome_windows(config_dir: &Path, exe: &Path) -> io::Result<()> {
+    use std::ffi::OsStr;
+    use std::os::windows::ffi::OsStrExt;
+    use windows::core::PCWSTR;
+    use windows::Win32::System::Registry::{
+        RegCloseKey, RegCreateKeyExW, RegSetValueExW, HKEY, HKEY_CURRENT_USER, KEY_WRITE,
+        REG_OPTION_NON_VOLATILE, REG_SZ,
+    };
+
+    write_host_manifest(config_dir, exe)?;
+    let manifest_path = config_dir.join(format!("{}.json", branding::BUNDLE_ID));
+    let subkey: Vec<u16> = OsStr::new(&format!(
+        r"Software\Google\Chrome\NativeMessagingHosts\{}",
+        branding::BUNDLE_ID
+    ))
+    .encode_wide()
+    .chain(Some(0))
+    .collect();
+    let val_wide: Vec<u16> = manifest_path
+        .as_os_str()
+        .encode_wide()
+        .chain(Some(0))
+        .collect();
+    let val_bytes: &[u8] =
+        unsafe { std::slice::from_raw_parts(val_wide.as_ptr() as *const u8, val_wide.len() * 2) };
+
+    let mut hkey = HKEY::default();
+    let res = unsafe {
+        RegCreateKeyExW(
+            HKEY_CURRENT_USER,
+            PCWSTR(subkey.as_ptr()),
+            0,
+            PCWSTR::null(),
+            REG_OPTION_NON_VOLATILE,
+            KEY_WRITE,
+            None,
+            &mut hkey,
+            None,
+        )
+    };
+    if res.is_err() {
+        return Err(io::Error::other(format!("RegCreateKeyExW failed: {res:?}")));
+    }
+    let set_res = unsafe { RegSetValueExW(hkey, PCWSTR::null(), 0, REG_SZ, Some(val_bytes)) };
+    unsafe {
+        let _ = RegCloseKey(hkey);
+    }
+    if set_res.is_err() {
+        return Err(io::Error::other(format!(
+            "RegSetValueExW failed: {set_res:?}"
+        )));
+    }
+    Ok(())
 }
 
 fn write_host_manifest(dir: &Path, exe: &Path) -> io::Result<()> {
@@ -279,14 +352,16 @@ impl PageJob {
         let layout = "unknown PDF layout";
         let mut pdf = finish_chrome_pdf(&sheet, crop, None).ok_or(layout)?;
         // Backwards text still shows that the word is in the right place.
-        let words = words_in_place(&pdf, &msg["words"], true);
+        let mut words = words_in_place(&pdf, &msg["words"], true);
         if words_in_place(&pdf, &msg["words"], false) < MIN_WORDS_IN_PLACE {
             let all: Vec<PlacedWord> =
                 serde_json::from_value(msg["text"].clone()).map_err(|e| e.to_string())?;
             pdf = finish_chrome_pdf(&sheet, crop, Some(&all)).ok_or(layout)?;
-            if words_in_place(&pdf, &msg["words"], false) < MIN_WORDS_IN_PLACE {
+            let rescored = words_in_place(&pdf, &msg["words"], false);
+            if rescored < MIN_WORDS_IN_PLACE {
                 return Err("the text is not searchable".to_string());
             }
+            words = rescored;
         }
         let different = page_difference(&pdf, view).unwrap_or(1.0);
         let result = format!("different {different:.3}, words in place {words:.3}");
@@ -488,5 +563,46 @@ mod tests {
         assert_eq!(page_difference(&cropped, &dark), Some(1.0));
         assert_eq!(page_difference(b"not a pdf", &dark), None);
         assert_eq!(words_in_place(&cropped, &json!([["missing", 1, 1, 9, 9]]), true), 0.0);
+    }
+
+    #[test]
+    fn checked_text_pdf_accepts_rescued_search_layer_score() {
+        let white = DecodedImage { width: 200, height: 100, rgb: vec![255; 200 * 100 * 3], icc_profile: None };
+        // Build a 1-page PDF with an inline /Font <<>> dictionary and no text initially,
+        // matching the layout finish_chrome_pdf expects when adding SearchLayer.
+        let base_pdf = crate::pdf_writer::write_image_pdf(&white, 1.0).unwrap();
+        let needle = b"/Resources <<";
+        let pos = find(&base_pdf, 0, needle).unwrap() + needle.len();
+        let mut with_font_dict = Vec::new();
+        with_font_dict.extend_from_slice(&base_pdf[..pos]);
+        with_font_dict.extend_from_slice(b" /Font << >>");
+        with_font_dict.extend_from_slice(&base_pdf[pos..]);
+        // Fix startxref offset after inserting 12 bytes.
+        let s = String::from_utf8_lossy(&with_font_dict).into_owned();
+        let sx = s.rfind("startxref\n").unwrap();
+        let old_xref: usize = s[sx + 10..].split_whitespace().next().unwrap().parse().unwrap();
+        let fixed_pdf = format!(
+            "{}startxref\n{}\n%%EOF\n",
+            &s[..sx],
+            old_xref + 12
+        )
+        .into_bytes();
+
+        let mut job = PageJob {
+            title: "Rescued".to_string(),
+            css_width: 200.0,
+            image: None,
+            view: Some(white),
+            text_pdf: fixed_pdf,
+        };
+        let msg = json!({
+            "type": "text-pdf",
+            "crop": [0.0, 0.0, 200.0, 100.0],
+            "words": [["Paragraph", 20.0, 20.0, 60.0, 12.0], ["Rescued", 90.0, 20.0, 50.0, 12.0]],
+            "text": [["Paragraph", 20.0, 20.0, 60.0, 12.0], ["Rescued", 90.0, 20.0, 50.0, 12.0]]
+        });
+        let cfg = std::env::temp_dir().join(format!("pandashot-rescue-{}", std::process::id()));
+        let res = job.checked_text_pdf(&msg, &cfg);
+        assert!(res.is_ok(), "checked_text_pdf refused rescued PDF: {res:?}");
     }
 }

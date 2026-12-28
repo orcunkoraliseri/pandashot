@@ -3,6 +3,7 @@ pub mod capture;
 pub mod cli;
 pub mod export;
 pub mod hotkey;
+pub mod i18n;
 pub mod image_io;
 pub mod naming;
 pub mod ocr;
@@ -33,19 +34,36 @@ use tauri::ActivationPolicy;
 use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindowBuilder};
 
 use crate::capture::geometry::select_monitor_for_point;
+#[cfg(target_os = "macos")]
 use crate::capture::macos::MacosCaptureBackend;
+#[cfg(target_os = "windows")]
+use crate::capture::windows::WindowsCaptureBackend;
 use crate::capture::CaptureBackend;
+use crate::i18n::Lang;
 use crate::naming::{move_file_no_overwrite, move_file_to_chosen_path, rename_pdf_safe};
 use crate::ocr::tesseract::TesseractOcrEngine;
+#[cfg(target_os = "macos")]
+use crate::platform::macos as native;
+#[cfg(target_os = "windows")]
+use crate::platform::windows as native;
 use crate::preview_timer::{PreviewTimerState, PREVIEW_AUTO_CLOSE_SECS};
 use crate::settings::{
     default_config_dir, list_unsaved_pdfs, load_settings, save_settings, unsaved_dir_path,
     AppSettings,
 };
 use crate::shot::{AreaRectPt, ShotOutcome};
+#[cfg(target_os = "macos")]
 use crate::ui_state::{quartz_monitor_to_appkit, resolve_button_position, toolbar_position};
+#[cfg(target_os = "windows")]
+use crate::ui_state::{resolve_button_position_top_left, toolbar_position_top_left};
 
+#[cfg(target_os = "windows")]
+const TRAY_IDLE_PNG: &[u8] = include_bytes!("../icons/tray-win-idle.png");
+#[cfg(target_os = "windows")]
+const TRAY_BUSY_PNG: &[u8] = include_bytes!("../icons/tray-win-busy.png");
+#[cfg(not(target_os = "windows"))]
 const TRAY_IDLE_PNG: &[u8] = include_bytes!("../icons/tray-idle.png");
+#[cfg(not(target_os = "windows"))]
 const TRAY_BUSY_PNG: &[u8] = include_bytes!("../icons/tray-busy.png");
 
 struct RuntimeState {
@@ -75,6 +93,38 @@ fn app_handle() -> Option<AppHandle> {
     APP_HANDLE.get()?.lock().ok()?.clone()
 }
 
+fn current_lang() -> Lang {
+    let rt = runtime();
+    let st = rt.lock().unwrap();
+    Lang::from_code_or_default(&st.settings.language)
+}
+
+fn build_tray_menu(app: &AppHandle, lang: Lang) -> tauri::Result<Menu<tauri::Wry>> {
+    let (area_lbl, screen_lbl, settings_lbl, quit_lbl) = i18n::tray_labels(lang);
+    let area_item = MenuItem::with_id(app, "shot-area", area_lbl, true, None::<&str>)?;
+    let screen_item = MenuItem::with_id(app, "shot-screen", screen_lbl, true, None::<&str>)?;
+    let settings_item = MenuItem::with_id(app, "settings", settings_lbl, true, None::<&str>)?;
+    let sep = PredefinedMenuItem::separator(app)?;
+    let quit_item = MenuItem::with_id(app, "quit", quit_lbl, true, None::<&str>)?;
+    Menu::with_items(app, &[&area_item, &screen_item, &settings_item, &sep, &quit_item])
+}
+
+fn apply_language_to_app(lang: Lang) {
+    i18n::set_active_lang(lang);
+    #[cfg(any(target_os = "macos", target_os = "windows"))]
+    native::set_language(lang.code());
+    if let Some(app) = app_handle() {
+        if let Some(tray) = app.tray_by_id("pandashot-tray") {
+            if let Ok(menu) = build_tray_menu(&app, lang) {
+                let _ = tray.set_menu(Some(menu));
+            }
+        }
+        if let Some(win) = app.get_webview_window("settings") {
+            let _ = win.set_title(&i18n::settings_window_title(lang, branding::PRODUCT_NAME));
+        }
+    }
+}
+
 /// Number of Shots being captured or recognised; the icon is busy while it is above 0.
 static BUSY: Mutex<u32> = Mutex::new(0);
 
@@ -93,12 +143,16 @@ fn set_tray_busy(more: bool) {
         if let Some(tray) = app.tray_by_id("pandashot-tray") {
             let bytes = if busy { TRAY_BUSY_PNG } else { TRAY_IDLE_PNG };
             if let Ok(icon) = Image::from_bytes(bytes) {
+                #[cfg(target_os = "macos")]
                 let _ = tray.set_icon_templated(Some(icon));
+                #[cfg(not(target_os = "macos"))]
+                let _ = tray.set_icon(Some(icon));
             }
         }
     }
 }
 
+#[cfg(target_os = "macos")]
 fn monitors_appkit_and_default() -> (Vec<(f64, f64, f64, f64)>, (f64, f64, f64, f64), f64) {
     let backend = MacosCaptureBackend::bundled(None);
     let mons = backend.list_monitors().unwrap_or_default();
@@ -121,6 +175,22 @@ fn monitors_appkit_and_default() -> (Vec<(f64, f64, f64, f64)>, (f64, f64, f64, 
     (appkit, default_mon, primary_h)
 }
 
+#[cfg(target_os = "windows")]
+fn win_monitors_work_and_default() -> (Vec<(f64, f64, f64, f64)>, (f64, f64, f64, f64), f64) {
+    let mons = crate::capture::windows::enumerate_win_monitors();
+    let rects: Vec<(f64, f64, f64, f64)> = mons
+        .iter()
+        .map(|m| (m.work_left as f64, m.work_top as f64, m.work_w as f64, m.work_h as f64))
+        .collect();
+    let main_idx = mons.iter().position(|m| m.info.is_main).unwrap_or(0);
+    let def_work = rects
+        .get(main_idx)
+        .copied()
+        .unwrap_or((0.0, 0.0, 1920.0, 1040.0));
+    let scale = mons.get(main_idx).map(|m| m.info.scale).unwrap_or(1.0);
+    (rects, def_work, scale)
+}
+
 fn apply_shot_button_from_state() {
     #[cfg(target_os = "macos")]
     {
@@ -131,7 +201,27 @@ fn apply_shot_button_from_state() {
         };
         let (appkit, def_mon, _) = monitors_appkit_and_default();
         let (x, y) = resolve_button_position(saved_pos, &appkit, def_mon);
-        platform::macos::set_shot_button(
+        native::set_shot_button(
+            show,
+            x,
+            y,
+            on_shot_button_click,
+            on_shot_button_moved,
+            on_shot_button_turn_off,
+        );
+    }
+    #[cfg(target_os = "windows")]
+    {
+        let (show, saved_pos) = {
+            let rt = runtime();
+            let st = rt.lock().unwrap();
+            (st.settings.show_shot_button, st.settings.shot_button_pos)
+        };
+        let (rects, def_work, scale) = win_monitors_work_and_default();
+        let btn = 52.0 * scale;
+        let margin = 24.0 * scale;
+        let (x, y) = resolve_button_position_top_left(saved_pos, &rects, def_work, btn, btn, margin);
+        native::set_shot_button(
             show,
             x,
             y,
@@ -143,9 +233,9 @@ fn apply_shot_button_from_state() {
 }
 
 fn current_panel_window_ids() -> Vec<u32> {
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", target_os = "windows"))]
     {
-        let raw = platform::macos::ui_state_json();
+        let raw = native::ui_state_json();
         if let Ok(val) = serde_json::from_str::<Value>(&raw) {
             if let Some(arr) = val.get("panel_ids").and_then(|v| v.as_array()) {
                 return arr
@@ -190,16 +280,94 @@ fn open_toolbar_ui() {
                 .unwrap_or((0.0, 0.0, 1512.0, 982.0));
             (mx + mw - 224.0, my + 24.0)
         };
-        platform::macos::show_toolbar(tx, ty, &last_mode, on_toolbar_mode_chosen);
+        native::show_toolbar(tx, ty, &last_mode, on_toolbar_mode_chosen);
+    }
+    #[cfg(target_os = "windows")]
+    {
+        let (show_btn, saved_pos, last_mode) = {
+            let rt = runtime();
+            let st = rt.lock().unwrap();
+            (
+                st.settings.show_shot_button,
+                st.settings.shot_button_pos,
+                st.settings.last_mode.clone(),
+            )
+        };
+        let wmons = crate::capture::windows::enumerate_win_monitors();
+        let (rects, def_work, scale) = win_monitors_work_and_default();
+        let (tx, ty) = if show_btn {
+            let btn_def = 52.0 * scale;
+            let margin_def = 24.0 * scale;
+            let (bx, by) = resolve_button_position_top_left(
+                saved_pos,
+                &rects,
+                def_work,
+                btn_def,
+                btn_def,
+                margin_def,
+            );
+            let mon_scale = wmons
+                .iter()
+                .find(|m| {
+                    bx >= m.work_left as f64
+                        && bx < (m.work_left + m.work_w) as f64
+                        && by >= m.work_top as f64
+                        && by < (m.work_top + m.work_h) as f64
+                })
+                .map(|m| m.info.scale)
+                .unwrap_or(scale);
+            let btn = 52.0 * mon_scale;
+            toolbar_position_top_left(
+                (bx, by),
+                &rects,
+                def_work,
+                btn,
+                btn,
+                200.0 * mon_scale,
+                50.0 * mon_scale,
+                10.0 * mon_scale,
+                12.0 * mon_scale,
+            )
+        } else {
+            let wmons = crate::capture::windows::enumerate_win_monitors();
+            let backend = WindowsCaptureBackend::bundled(None);
+            let mons: Vec<_> = wmons.iter().map(|m| m.info.clone()).collect();
+            let (px, py) = backend.pointer_location().unwrap_or((100.0, 100.0));
+            let chosen = select_monitor_for_point(&mons, px, py);
+            let wm = chosen
+                .and_then(|c| wmons.iter().find(|m| m.info.id == c.id))
+                .or_else(|| wmons.iter().find(|m| m.info.is_main))
+                .or_else(|| wmons.first());
+            if let Some(m) = wm {
+                let s = m.info.scale;
+                (
+                    (m.work_left as f64 + m.work_w as f64 - 224.0 * s).round(),
+                    (m.work_top as f64 + m.work_h as f64 - 74.0 * s).round(),
+                )
+            } else {
+                (def_work.0 + def_work.2 - 224.0, def_work.1 + def_work.3 - 74.0)
+            }
+        };
+        native::show_toolbar(tx, ty, &last_mode, on_toolbar_mode_chosen);
     }
 }
 
 fn show_preview_ui(pdf_path: &str, warning: &str) {
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", target_os = "windows"))]
     {
-        let (_, def_mon, _) = monitors_appkit_and_default();
-        let x = def_mon.0 + def_mon.2 - 480.0;
-        let y = def_mon.1 + 88.0;
+        #[cfg(target_os = "macos")]
+        let (x, y) = {
+            let (_, def_mon, _) = monitors_appkit_and_default();
+            (def_mon.0 + def_mon.2 - 480.0, def_mon.1 + 88.0)
+        };
+        #[cfg(target_os = "windows")]
+        let (x, y) = {
+            let (_, def_work, scale) = win_monitors_work_and_default();
+            (
+                (def_work.0 + def_work.2 - 564.0 * scale).round(),
+                (def_work.1 + def_work.3 - 302.0 * scale).round(),
+            )
+        };
         let format = {
             let rt = runtime();
             let mut st = rt.lock().unwrap();
@@ -207,8 +375,8 @@ fn show_preview_ui(pdf_path: &str, warning: &str) {
             st.preview_timer.show(Instant::now());
             st.settings.last_save_format.clone()
         };
-        platform::macos::set_save_format(&format);
-        platform::macos::show_preview(
+        native::set_save_format(&format);
+        native::show_preview(
             pdf_path,
             warning,
             x,
@@ -226,25 +394,33 @@ fn show_preview_ui(pdf_path: &str, warning: &str) {
 
 /// Where Save puts the PDF, shown above the preview buttons.
 fn show_save_hint() {
-    let folder = {
+    let (folder, lang) = {
         let rt = runtime();
         let st = rt.lock().unwrap();
-        st.settings
-            .last_save_folder
-            .clone()
-            .unwrap_or_else(|| st.settings.output_folder.clone())
+        (
+            st.settings
+                .last_save_folder
+                .clone()
+                .unwrap_or_else(|| st.settings.output_folder.clone()),
+            Lang::from_code_or_default(&st.settings.language),
+        )
     };
     let home = settings::home_dir().display().to_string();
     let short = match folder.strip_prefix(&home) {
-        Some(rest) if rest.is_empty() || rest.starts_with('/') => format!("~{rest}"),
+        Some(rest) if rest.is_empty() || rest.starts_with('/') || rest.starts_with('\\') => {
+            format!("~{rest}")
+        }
         _ => folder,
     };
-    #[cfg(target_os = "macos")]
-    platform::macos::set_preview_note(&format!("Save goes to {short}"), false);
+    #[cfg(any(target_os = "macos", target_os = "windows"))]
+    native::set_preview_note(&i18n::save_goes_to(lang, &short), false);
 }
 
 fn register_shortcut_checked(spec: &str) -> Result<(), String> {
+    #[cfg(target_os = "macos")]
     let (keycode, mods) = hotkey::parse_shortcut_macos(spec)?;
+    #[cfg(target_os = "windows")]
+    let (keycode, mods) = hotkey::parse_shortcut_windows(spec)?;
     let already_active = {
         let rt = runtime();
         let st = rt.lock().unwrap();
@@ -256,13 +432,11 @@ fn register_shortcut_checked(spec: &str) -> Result<(), String> {
     if already_active {
         return Ok(());
     }
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", target_os = "windows"))]
     {
-        let status = platform::macos::register_hotkey(keycode, mods, on_global_hotkey);
+        let status = native::register_hotkey(keycode, mods, on_global_hotkey);
         if status != 0 {
-            let msg = format!(
-                "Shortcut '{spec}' is already in use by another app (OSStatus {status})."
-            );
+            let msg = i18n::shortcut_conflict(current_lang(), spec, status);
             return Err(msg);
         }
     }
@@ -294,7 +468,10 @@ fn execute_shot_blocking(
     };
     let unsaved = unsaved_dir_path(&cfg_dir);
     let stop_log = Some(cfg_dir.join("capture-stop-log.jsonl"));
+    #[cfg(target_os = "macos")]
     let backend = MacosCaptureBackend::bundled(stop_log);
+    #[cfg(target_os = "windows")]
+    let backend = WindowsCaptureBackend::bundled(stop_log);
 
     let res = shot::capture_and_save(
         &backend,
@@ -321,7 +498,8 @@ fn execute_shot_blocking(
                 if !warn_joined.is_empty() {
                     st.last_message = Some(warn_joined.clone());
                 } else {
-                    st.last_message = Some(format!("Saved {}", outcome.pdf_path));
+                    let lang = Lang::from_code_or_default(&st.settings.language);
+                    st.last_message = Some(i18n::saved_path(lang, &outcome.pdf_path));
                 }
             }
             if show_preview {
@@ -344,9 +522,9 @@ fn execute_shot_blocking(
                 st.last_message = Some(msg.clone());
             }
             eprintln!("ERROR: {msg}");
-            #[cfg(target_os = "macos")]
+            #[cfg(any(target_os = "macos", target_os = "windows"))]
             if show_preview {
-                platform::macos::show_error(&msg, err.is_permission_denied());
+                native::show_error(&msg, err.is_permission_denied());
             }
             Err(msg)
         }
@@ -359,7 +537,7 @@ fn finish_text(
     job: shot::PendingText,
     show_preview: bool,
 ) -> ShotOutcome {
-    let text = shot::add_text(&TesseractOcrEngine::bundled(), job);
+    let text = shot::add_text(&TesseractOcrEngine::bundled_for_lang(current_lang()), job);
     set_tray_busy(false);
     outcome.ocr_words_count = text.words;
     outcome.ocr_warning = text.warning.clone();
@@ -379,8 +557,8 @@ fn finish_text(
     };
     if let (Some(warning), Some(path), true) = (text.warning, text.path, show_preview) {
         match preview {
-            #[cfg(target_os = "macos")]
-            Some(shown) if shown == path => platform::macos::set_preview_note(&warning, true),
+            #[cfg(any(target_os = "macos", target_os = "windows"))]
+            Some(shown) if shown == path => native::set_preview_note(&warning, true),
             None => show_preview_ui(&path.display().to_string(), &warning),
             _ => {}
         }
@@ -405,7 +583,7 @@ fn save_last_mode(mode: &str) {
     let _ = save_settings(&st.config_dir, &st.settings);
 }
 
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", target_os = "windows"))]
 extern "C" fn on_area_selected(selected: i32, x: f64, y: f64, w: f64, h: f64) {
     if selected == 0 {
         return;
@@ -423,7 +601,7 @@ pub fn begin_area_shot() {
             let (px, py) = backend.pointer_location().unwrap_or((0.0, 0.0));
             if let Some(mon) = select_monitor_for_point(&monitors, px, py) {
                 *AREA_MONITOR.lock().unwrap() = Some(mon.id);
-                platform::macos::show_area_overlay(
+                native::show_area_overlay(
                     mon.origin_x,
                     mon.origin_y,
                     mon.width_pt,
@@ -433,16 +611,36 @@ pub fn begin_area_shot() {
             }
         }
     }
+    #[cfg(target_os = "windows")]
+    {
+        let wmons = crate::capture::windows::enumerate_win_monitors();
+        let backend = WindowsCaptureBackend::bundled(None);
+        let mons: Vec<_> = wmons.iter().map(|m| m.info.clone()).collect();
+        let (px, py) = backend.pointer_location().unwrap_or((0.0, 0.0));
+        if let Some(mon) = select_monitor_for_point(&mons, px, py) {
+            if let Some(wm) = wmons.iter().find(|m| m.info.id == mon.id) {
+                *AREA_MONITOR.lock().unwrap() = Some(mon.id);
+                native::show_area_overlay(
+                    wm.phys_left,
+                    wm.phys_top,
+                    wm.phys_w,
+                    wm.phys_h,
+                    wm.info.scale,
+                    on_area_selected,
+                );
+            }
+        }
+    }
 }
 
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", target_os = "windows"))]
 extern "C" fn on_shot_button_click() {
     open_toolbar_ui();
 }
 
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", target_os = "windows"))]
 extern "C" fn on_shot_button_turn_off() {
-    platform::macos::hide_toolbar();
+    native::hide_toolbar();
     if let Err(err) = set_show_shot_button(false) {
         eprintln!("ERROR: could not save the Shot Button setting: {err}");
         apply_shot_button_from_state();
@@ -466,8 +664,8 @@ fn remember_save_format(format: &str) {
             eprintln!("ERROR: could not remember the file type: {err}");
         }
     }
-    #[cfg(target_os = "macos")]
-    platform::macos::set_save_format(format);
+    #[cfg(any(target_os = "macos", target_os = "windows"))]
+    native::set_save_format(format);
 }
 
 /// Closes the preview after a successful save, unless a newer Shot is already shown.
@@ -481,8 +679,8 @@ fn close_saved_preview(saved: &std::path::Path) {
         st.preview_timer.close();
         st.current_preview_pdf = None;
     }
-    #[cfg(target_os = "macos")]
-    platform::macos::hide_preview();
+    #[cfg(any(target_os = "macos", target_os = "windows"))]
+    native::hide_preview();
 }
 
 /// Save As in an image format: writes a copy to `dest`; the PDF stays where it is.
@@ -491,13 +689,14 @@ fn export_preview_as(
     dest: &std::path::Path,
     format: export::ImageFormat,
 ) -> Result<(), String> {
+    let lang = current_lang();
     let result = export::export_image(src, dest, format);
     let (msg, failed) = match &result {
         Ok(()) => {
             remember_save_format(format.id());
-            (format!("Saved a copy: {}. The PDF is kept.", dest.display()), false)
+            (i18n::saved_copy_kept_pdf(lang, &dest.display().to_string()), false)
         }
-        Err(err) => (format!("Could not save the picture ({err}). The PDF is kept."), true),
+        Err(err) => (i18n::could_not_save_picture(lang, err), true),
     };
     let still_shown = {
         let rt = runtime();
@@ -508,8 +707,8 @@ fn export_preview_as(
     if still_shown && !failed {
         close_saved_preview(src);
     } else if still_shown {
-        #[cfg(target_os = "macos")]
-        platform::macos::set_preview_note(&msg, true);
+        #[cfg(any(target_os = "macos", target_os = "windows"))]
+        native::set_preview_note(&msg, true);
     } else if failed && src.is_file() {
         show_preview_ui(&src.display().to_string(), &msg);
     }
@@ -526,12 +725,13 @@ fn save_preview_as(src: &std::path::Path, dest: &std::path::Path) -> Result<(), 
         move_file_to_chosen_path(src, dest).map(|_| dest.to_path_buf())
     })
     .map(|_| ());
+    let lang = current_lang();
     let still_shown = {
         let rt = runtime();
         let mut st = rt.lock().unwrap();
         let shown = st.current_preview_pdf.as_deref() == Some(src);
         if result.is_ok() {
-            st.last_message = Some(format!("Saved {}", dest.display()));
+            st.last_message = Some(i18n::saved_path(lang, &dest.display().to_string()));
             // Save uses this folder from now on.
             st.settings.last_save_folder = dest.parent().map(|p| p.display().to_string());
             if let Err(err) = save_settings(&st.config_dir, &st.settings) {
@@ -549,7 +749,7 @@ fn save_preview_as(src: &std::path::Path, dest: &std::path::Path) -> Result<(), 
             Ok(())
         }
         Err(err) => {
-            let msg = format!("Could not save there ({err}). The PDF is still in its first folder.");
+            let msg = i18n::could_not_save_there(lang, &err.to_string());
             runtime().lock().unwrap().last_message = Some(msg.clone());
             if still_shown {
                 show_preview_ui(&src.display().to_string(), &msg);
@@ -562,22 +762,23 @@ fn save_preview_as(src: &std::path::Path, dest: &std::path::Path) -> Result<(), 
 /// Save: moves the previewed PDF to the last Save As folder without asking and closes
 /// the preview. Before any Save As, the PDF simply stays in the normal folder.
 fn save_preview() -> Result<PathBuf, String> {
-    let (cur, folder) = {
+    let (cur, folder, lang) = {
         let rt = runtime();
         let st = rt.lock().unwrap();
         (
             st.current_preview_pdf.clone(),
             st.settings.last_save_folder.clone().map(PathBuf::from),
+            Lang::from_code_or_default(&st.settings.language),
         )
     };
-    let cur = cur.ok_or_else(|| "No active preview PDF".to_string())?;
+    let cur = cur.ok_or_else(|| i18n::no_active_preview(lang))?;
     let result = match folder {
         Some(dir) if cur.parent() != Some(dir.as_path()) => {
             if dir.is_dir() {
                 shot::move_tracked(&cur, || move_file_no_overwrite(&cur, &dir))
-                    .map_err(|e| format!("Could not save to {} ({e}). Use Save As.", dir.display()))
+                    .map_err(|e| i18n::could_not_save_to_folder(lang, &dir.display().to_string(), &e.to_string()))
             } else {
-                Err(format!("{} is not there any more. Use Save As.", dir.display()))
+                Err(i18n::folder_gone_use_save_as(lang, &dir.display().to_string()))
             }
         }
         _ => Ok(cur.clone()),
@@ -587,49 +788,57 @@ fn save_preview() -> Result<PathBuf, String> {
         Ok(path) => {
             {
                 let mut st = rt.lock().unwrap();
-                st.last_message = Some(format!("Saved {}", path.display()));
+                st.last_message = Some(i18n::saved_path(lang, &path.display().to_string()));
                 st.preview_timer.close();
                 st.current_preview_pdf = None;
             }
-            #[cfg(target_os = "macos")]
-            platform::macos::hide_preview();
+            #[cfg(any(target_os = "macos", target_os = "windows"))]
+            native::hide_preview();
             Ok(path)
         }
         Err(msg) => {
             rt.lock().unwrap().last_message = Some(msg.clone());
-            #[cfg(target_os = "macos")]
-            platform::macos::set_preview_note(&msg, true);
+            #[cfg(any(target_os = "macos", target_os = "windows"))]
+            native::set_preview_note(&msg, true);
             Err(msg)
         }
     }
 }
 
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", target_os = "windows"))]
 extern "C" fn on_preview_save_as(src_ptr: *const c_char, dest_ptr: *const c_char) {
-    use std::os::unix::ffi::OsStrExt;
     if src_ptr.is_null() || dest_ptr.is_null() {
         return;
     }
-    let to_path = |p| {
-        PathBuf::from(std::ffi::OsStr::from_bytes(
-            unsafe { CStr::from_ptr(p) }.to_bytes(),
-        ))
+    let to_path = |p: *const c_char| -> PathBuf {
+        #[cfg(unix)]
+        {
+            use std::os::unix::ffi::OsStrExt;
+            PathBuf::from(std::ffi::OsStr::from_bytes(
+                unsafe { CStr::from_ptr(p) }.to_bytes(),
+            ))
+        }
+        #[cfg(not(unix))]
+        {
+            PathBuf::from(unsafe { CStr::from_ptr(p) }.to_string_lossy().into_owned())
+        }
     };
     let (src, dest) = (to_path(src_ptr), to_path(dest_ptr));
+    let is_image = export::ImageFormat::from_path(&dest).is_some();
     let work = move || {
         if let Err(msg) = save_preview_as(&src, &dest) {
             eprintln!("ERROR: {msg}");
         }
     };
     // Encoding a whole screen takes a moment: keep the interface responsive.
-    if export::ImageFormat::from_path(&to_path(dest_ptr)).is_some() {
+    if is_image {
         thread::spawn(work);
     } else {
         work();
     }
 }
 
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", target_os = "windows"))]
 extern "C" fn on_shot_button_moved(x: f64, y: f64) {
     let rt = runtime();
     if let Ok(mut st) = rt.lock() {
@@ -638,7 +847,7 @@ extern "C" fn on_shot_button_moved(x: f64, y: f64) {
     };
 }
 
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", target_os = "windows"))]
 extern "C" fn on_toolbar_mode_chosen(mode_ptr: *const c_char) {
     if mode_ptr.is_null() {
         return;
@@ -652,12 +861,12 @@ extern "C" fn on_toolbar_mode_chosen(mode_ptr: *const c_char) {
     }
 }
 
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", target_os = "windows"))]
 extern "C" fn on_global_hotkey() {
     open_toolbar_ui();
 }
 
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", target_os = "windows"))]
 extern "C" fn on_preview_rename(name_ptr: *const c_char) {
     if name_ptr.is_null() {
         return;
@@ -670,21 +879,34 @@ extern "C" fn on_preview_rename(name_ptr: *const c_char) {
         st.current_preview_pdf.clone()
     };
     if let Some(cur) = cur_opt {
-        if let Ok(new_path) = shot::move_tracked(&cur, || rename_pdf_safe(&cur, &new_name)) {
-            let p_str = new_path.display().to_string();
-            {
-                let rt = runtime();
-                if let Ok(mut st) = rt.lock() {
-                    st.current_preview_pdf = Some(new_path);
-                    st.last_message = Some(format!("Renamed to {p_str}"));
-                };
+        match shot::move_tracked(&cur, || rename_pdf_safe(&cur, &new_name)) {
+            Ok(new_path) => {
+                let p_str = new_path.display().to_string();
+                {
+                    let rt = runtime();
+                    if let Ok(mut st) = rt.lock() {
+                        let lang = Lang::from_code_or_default(&st.settings.language);
+                        st.current_preview_pdf = Some(new_path);
+                        st.last_message = Some(i18n::renamed_to(lang, &p_str));
+                    };
+                }
+                native::update_preview_path(&p_str);
             }
-            platform::macos::update_preview_path(&p_str);
+            Err(err) => {
+                let cur_str = cur.display().to_string();
+                let lang = current_lang();
+                let msg = i18n::rename_failed_note(lang, &err.to_string());
+                if let Ok(mut st) = runtime().lock() {
+                    st.last_message = Some(msg.clone());
+                }
+                native::update_preview_path(&cur_str);
+                native::set_preview_note(&msg, true);
+            }
         }
     }
 }
 
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", target_os = "windows"))]
 extern "C" fn on_preview_action(action_ptr: *const c_char) {
     if action_ptr.is_null() {
         return;
@@ -702,7 +924,9 @@ extern "C" fn on_preview_action(action_ptr: *const c_char) {
             "rename_start" | "save_as_start" => {
                 st.preview_timer.set_renaming(true, Instant::now())
             }
-            "save_as_end" => st.preview_timer.set_renaming(false, Instant::now()),
+            "rename_cancel" | "save_as_end" => {
+                st.preview_timer.set_renaming(false, Instant::now())
+            }
             "delete" | "close" => {
                 st.preview_timer.close();
                 st.current_preview_pdf = None;
@@ -712,7 +936,7 @@ extern "C" fn on_preview_action(action_ptr: *const c_char) {
     };
 }
 
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", target_os = "windows"))]
 extern "C" fn on_preview_hover(hovered: i32) {
     let rt = runtime();
     if let Ok(mut st) = rt.lock() {
@@ -722,16 +946,26 @@ extern "C" fn on_preview_hover(hovered: i32) {
 
 fn open_settings_window() {
     if let Some(app) = app_handle() {
+        let lang = current_lang();
+        let title = i18n::settings_window_title(lang, branding::PRODUCT_NAME);
         if let Some(win) = app.get_webview_window("settings") {
+            let _ = win.set_title(&title);
             let _ = win.show();
             let _ = win.set_focus();
             return;
         }
-        let _ = WebviewWindowBuilder::new(&app, "settings", WebviewUrl::App("index.html".into()))
-            .title(format!("{} Settings", branding::PRODUCT_NAME))
-            .inner_size(520.0, 460.0)
-            .resizable(false)
-            .build();
+        if let Ok(win) =
+            WebviewWindowBuilder::new(&app, "settings", WebviewUrl::App("index.html".into()))
+                .title(title)
+                .inner_size(520.0, 520.0)
+                .resizable(false)
+                .build()
+        {
+            #[cfg(target_os = "windows")]
+            if let Ok(hwnd) = win.hwnd() {
+                native::apply_exclude_from_capture(windows::Win32::Foundation::HWND(hwnd.0));
+            }
+        }
     }
 }
 
@@ -770,15 +1004,16 @@ fn get_app_state() -> SettingsViewState {
 
 #[tauri::command]
 fn set_output_folder(path: String) -> Result<SettingsViewState, String> {
+    let lang = current_lang();
     let trimmed = path.trim();
     if trimmed.is_empty() {
-        return Err("Folder path cannot be empty.".to_string());
+        return Err(i18n::empty_folder_error(lang));
     }
     let folder = settings::full_folder_path(trimmed)?.display().to_string();
     {
         let rt = runtime();
         let mut st = rt.lock().unwrap();
-        st.last_message = Some(format!("Output folder set to {folder}"));
+        st.last_message = Some(i18n::output_folder_set(lang, &folder));
         st.settings.output_folder = folder;
         save_settings(&st.config_dir, &st.settings).map_err(|e| e.to_string())?;
     }
@@ -787,9 +1022,9 @@ fn set_output_folder(path: String) -> Result<SettingsViewState, String> {
 
 #[tauri::command]
 fn choose_output_folder() -> Result<SettingsViewState, String> {
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", target_os = "windows"))]
     {
-        if let Some(chosen) = platform::macos::choose_folder() {
+        if let Some(chosen) = native::choose_folder() {
             return set_output_folder(chosen);
         }
     }
@@ -810,9 +1045,10 @@ fn set_shortcut(shortcut: String) -> Result<SettingsViewState, String> {
     {
         let rt = runtime();
         let mut st = rt.lock().unwrap();
+        let lang = Lang::from_code_or_default(&st.settings.language);
         st.settings.shortcut = trimmed.clone();
         st.shortcut_conflict = None;
-        st.last_message = Some(format!("Shortcut updated to {trimmed}"));
+        st.last_message = Some(i18n::shortcut_updated(lang, &trimmed));
         save_settings(&st.config_dir, &st.settings).map_err(|e| e.to_string())?;
     }
     Ok(build_view_state())
@@ -823,23 +1059,37 @@ fn set_show_shot_button(show: bool) -> Result<SettingsViewState, String> {
     {
         let rt = runtime();
         let mut st = rt.lock().unwrap();
+        let lang = Lang::from_code_or_default(&st.settings.language);
         st.settings.show_shot_button = show;
-        st.last_message = Some(if show {
-            "Shot Button shown.".to_string()
-        } else {
-            "Shot Button hidden.".to_string()
-        });
+        st.last_message = Some(i18n::shot_button_toggled(lang, show));
         save_settings(&st.config_dir, &st.settings).map_err(|e| e.to_string())?;
     }
     apply_shot_button_from_state();
     Ok(build_view_state())
 }
 
+#[tauri::command]
+fn set_language(language: String) -> Result<SettingsViewState, String> {
+    let cur = current_lang();
+    let Some(lang) = Lang::from_code(&language) else {
+        return Err(i18n::invalid_language_error(cur));
+    };
+    {
+        let rt = runtime();
+        let mut st = rt.lock().unwrap();
+        st.settings.language = lang.code().to_string();
+        st.last_message = Some(i18n::language_updated(lang));
+        save_settings(&st.config_dir, &st.settings).map_err(|e| e.to_string())?;
+    }
+    apply_language_to_app(lang);
+    Ok(build_view_state())
+}
+
 /// Asks for a folder and moves the PDFs from `unsaved/` there. Cancel changes nothing.
 #[tauri::command]
 fn recover_unsaved() -> Result<SettingsViewState, String> {
-    #[cfg(target_os = "macos")]
-    if let Some(chosen) = platform::macos::choose_folder() {
+    #[cfg(any(target_os = "macos", target_os = "windows"))]
+    if let Some(chosen) = native::choose_folder() {
         move_unsaved_to_folder(chosen)?;
     }
     Ok(build_view_state())
@@ -856,9 +1106,10 @@ fn move_unsaved_to_folder(folder: String) -> Result<Vec<String>, String> {
         moved.push(target.display().to_string());
     }
     if let Ok(mut st) = runtime().lock() {
+        let lang = Lang::from_code_or_default(&st.settings.language);
         st.settings.output_folder = dest.display().to_string();
         st.unsaved_banner_dismissed = false;
-        st.last_message = Some(format!("Moved {} saved PDF(s) to {}", moved.len(), dest.display()));
+        st.last_message = Some(i18n::moved_unsaved(lang, moved.len(), &dest.display().to_string()));
         let _ = save_settings(&st.config_dir, &st.settings);
     }
     Ok(moved)
@@ -890,8 +1141,8 @@ fn start_preview_timer_thread() {
             close
         };
         if should_hide {
-            #[cfg(target_os = "macos")]
-            platform::macos::hide_preview();
+            #[cfg(any(target_os = "macos", target_os = "windows"))]
+            native::hide_preview();
         }
         show_saved_web_page();
     });
@@ -899,10 +1150,14 @@ fn start_preview_timer_thread() {
 
 /// Shows the preview for a web page that Chrome's Cmd+P has just saved.
 fn show_saved_web_page() {
-    let cfg_dir = runtime().lock().unwrap().config_dir.clone();
+    let (cfg_dir, lang) = {
+        let rt = runtime();
+        let st = rt.lock().unwrap();
+        (st.config_dir.clone(), Lang::from_code_or_default(&st.settings.language))
+    };
     if let Some(pdf) = page_host::take_saved_page(&cfg_dir) {
         let pdf = pdf.display().to_string();
-        runtime().lock().unwrap().last_message = Some(format!("Saved {pdf}"));
+        runtime().lock().unwrap().last_message = Some(i18n::saved_path(lang, &pdf));
         show_preview_ui(&pdf, "");
     }
 }
@@ -960,9 +1215,9 @@ fn handle_test_command(cmd: &Value) -> Value {
     match action {
         "get_state" => {
             let ui_raw = {
-                #[cfg(target_os = "macos")]
-                { platform::macos::ui_state_json() }
-                #[cfg(not(target_os = "macos"))]
+                #[cfg(any(target_os = "macos", target_os = "windows"))]
+                { native::ui_state_json() }
+                #[cfg(not(any(target_os = "macos", target_os = "windows")))]
                 { "{}".to_string() }
             };
             let ui: Value = serde_json::from_str(&ui_raw).unwrap_or(json!({}));
@@ -979,8 +1234,8 @@ fn handle_test_command(cmd: &Value) -> Value {
             json!({ "ok": true })
         }
         "close_toolbar" => {
-            #[cfg(target_os = "macos")]
-            platform::macos::hide_toolbar();
+            #[cfg(any(target_os = "macos", target_os = "windows"))]
+            native::hide_toolbar();
             json!({ "ok": true })
         }
         "set_last_mode" => {
@@ -1054,14 +1309,30 @@ fn handle_test_command(cmd: &Value) -> Value {
                 Some(p) => match shot::move_tracked(&p, || rename_pdf_safe(&p, new_name)) {
                     Ok(np) => {
                         let s = np.display().to_string();
-                        runtime().lock().unwrap().current_preview_pdf = Some(np);
-                        #[cfg(target_os = "macos")]
-                        platform::macos::update_preview_path(&s);
+                        let lang = current_lang();
+                        {
+                            let rt = runtime();
+                            let mut st = rt.lock().unwrap();
+                            st.current_preview_pdf = Some(np);
+                            st.last_message = Some(i18n::renamed_to(lang, &s));
+                        }
+                        #[cfg(any(target_os = "macos", target_os = "windows"))]
+                        native::update_preview_path(&s);
                         json!({ "ok": true, "pdf_path": s })
                     }
-                    Err(e) => json!({ "ok": false, "error": e.to_string() }),
+                    Err(e) => {
+                        let lang = current_lang();
+                        let msg = i18n::rename_failed_note(lang, &e.to_string());
+                        runtime().lock().unwrap().last_message = Some(msg.clone());
+                        #[cfg(any(target_os = "macos", target_os = "windows"))]
+                        {
+                            native::update_preview_path(&p.display().to_string());
+                            native::set_preview_note(&msg, true);
+                        }
+                        json!({ "ok": false, "error": msg })
+                    }
                 },
-                None => json!({ "ok": false, "error": "No active preview PDF" }),
+                None => json!({ "ok": false, "error": i18n::no_active_preview(current_lang()) }),
             }
         }
         "preview_save_as" => {
@@ -1074,8 +1345,8 @@ fn handle_test_command(cmd: &Value) -> Value {
             }
         }
         "test_ui" => {
-            #[cfg(target_os = "macos")]
-            platform::macos::test_ui(cmd.get("what").and_then(|v| v.as_str()).unwrap_or(""));
+            #[cfg(any(target_os = "macos", target_os = "windows"))]
+            native::test_ui(cmd.get("what").and_then(|v| v.as_str()).unwrap_or(""));
             json!({ "ok": true })
         }
         "preview_copy" => {
@@ -1083,13 +1354,19 @@ fn handle_test_command(cmd: &Value) -> Value {
             match cur {
                 Some(p) => {
                     let s = p.display().to_string();
-                    #[cfg(target_os = "macos")]
-                    let ok = platform::macos::copy_pdf_file(&s);
-                    #[cfg(not(target_os = "macos"))]
+                    #[cfg(any(target_os = "macos", target_os = "windows"))]
+                    let ok = native::copy_pdf_file(&s);
+                    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
                     let ok = false;
+                    if !ok {
+                        let note = i18n::copy_failed_note(current_lang()).to_string();
+                        runtime().lock().unwrap().last_message = Some(note.clone());
+                        #[cfg(any(target_os = "macos", target_os = "windows"))]
+                        native::set_preview_note(&note, true);
+                    }
                     json!({ "ok": ok, "pdf_path": s })
                 }
-                None => json!({ "ok": false, "error": "No active preview PDF" }),
+                None => json!({ "ok": false, "error": i18n::no_active_preview(current_lang()) }),
             }
         }
         "preview_delete" => {
@@ -1097,12 +1374,12 @@ fn handle_test_command(cmd: &Value) -> Value {
             match cur {
                 Some(p) => {
                     let s = p.display().to_string();
-                    #[cfg(target_os = "macos")]
-                    let trashed_path = platform::macos::trash_file(&s);
-                    #[cfg(not(target_os = "macos"))]
+                    #[cfg(any(target_os = "macos", target_os = "windows"))]
+                    let trashed_path = native::trash_file(&s);
+                    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
                     let trashed_path: Option<String> = None;
-                    #[cfg(target_os = "macos")]
-                    platform::macos::hide_preview();
+                    #[cfg(any(target_os = "macos", target_os = "windows"))]
+                    native::hide_preview();
                     let rt = runtime();
                     let mut st = rt.lock().unwrap();
                     st.preview_timer.close();
@@ -1138,6 +1415,13 @@ fn handle_test_command(cmd: &Value) -> Value {
         "set_show_shot_button" => {
             let show = cmd.get("show").and_then(|v| v.as_bool()).unwrap_or(true);
             match set_show_shot_button(show) {
+                Ok(vs) => json!({ "ok": true, "state": vs }),
+                Err(e) => json!({ "ok": false, "error": e }),
+            }
+        }
+        "set_language" => {
+            let lang = cmd.get("language").and_then(|v| v.as_str()).unwrap_or("").to_string();
+            match set_language(lang) {
                 Ok(vs) => json!({ "ok": true, "state": vs }),
                 Err(e) => json!({ "ok": false, "error": e }),
             }
@@ -1200,7 +1484,14 @@ pub fn run(args: &[String]) {
         }
     }
     let config_dir = cfg_dir_override.unwrap_or_else(default_config_dir);
+    #[cfg(target_os = "windows")]
+    if native::try_reopen_existing(&config_dir) {
+        return;
+    }
+    let config_dir_reopen = config_dir.clone();
     let (settings, settings_warning) = load_settings(&config_dir);
+    let init_lang_early = Lang::from_code_or_default(&settings.language);
+    i18n::set_active_lang(init_lang_early);
     let init_state = Arc::new(Mutex::new(RuntimeState {
         config_dir,
         settings: settings.clone(),
@@ -1222,6 +1513,7 @@ pub fn run(args: &[String]) {
             choose_output_folder,
             set_shortcut,
             set_show_shot_button,
+            set_language,
             recover_unsaved,
             dismiss_unsaved_banner,
         ])
@@ -1234,22 +1526,11 @@ pub fn run(args: &[String]) {
                 *guard = Some(app.handle().clone());
             }
 
-            let area_item =
-                MenuItem::with_id(app, "shot-area", "Area Shot", true, None::<&str>)?;
-            let screen_item =
-                MenuItem::with_id(app, "shot-screen", "Screen Shot", true, None::<&str>)?;
-            let settings_item =
-                MenuItem::with_id(app, "settings", "Settings...", true, None::<&str>)?;
-            let sep = PredefinedMenuItem::separator(app)?;
-            let quit_item = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
-            let menu = Menu::with_items(
-                app,
-                &[&area_item, &screen_item, &settings_item, &sep, &quit_item],
-            )?;
+            let init_lang = Lang::from_code_or_default(&settings.language);
+            let menu = build_tray_menu(app.handle(), init_lang)?;
             let idle_icon = Image::from_bytes(TRAY_IDLE_PNG)?;
 
-            let _tray = TrayIconBuilder::with_id("pandashot-tray")
-                .icon_templated(idle_icon)
+            let tray_builder = TrayIconBuilder::with_id("pandashot-tray")
                 .tooltip(branding::PRODUCT_NAME)
                 .menu(&menu)
                 .on_menu_event(|app, event| match event.id.as_ref() {
@@ -1261,8 +1542,20 @@ pub fn run(args: &[String]) {
                     }
                     "settings" => open_settings_window(),
                     _ => {}
-                })
-                .build(app)?;
+                });
+            #[cfg(target_os = "macos")]
+            let _tray = tray_builder.icon_templated(idle_icon).build(app)?;
+            #[cfg(not(target_os = "macos"))]
+            let _tray = tray_builder.icon(idle_icon).build(app)?;
+
+            #[cfg(any(target_os = "macos", target_os = "windows"))]
+            native::set_language(init_lang.code());
+
+            #[cfg(target_os = "windows")]
+            native::set_reopen_handler(
+                native::reopen_window_title_for(&config_dir_reopen),
+                open_settings_window,
+            );
 
             // Show floating Shot Button when enabled.
             apply_shot_button_from_state();
@@ -1305,4 +1598,47 @@ pub fn run(args: &[String]) {
             tauri::RunEvent::ExitRequested { code: None, api, .. } => api.prevent_exit(),
             _ => {}
         });
+}
+
+#[cfg(all(test, target_os = "windows"))]
+mod win_tray_tests {
+    use super::{TRAY_BUSY_PNG, TRAY_IDLE_PNG};
+
+    fn contrast_fraction(png_bytes: &[u8], bg: u8) -> f64 {
+        let mut dec = png::Decoder::new(std::io::Cursor::new(png_bytes));
+        dec.set_transformations(png::Transformations::EXPAND);
+        let mut reader = dec.read_info().expect("tray png info");
+        let mut buf = vec![0u8; reader.output_buffer_size().unwrap()];
+        let info = reader.next_frame(&mut buf).expect("tray png frame");
+        let raw = &buf[..info.buffer_size()];
+        let mut strong = 0usize;
+        let mut total = 0usize;
+        for px in raw.chunks_exact(4) {
+            let a = px[3] as f64 / 255.0;
+            let lum = 0.299 * px[0] as f64 + 0.587 * px[1] as f64 + 0.114 * px[2] as f64;
+            let comp = lum * a + (bg as f64) * (1.0 - a);
+            if (comp - bg as f64).abs() >= 80.0 {
+                strong += 1;
+            }
+            total += 1;
+        }
+        strong as f64 / total.max(1) as f64
+    }
+
+    #[test]
+    fn windows_tray_icons_visible_on_light_and_dark_taskbars() {
+        assert_ne!(TRAY_IDLE_PNG, TRAY_BUSY_PNG);
+        for (name, bytes) in [("idle", TRAY_IDLE_PNG), ("busy", TRAY_BUSY_PNG)] {
+            let on_dark = contrast_fraction(bytes, 0);
+            let on_light = contrast_fraction(bytes, 255);
+            assert!(
+                on_dark >= 0.20,
+                "{name} Windows tray icon too faint on dark taskbar (contrast fraction {on_dark:.3})"
+            );
+            assert!(
+                on_light >= 0.20,
+                "{name} Windows tray icon too faint on light taskbar (contrast fraction {on_light:.3})"
+            );
+        }
+    }
 }

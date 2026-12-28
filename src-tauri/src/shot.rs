@@ -94,8 +94,9 @@ pub fn add_text(ocr: &dyn OcrEngine, job: PendingText) -> TextResult {
             Ok(res) => (res.words, None),
             Err(err) => (
                 Vec::new(),
-                Some(format!(
-                    "Text recognition failed ({err}); PDF saved without searchable text."
+                Some(crate::i18n::ocr_failed_warning(
+                    crate::i18n::active_lang(),
+                    &err.to_string(),
                 )),
             ),
         }
@@ -118,8 +119,9 @@ pub fn add_text(ocr: &dyn OcrEngine, job: PendingText) -> TextResult {
         Ok(false) => None,
         Err(err) => {
             words = 0;
-            warning = Some(format!(
-                "Could not add searchable text ({err}). The PDF itself is saved."
+            warning = Some(crate::i18n::ocr_replace_failed_warning(
+                crate::i18n::active_lang(),
+                &err.to_string(),
             ));
             path
         }
@@ -215,16 +217,19 @@ pub fn capture_and_save(
                 &pdf_bytes,
             )
             .map_err(|e| {
-                CaptureError::HelperFailed(format!(
-                    "Could not save to {} ({primary_err}) or unsaved folder {} ({e})",
-                    output_dir.display(),
-                    unsaved_dir.display()
+                CaptureError::HelperFailed(crate::i18n::save_both_failed(
+                    crate::i18n::active_lang(),
+                    &output_dir.display().to_string(),
+                    &primary_err.to_string(),
+                    &unsaved_dir.display().to_string(),
+                    &e.to_string(),
                 ))
             })?;
-            let msg = format!(
-                "Could not save to {} ({primary_err}). Saved in {} instead. Use Choose Folder to move it.",
-                output_dir.display(),
-                fallback_path.display()
+            let msg = crate::i18n::saved_to_unsaved_warning(
+                crate::i18n::active_lang(),
+                &output_dir.display().to_string(),
+                &primary_err.to_string(),
+                &fallback_path.display().to_string(),
             );
             (fallback_path, true, Some(msg))
         }

@@ -38,11 +38,15 @@ h2 {
   gap: 8px;
 }
 
-input[type="text"] {
+input[type="text"],
+select {
   flex: 1;
   padding: 6px 8px;
   border-radius: 6px;
   border: 1px solid rgba(128, 128, 128, 0.4);
+  font: inherit;
+  background: transparent;
+  color: inherit;
 }
 
 button {

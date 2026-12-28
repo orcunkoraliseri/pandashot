@@ -29,6 +29,7 @@ DEFAULT_APP = (
 )
 FONT_PATH = "/System/Library/Fonts/Supplemental/Arial.ttf"
 TURKISH_REQUIRED = "çğıİöşü"
+FRENCH_REQUIRED = "éèêàçùôîœ"
 
 EN_BANK = [
     "window", "capture", "document", "accurate", "screen", "border", "pixels",
@@ -53,6 +54,18 @@ TR_BANK = [
     "zaman", "süreç", "bağlantı", "kontrol", "doğrulama", "özellik",
     "görüntü", "pencere", "kayıt", "düzen", "kitaplık", "araç", "seçenek",
     "yakalama", "çıktı", "açılış", "kapanış", "çözünürlük",
+]
+
+FR_BANK = [
+    "café", "résumé", "élève", "château", "français", "cœur", "où", "hôte",
+    "îlot", "maître", "chaîne", "boîte", "fenêtre", "capture", "écran", "dossier",
+    "fichier", "paramètre", "raccourci", "enregistrer", "aperçu", "copier", "supprimer", "renommer",
+    "mémoire", "qualité", "précis", "modèle", "système", "réseau", "sécurité",
+    "légende", "numéro", "général", "spécial", "région", "départ", "arrivée",
+    "voyage", "billet", "hôtel", "gare", "matin", "soirée", "jardin",
+    "forêt", "rivière", "lumière", "ombre", "étoile", "nuage", "soleil",
+    "façade", "leçon", "garçon", "reçu", "déjà", "voilà", "après",
+    "très", "près", "même", "tête", "fête", "être", "contrôle", "côté",
 ]
 
 
@@ -217,7 +230,7 @@ def evaluate_ocr(
 
 
 def run_ocr_cli(
-    bin_path: Path, png_path: Path, scale: float, via_rosetta: bool
+    bin_path: Path, png_path: Path, scale: float, via_rosetta: bool, lang: str | None = None
 ) -> dict[str, object]:
     """Run pandashot --ocr-only natively or through Rosetta.
 
@@ -226,6 +239,7 @@ def run_ocr_cli(
         png_path: Path to PNG image.
         scale: Backing scale factor.
         via_rosetta: True to execute under `arch -x86_64`.
+        lang: Optional OCR priority language (`en`, `tr`, `fr`).
 
     Returns:
         Parsed JSON result dict.
@@ -238,6 +252,8 @@ def run_ocr_cli(
         "--scale",
         str(scale),
     ]
+    if lang:
+        cmd.extend(["--lang", lang])
     if via_rosetta:
         cmd = ["/usr/bin/arch", "-x86_64"] + cmd
     proc = subprocess.run(cmd, check=True, capture_output=True, text=True, timeout=60)
@@ -305,6 +321,7 @@ def run_checksum_negative_test() -> None:
             "tesseract-5.5.0.tar.gz",
             "eng.traineddata",
             "tur.traineddata",
+            "fra.traineddata",
         ):
             (dl / name).write_bytes(b"tampered")
         proc = subprocess.run(
@@ -377,18 +394,24 @@ def main() -> int:
     run_checksum_negative_test()
     run_evaluator_negative_tests()
     check_macho_bundle(app_path)
+    for lang_file in ("eng.traineddata", "tur.traineddata", "fra.traineddata"):
+        td = app_path / "Contents" / "Resources" / "tessdata" / lang_file
+        if not td.is_file():
+            raise RuntimeError(f"Missing bundled tessdata file in macOS app: {td}")
 
     rng = random.Random(int(time.time() * 1000))
     with tempfile.TemporaryDirectory(prefix="pandashot_t03a_") as tmp_name:
         tmp = Path(tmp_name)
         cases = [
-            ("en_dark", EN_BANK, ["accurate", "document"], True),
-            ("en_light", EN_BANK, ["accurate", "document"], False),
-            ("tr_dark", TR_BANK, ["çalışma", "dağıtım", "ışık", "İstanbul", "örnek", "şeffaf", "üretim"], True),
-            ("tr_light", TR_BANK, ["çalışma", "dağıtım", "ışık", "İstanbul", "örnek", "şeffaf", "üretim"], False),
+            ("en_dark", EN_BANK, ["accurate", "document"], True, None),
+            ("en_light", EN_BANK, ["accurate", "document"], False, None),
+            ("tr_dark", TR_BANK, ["çalışma", "dağıtım", "ışık", "İstanbul", "örnek", "şeffaf", "üretim"], True, None),
+            ("tr_light", TR_BANK, ["çalışma", "dağıtım", "ışık", "İstanbul", "örnek", "şeffaf", "üretim"], False, None),
+            ("fr_dark", FR_BANK, ["café", "résumé", "élève", "château", "français", "cœur", "où", "hôte", "îlot", "maître", "déjà", "voilà"], True, "fr"),
+            ("fr_light", FR_BANK, ["café", "résumé", "élève", "château", "français", "cœur", "où", "hôte", "îlot", "maître", "déjà", "voilà"], False, "fr"),
         ]
         sample_png: Path | None = None
-        for name, bank, req, dark_on_light in cases:
+        for name, bank, req, dark_on_light, ocr_lang in cases:
             png_path = tmp / f"{name}.png"
             sample_png = png_path
             expected, _ = render_asymmetric_fixture(
@@ -396,7 +419,7 @@ def main() -> int:
             )
             for via_rosetta in (False, True):
                 arch_label = "Rosetta x86_64" if via_rosetta else "arm64"
-                res = run_ocr_cli(bin_path, png_path, 2.0, via_rosetta)
+                res = run_ocr_cli(bin_path, png_path, 2.0, via_rosetta, lang=ocr_lang)
                 w_acc, b_acc, combined = evaluate_ocr(expected, res["words"])
                 print(
                     f"  {name} ({arch_label}): word={w_acc*100:.2f}%, "
@@ -412,6 +435,12 @@ def main() -> int:
                     if missing:
                         raise RuntimeError(
                             f"{name} ({arch_label}) missing Turkish chars: {missing}"
+                        )
+                if name.startswith("fr_"):
+                    missing = [ch for ch in FRENCH_REQUIRED if ch not in combined]
+                    if missing:
+                        raise RuntimeError(
+                            f"{name} ({arch_label}) missing French chars: {missing}"
                         )
 
         # Full 3024x1964 (>= 200 words) timing natively and through Rosetta.

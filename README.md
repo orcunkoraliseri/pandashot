@@ -1,13 +1,14 @@
 # PandaShot
 
-A macOS screenshot tool whose output is an accurate, searchable PDF instead of an image.
+A macOS and Windows screenshot tool whose output is an accurate, searchable PDF instead of an image.
 Licensed under the GNU General Public License v3.0 (`LICENSE`).
 
 ## Status & Platform Notes
 
-- **Exact capture testing note:** Exact pixel and colour-profile capture was tested **only on macOS 13.5.2** (Apple Silicon, built-in Retina display).
-- **Second monitor:** NOT TESTED.
-- **Real Intel hardware:** NOT TESTED (Intel slice verified under Rosetta 2).
+- **macOS exact capture testing note:** Exact pixel and colour-profile capture was tested **only on macOS 13.5.2** (Apple Silicon, built-in Retina display). Real Intel hardware: NOT TESTED (Intel slice verified under Rosetta 2).
+- **Windows exact capture testing note:** Exact pixel and colour-profile capture was tested **only on Windows 11 Build 26200** (64-bit, single 1920 × 1200 SDR display at 150% scaling). Targets Windows 10 (version 2004 / build 19041 or newer) and Windows 11, 64-bit.
+- **Second monitor:** NOT TESTED on real hardware (multi-monitor and mixed-scaling logic covered by unit tests).
+- **HDR display:** NOT TESTED on real hardware.
 
 ## Product Name & Identifier (Single Place)
 
@@ -24,17 +25,35 @@ Both the product name and the bundle identifier are configured in **one place**:
 ./src-tauri/build-signed.sh  # builds and signs PandaShot.app
 ```
 
-## Install from Disk Image
+## Build (Windows 10 2004+ / Windows 11, 64-bit, no administrator rights needed)
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\build-tesseract-windows.ps1 -StageIntoApp
+powershell -ExecutionPolicy Bypass -File scripts\package-windows.ps1
+```
+
+This produces `dist-release/PandaShot-Setup.exe` (per-user installer, no admin required) and `dist-release/PandaShot-Windows-Portable.zip`.
+
+## Install
+
+### macOS (Disk Image)
 
 1. Open `dist-release/PandaShot.dmg` and drag **PandaShot.app** into **Applications**.
 2. Launch `/Applications/PandaShot.app`.
 3. On first Shot, grant Screen Recording access to `PandaShot.app` in **System Settings → Privacy & Security → Screen Recording**.
 
+### Windows (Per-user Installer or Portable Zip)
+
+1. Run `dist-release/PandaShot-Setup.exe` (asks for **English**, **Türkçe**, or **Français** at setup and installs for the current user with no administrator password needed; because the installer is currently unsigned, Windows SmartScreen will show a warning — choose **More info → Run anyway**), or unzip `dist-release/PandaShot-Windows-Portable.zip` and run `pandashot.exe`.
+2. PandaShot starts in the Windows taskbar system tray in your chosen language with no main window.
+
 ## Usage
 
-- **System bar icon:** **Area Shot**, **Screen Shot**, **Settings...**, **Quit**.
+- **Languages:** **English**, **Türkçe**, and **Français** — chosen during Windows setup and switchable anytime in **Settings** across Windows setup, tray menu, Settings, and native Windows panels (also switchable in the Windows portable copy). On macOS, Settings and the menu bar support switching while native macOS panels currently remain in English until updated on a Mac. On-device searchable text recognition supports English, Turkish, and French (rebuild macOS tessdata with `scripts/build-tesseract.sh` when updating a Mac build).
+
+- **System bar / tray icon:** **Area Shot**, **Screen Shot**, **Settings...**, **Quit**.
 - **Floating Shot Button:** draggable bottom-right button; click to open the compact toolbar (**Area** / **Screen**, last mode preselected). Two-finger or right click it to turn it off.
-- **Global shortcut:** **Cmd+Shift+7** (changeable in Settings). With the toolbar open, **Enter** starts the preselected mode and **Esc** closes it. Note: some macOS system shortcuts are reserved by the OS and cannot be detected as conflicts automatically.
-- **Cmd+P in Chrome (test version):** saves the whole web page, also the part below the screen, as one searchable PDF. Open PandaShot once, then load the `extension/` folder in `chrome://extensions` (Developer mode, **Load unpacked**). Normal printing stays in the Chrome menu.
-- **Output folder:** `~/Documents/PandaShot` by default (changeable in Settings). If the folder cannot be written, PDFs are kept safely in `~/Library/Application Support/org.pandashot.desktop/unsaved/` until recovered.
-- **Preview:** after each Shot, offers **Open**, **Save** (to the last Save As folder, without asking), **Save As…** (choose where to save, and the format: PDF moves the file; PNG, JPEG or TIFF saves a copy and keeps the PDF; the preview then closes), **Rename**, **Copy** (copies the PDF file itself), and **Delete** (moves to Trash); auto-closes after 6 seconds unless hovered or renaming.
+- **Global shortcut:** **Cmd+Shift+7** on macOS, **Ctrl+Alt+7** on Windows (changeable in Settings). With the toolbar open, **Enter** starts the preselected mode and **Esc** closes it. Note: some OS shortcuts are reserved and cannot be detected as conflicts automatically; on Turkish/French Windows keyboards, `AltGr` equals `Ctrl+Alt`.
+- **Cmd+P / Ctrl+P in Chrome (test version):** saves the whole web page, also the part below the screen, as one searchable PDF. Open PandaShot once, then load the `extension/` folder in `chrome://extensions` (Developer mode, **Load unpacked**). Normal printing stays in the Chrome menu.
+- **Output folder:** `~/Documents/PandaShot` on macOS and your real Windows `Documents\PandaShot` folder (including OneDrive-redirected Documents) by default (changeable in Settings). If the folder cannot be written, PDFs are kept safely in `~/Library/Application Support/org.pandashot.desktop/unsaved/` (macOS) or `%APPDATA%\org.pandashot.desktop\unsaved\` (Windows) until recovered.
+- **Preview:** after each Shot, offers **Open**, **Save** (to the last Save As folder, without asking), **Save As…** (choose where to save, and the format: PDF moves the file; PNG, JPEG or TIFF saves a copy and keeps the PDF; the preview then closes), **Rename**, **Copy** (copies the PDF file itself), and **Delete** (moves to Trash / Recycle Bin); auto-closes after 6 seconds unless hovered or renaming.

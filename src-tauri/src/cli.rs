@@ -6,14 +6,21 @@ use std::time::{Duration, Instant};
 use serde_json::json;
 
 use crate::capture::geometry::select_monitor_for_point;
+#[cfg(target_os = "macos")]
 use crate::capture::macos::MacosCaptureBackend;
+#[cfg(target_os = "windows")]
+use crate::capture::windows::WindowsCaptureBackend;
 use crate::capture::CaptureBackend;
+use crate::i18n::Lang;
 use crate::image_io::decode_png_exact;
 use crate::naming::{format_timestamp_local, write_bytes_atomic_no_overwrite};
 use crate::ocr::tesseract::TesseractOcrEngine;
 use crate::ocr::OcrEngine;
 use crate::pdf_writer::write_searchable_pdf;
+#[cfg(target_os = "macos")]
 use crate::platform::macos as mac;
+#[cfg(target_os = "windows")]
+use crate::platform::windows as win;
 use crate::settings::{default_config_dir, unsaved_dir_path};
 use crate::shot::{self, AreaRectPt};
 
@@ -32,6 +39,7 @@ struct CliArgs {
     test_visible_window: bool,
     window_ready: Option<PathBuf>,
     proceed_file: Option<PathBuf>,
+    lang: Option<String>,
 }
 
 fn write_status(path: &Option<PathBuf>, value: &serde_json::Value) {
@@ -141,6 +149,10 @@ pub fn maybe_run_cli(args: &[String]) -> Option<i32> {
                 parsed.proceed_file = Some(PathBuf::from(&args[i + 1]));
                 i += 2;
             }
+            "--lang" if i + 1 < args.len() => {
+                parsed.lang = Some(args[i + 1].clone());
+                i += 2;
+            }
             _ => {
                 i += 1;
             }
@@ -179,8 +191,17 @@ fn run_shot_cli(parsed: CliArgs, mode: &str) -> i32 {
     let cfg_dir = parsed.config_dir.unwrap_or_else(default_config_dir);
     let unsaved = unsaved_dir_path(&cfg_dir);
     let stop_log = Some(cfg_dir.join("capture-stop-log.jsonl"));
+    #[cfg(target_os = "macos")]
     let backend = MacosCaptureBackend::bundled(stop_log);
-    let ocr = TesseractOcrEngine::bundled();
+    #[cfg(target_os = "windows")]
+    let backend = WindowsCaptureBackend::bundled(stop_log);
+    let ocr = TesseractOcrEngine::bundled_for_lang(
+        parsed
+            .lang
+            .as_deref()
+            .and_then(Lang::from_code)
+            .unwrap_or(Lang::En),
+    );
 
     let mut expect_wids = Vec::new();
     if parsed.test_visible_window {
@@ -196,7 +217,17 @@ fn run_shot_cli(parsed: CliArgs, mode: &str) -> i32 {
             eprintln!("No monitor found");
             return 1;
         };
+        #[cfg(target_os = "macos")]
         let wid = mac::show_test_panel(mon.origin_x, mon.origin_y, mon.width_pt, mon.height_pt);
+        #[cfg(target_os = "windows")]
+        let wid = {
+            let wmons = crate::capture::windows::enumerate_win_monitors();
+            if let Some(wm) = wmons.iter().find(|m| m.info.id == mon.id).or_else(|| wmons.first()) {
+                win::show_test_panel(wm.phys_left, wm.phys_top, wm.phys_w, wm.phys_h, wm.info.scale)
+            } else {
+                0
+            }
+        };
         if wid > 0 {
             expect_wids.push(wid);
         }
@@ -206,7 +237,10 @@ fn run_shot_cli(parsed: CliArgs, mode: &str) -> i32 {
         if let Some(ref proceed_path) = parsed.proceed_file {
             let deadline = Instant::now() + Duration::from_secs(15);
             while !proceed_path.is_file() && Instant::now() < deadline {
+                #[cfg(target_os = "macos")]
                 mac::pump_events(0.05);
+                #[cfg(target_os = "windows")]
+                win::pump_events(0.05);
                 thread::sleep(Duration::from_millis(20));
             }
         }
@@ -224,7 +258,10 @@ fn run_shot_cli(parsed: CliArgs, mode: &str) -> i32 {
     );
 
     if parsed.test_visible_window {
+        #[cfg(target_os = "macos")]
         mac::hide_test_panel();
+        #[cfg(target_os = "windows")]
+        win::hide_test_panel();
     }
 
     match result {
@@ -272,7 +309,13 @@ fn run_ocr_only_cli(parsed: CliArgs) -> i32 {
             return 1;
         }
     };
-    let engine = TesseractOcrEngine::bundled();
+    let engine = TesseractOcrEngine::bundled_for_lang(
+        parsed
+            .lang
+            .as_deref()
+            .and_then(Lang::from_code)
+            .unwrap_or(Lang::En),
+    );
     match engine.recognize(&decoded, parsed.scale) {
         Ok(res) => {
             let payload = json!({
@@ -312,7 +355,13 @@ fn run_image_cli(parsed: CliArgs) -> i32 {
         }
     };
 
-    let engine = TesseractOcrEngine::bundled();
+    let engine = TesseractOcrEngine::bundled_for_lang(
+        parsed
+            .lang
+            .as_deref()
+            .and_then(Lang::from_code)
+            .unwrap_or(Lang::En),
+    );
     let (ocr_words, ocr_warning, ocr_elapsed_ms) = match engine.recognize(&decoded, parsed.scale) {
         Ok(res) => (res.words, None, Some(res.elapsed_ms)),
         Err(err) => {

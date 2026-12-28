@@ -8,10 +8,10 @@
   </head>
   <body>
     <main class="container">
-      <h1>PandaShot Settings</h1>
+      <h1 id="page-heading">PandaShot Settings</h1>
 
       <section id="unsaved-banner" class="banner warning hidden">
-        <h2>Unsaved PDFs waiting</h2>
+        <h2 id="unsaved-heading">Unsaved PDFs waiting</h2>
         <p id="unsaved-text"></p>
         <div class="row">
           <button id="choose-recovery-btn" type="button">Choose Folder...</button>
@@ -22,7 +22,18 @@
       <section id="status-banner" class="banner hidden"></section>
 
       <section class="field">
-        <label for="folder-input">Save Folder</label>
+        <label id="language-label" for="language-select">Language</label>
+        <div class="row">
+          <select id="language-select">
+            <option value="en">English</option>
+            <option value="tr">Türkçe</option>
+            <option value="fr">Français</option>
+          </select>
+        </div>
+      </section>
+
+      <section class="field">
+        <label id="folder-label" for="folder-input">Save Folder</label>
         <div class="row">
           <input id="folder-input" type="text" />
           <button id="choose-folder-btn" type="button">Choose...</button>
@@ -31,20 +42,20 @@
       </section>
 
       <section class="field">
-        <label for="shortcut-input">Global Shortcut</label>
+        <label id="shortcut-label" for="shortcut-input">Global Shortcut</label>
         <div class="row">
           <input id="shortcut-input" type="text" placeholder="Cmd+Shift+7" />
           <button id="save-shortcut-btn" type="button">Apply</button>
         </div>
-        <p class="hint">
-          Note: some macOS system shortcuts are reserved by the OS and cannot be detected automatically.
+        <p id="shortcut-hint" class="hint">
+          Note: some system shortcuts are reserved by the OS and cannot be detected automatically.
         </p>
       </section>
 
       <section class="field checkbox-row">
         <label>
           <input id="show-button-checkbox" type="checkbox" />
-          Show floating Shot Button
+          <span id="show-button-label">Show floating Shot Button</span>
         </label>
       </section>
     </main>

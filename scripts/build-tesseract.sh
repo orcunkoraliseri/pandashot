@@ -58,6 +58,7 @@ LEPT_URL="https://github.com/DanBloomberg/leptonica/releases/download/${LEPT_VER
 TESS_URL="https://github.com/tesseract-ocr/tesseract/archive/refs/tags/${TESS_VER}.tar.gz"
 ENG_URL="https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/${TESSDATA_TAG}/eng.traineddata"
 TUR_URL="https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/${TESSDATA_TAG}/tur.traineddata"
+FRA_URL="https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/${TESSDATA_TAG}/fra.traineddata"
 
 ZLIB_SHA256="9a93b2b7dfdac77ceba5a558a580e74667dd6fede4585b91eefb60f03b72df23"
 LIBPNG_SHA256="0ef5b633d0c65f780c4fced27ff832998e71478c13b45dfb6e94f23a82f64f7c"
@@ -65,6 +66,7 @@ LEPT_SHA256="3745ae3bf271a6801a2292eead83ac926e3a9bc1bf622e9cd4dd0f3786e17205"
 TESS_SHA256="f2fb34ca035b6d087a42875a35a7a5c4155fa9979c6132365b1e5a28ebc3fc11"
 ENG_SHA256="7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2"
 TUR_SHA256="7393381111e1152420fc4092cb44eef4237580d21b92bf30d7d221aad192c6b7"
+FRA_SHA256="ced037562e8c80c13122dece28dd477d399af80911a28791a66a63ac1e3445ca"
 
 DL_DIR="${WORK_DIR}/downloads"
 SRC_DIR="${WORK_DIR}/src"
@@ -118,6 +120,7 @@ download_if_missing "$LEPT_URL" "${DL_DIR}/leptonica-${LEPT_VER}.tar.gz" "$LEPT_
 download_if_missing "$TESS_URL" "${DL_DIR}/tesseract-${TESS_VER}.tar.gz" "$TESS_SHA256"
 download_if_missing "$ENG_URL" "${DL_DIR}/eng.traineddata" "$ENG_SHA256"
 download_if_missing "$TUR_URL" "${DL_DIR}/tur.traineddata" "$TUR_SHA256"
+download_if_missing "$FRA_URL" "${DL_DIR}/fra.traineddata" "$FRA_SHA256"
 
 if [[ "$VERIFY_ONLY" -eq 1 ]]; then
   echo "All download checksums verified."
@@ -286,6 +289,7 @@ chmod +x "${OUT_DIR}/bin/tesseract"
 
 cp "${DL_DIR}/eng.traineddata" "${OUT_DIR}/tessdata/eng.traineddata"
 cp "${DL_DIR}/tur.traineddata" "${OUT_DIR}/tessdata/tur.traineddata"
+cp "${DL_DIR}/fra.traineddata" "${OUT_DIR}/tessdata/fra.traineddata"
 if [[ -d "${WORK_DIR}/stage-arm64/share/tessdata/configs" ]]; then
   mkdir -p "${OUT_DIR}/tessdata/configs"
   cp -R "${WORK_DIR}/stage-arm64/share/tessdata/configs/." "${OUT_DIR}/tessdata/configs/"

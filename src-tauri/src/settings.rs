@@ -5,6 +5,9 @@ use serde::{Deserialize, Serialize};
 
 use crate::branding;
 
+#[cfg(target_os = "windows")]
+pub const DEFAULT_SHORTCUT: &str = "Ctrl+Alt+7";
+#[cfg(not(target_os = "windows"))]
 pub const DEFAULT_SHORTCUT: &str = "Cmd+Shift+7";
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -19,6 +22,8 @@ pub struct AppSettings {
     pub last_save_folder: Option<String>,
     /// File type last picked in Save As: "pdf", "png", "jpeg" or "tiff".
     pub last_save_format: String,
+    /// App interface language: "en", "tr", or "fr".
+    pub language: String,
 }
 
 impl Default for AppSettings {
@@ -31,14 +36,43 @@ impl Default for AppSettings {
             last_mode: "screen".to_string(),
             last_save_folder: None,
             last_save_format: "pdf".to_string(),
+            language: crate::i18n::default_language(),
         }
     }
 }
 
 pub fn home_dir() -> PathBuf {
-    std::env::var_os("HOME")
-        .map(PathBuf::from)
-        .unwrap_or_else(|| PathBuf::from("."))
+    #[cfg(windows)]
+    {
+        if let Some(p) = std::env::var_os("USERPROFILE").filter(|v| !v.is_empty()) {
+            return PathBuf::from(p);
+        }
+        if let (Some(d), Some(p)) = (std::env::var_os("HOMEDRIVE"), std::env::var_os("HOMEPATH")) {
+            let mut s = d;
+            s.push(p);
+            if !s.is_empty() {
+                return PathBuf::from(s);
+            }
+        }
+        PathBuf::from(".")
+    }
+    #[cfg(not(windows))]
+    {
+        std::env::var_os("HOME")
+            .map(PathBuf::from)
+            .unwrap_or_else(|| PathBuf::from("."))
+    }
+}
+
+#[cfg(windows)]
+fn windows_known_folder(id: &windows::core::GUID) -> Option<PathBuf> {
+    use windows::Win32::System::Com::CoTaskMemFree;
+    use windows::Win32::UI::Shell::{SHGetKnownFolderPath, KF_FLAG_DEFAULT};
+
+    let pwstr = unsafe { SHGetKnownFolderPath(id, KF_FLAG_DEFAULT, None) }.ok()?;
+    let path = unsafe { pwstr.to_string() }.ok().map(PathBuf::from);
+    unsafe { CoTaskMemFree(Some(pwstr.0 as *const _)) };
+    path.filter(|p| !p.as_os_str().is_empty())
 }
 
 /// Turns a typed folder into a full path: `~` is the home folder, and anything that is
@@ -47,25 +81,54 @@ pub fn full_folder_path(typed: &str) -> Result<PathBuf, String> {
     let typed = typed.trim();
     let path = match typed.strip_prefix('~') {
         Some("") => home_dir(),
-        Some(rest) if rest.starts_with('/') => home_dir().join(rest.trim_start_matches('/')),
+        Some(rest) if rest.starts_with('/') || (cfg!(windows) && rest.starts_with('\\')) => {
+            home_dir().join(rest.trim_start_matches(['/', '\\']))
+        }
         _ => PathBuf::from(typed),
     };
     if path.is_absolute() {
         Ok(path)
     } else {
-        Err("Type a full folder path, such as ~/Documents/Shots.".to_string())
+        Err(crate::i18n::full_folder_path_hint(
+            crate::i18n::active_lang(),
+            cfg!(windows),
+        ))
     }
 }
 
 pub fn default_output_folder() -> PathBuf {
+    #[cfg(windows)]
+    {
+        if let Some(docs) = windows_known_folder(&windows::Win32::UI::Shell::FOLDERID_Documents) {
+            return docs.join(branding::PRODUCT_NAME);
+        }
+    }
     home_dir().join("Documents").join(branding::PRODUCT_NAME)
 }
 
 pub fn default_config_dir() -> PathBuf {
-    home_dir()
-        .join("Library")
-        .join("Application Support")
-        .join(branding::BUNDLE_ID)
+    #[cfg(windows)]
+    {
+        if let Some(appdata) = std::env::var_os("APPDATA").filter(|v| !v.is_empty()) {
+            return PathBuf::from(appdata).join(branding::BUNDLE_ID);
+        }
+        if let Some(roaming) =
+            windows_known_folder(&windows::Win32::UI::Shell::FOLDERID_RoamingAppData)
+        {
+            return roaming.join(branding::BUNDLE_ID);
+        }
+        home_dir()
+            .join("AppData")
+            .join("Roaming")
+            .join(branding::BUNDLE_ID)
+    }
+    #[cfg(not(windows))]
+    {
+        home_dir()
+            .join("Library")
+            .join("Application Support")
+            .join(branding::BUNDLE_ID)
+    }
 }
 
 /// The app was called pdfShot before. Copies its settings and unsaved PDFs once; the old
@@ -89,9 +152,16 @@ pub fn bring_old_settings(old_dir: &Path, new_dir: &Path, old_output: &Path) -> 
 }
 
 pub fn bring_settings_from_old_name() -> std::io::Result<()> {
-    let old_dir = home_dir().join("Library/Application Support/org.pdfshot.desktop");
-    let old_output = home_dir().join("Documents/pdfShot");
-    bring_old_settings(&old_dir, &default_config_dir(), &old_output)
+    #[cfg(target_os = "macos")]
+    {
+        let old_dir = home_dir().join("Library/Application Support/org.pdfshot.desktop");
+        let old_output = home_dir().join("Documents/pdfShot");
+        bring_old_settings(&old_dir, &default_config_dir(), &old_output)
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        Ok(())
+    }
 }
 
 pub fn settings_file_path(config_dir: &Path) -> PathBuf {
@@ -121,21 +191,34 @@ pub fn load_settings(config_dir: &Path) -> (AppSettings, Option<String>) {
                 if s.last_mode != "area" && s.last_mode != "screen" {
                     s.last_mode = "screen".to_string();
                 }
+                s.language = crate::i18n::Lang::from_code(&s.language)
+                    .map(|l| l.code().to_string())
+                    .unwrap_or_else(crate::i18n::default_language);
                 (s, None)
             }
-            Err(err) => (
-                AppSettings::default(),
-                Some(format!(
-                    "Settings file was damaged ({err}); restored defaults."
-                )),
-            ),
+            Err(err) => {
+                let defaults = AppSettings::default();
+                let lang = crate::i18n::Lang::from_code_or_default(&defaults.language);
+                (
+                    defaults,
+                    Some(crate::i18n::settings_damaged_warning(
+                        lang,
+                        &err.to_string(),
+                    )),
+                )
+            }
         },
-        Err(err) => (
-            AppSettings::default(),
-            Some(format!(
-                "Could not read settings file ({err}); restored defaults."
-            )),
-        ),
+        Err(err) => {
+            let defaults = AppSettings::default();
+            let lang = crate::i18n::Lang::from_code_or_default(&defaults.language);
+            (
+                defaults,
+                Some(crate::i18n::settings_unreadable_warning(
+                    lang,
+                    &err.to_string(),
+                )),
+            )
+        }
     }
 }
 
@@ -183,7 +266,19 @@ mod tests {
     fn typed_folders_become_full_paths() {
         assert_eq!(full_folder_path(" ~/A b ").unwrap(), home_dir().join("A b"));
         assert_eq!(full_folder_path("~").unwrap(), home_dir());
+        #[cfg(not(windows))]
         assert_eq!(full_folder_path("/tmp/x").unwrap(), PathBuf::from("/tmp/x"));
+        #[cfg(windows)]
+        {
+            assert_eq!(
+                full_folder_path(r" ~\A b ").unwrap(),
+                home_dir().join("A b")
+            );
+            assert_eq!(
+                full_folder_path(r"C:\Temp\x").unwrap(),
+                PathBuf::from(r"C:\Temp\x")
+            );
+        }
         for bad in ["", "Shots", "~other/x"] {
             assert!(full_folder_path(bad).is_err(), "{bad}");
         }
@@ -227,5 +322,25 @@ mod tests {
         bring_old_settings(&old, &new, Path::new("/x/pdfShot")).unwrap();
         assert_eq!(load_settings(&new).0.shortcut, "Cmd+Shift+5");
         fs::remove_dir_all(&base).unwrap();
+    }
+
+    #[test]
+    fn language_persists_and_normalizes_invalid_values() {
+        let dir = std::env::temp_dir().join(format!(
+            "pandashot_lang_settings_{}",
+            SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        fs::create_dir_all(&dir).unwrap();
+        let mut s = AppSettings::default();
+        s.language = "tr".to_string();
+        save_settings(&dir, &s).unwrap();
+        assert_eq!(load_settings(&dir).0.language, "tr");
+
+        fs::write(settings_file_path(&dir), r#"{"language":"xx"}"#).unwrap();
+        assert_eq!(load_settings(&dir).0.language, crate::i18n::default_language());
+        let _ = fs::remove_dir_all(&dir);
     }
 }

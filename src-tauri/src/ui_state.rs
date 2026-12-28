@@ -86,6 +86,78 @@ pub fn quartz_monitor_to_appkit(mon: &MonitorInfo, primary_height_pt: f64) -> (f
     )
 }
 
+/// Default bottom-right Shot Button origin in top-left screen coordinates (Windows/Linux),
+/// given a monitor work-area rect `(x, y, w, h)` and button size `(bw, bh)`.
+pub fn default_button_position_top_left(
+    work_rect: (f64, f64, f64, f64),
+    btn_w: f64,
+    btn_h: f64,
+    margin: f64,
+) -> (f64, f64) {
+    let (mx, my, mw, mh) = work_rect;
+    (
+        (mx + mw - btn_w - margin).round(),
+        (my + mh - btn_h - margin).round(),
+    )
+}
+
+/// Validates a saved Shot Button position in top-left screen coordinates against
+/// connected monitor rects `(x, y, w, h)`. Resets to bottom-right of `default_work`
+/// if missing or off-screen.
+pub fn resolve_button_position_top_left(
+    saved: Option<[f64; 2]>,
+    monitors: &[(f64, f64, f64, f64)],
+    default_work: (f64, f64, f64, f64),
+    btn_w: f64,
+    btn_h: f64,
+    margin: f64,
+) -> (f64, f64) {
+    if let Some([sx, sy]) = saved {
+        if sx.is_finite() && sy.is_finite() {
+            let cx = sx + btn_w / 2.0;
+            let cy = sy + btn_h / 2.0;
+            let on_some = monitors
+                .iter()
+                .any(|&(mx, my, mw, mh)| cx >= mx && cx <= mx + mw && cy >= my && cy <= my + mh);
+            if on_some {
+                return (sx.round(), sy.round());
+            }
+        }
+    }
+    default_button_position_top_left(default_work, btn_w, btn_h, margin)
+}
+
+/// Toolbar origin in top-left coordinates for a Shot Button at `(bx, by)`: opens above the
+/// button, or below it when near the top of the monitor, staying fully within the monitor.
+pub fn toolbar_position_top_left(
+    (bx, by): (f64, f64),
+    monitors: &[(f64, f64, f64, f64)],
+    default_monitor: (f64, f64, f64, f64),
+    btn_w: f64,
+    btn_h: f64,
+    tb_w: f64,
+    tb_h: f64,
+    gap: f64,
+    pad: f64,
+) -> (f64, f64) {
+    let (cx, cy) = (bx + btn_w / 2.0, by + btn_h / 2.0);
+    let (mx, my, mw, mh) = monitors
+        .iter()
+        .copied()
+        .find(|&(x, y, w, h)| cx >= x && cx <= x + w && cy >= y && cy <= y + h)
+        .unwrap_or(default_monitor);
+    let x = (bx + btn_w - tb_w)
+        .min(mx + mw - tb_w - pad)
+        .max(mx + pad);
+    let above = by - tb_h - gap;
+    let y = if above >= my + pad {
+        above
+    } else {
+        (by + btn_h + gap).min(my + mh - tb_h - pad)
+    };
+    (x.round(), y.max(my + pad).round())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -112,5 +184,26 @@ mod tests {
 
         let none = resolve_button_position(None, &screens, screens[0]);
         assert_eq!(none, (1436.0, 24.0));
+    }
+
+    #[test]
+    fn top_left_button_and_toolbar_positioning() {
+        let screens = [(0.0, 0.0, 1920.0, 1140.0), (-1920.0, 0.0, 1920.0, 1080.0)];
+        let def = resolve_button_position_top_left(None, &screens, screens[0], 78.0, 78.0, 36.0);
+        assert_eq!(def, (1806.0, 1026.0));
+        let reset = resolve_button_position_top_left(Some([9999.0, 9999.0]), &screens, screens[0], 78.0, 78.0, 36.0);
+        assert_eq!(reset, def);
+        let kept = resolve_button_position_top_left(Some([-500.0, 200.0]), &screens, screens[0], 78.0, 78.0, 36.0);
+        assert_eq!(kept, (-500.0, 200.0));
+
+        // Near bottom: toolbar opens above.
+        let tb_above = toolbar_position_top_left(def, &screens, screens[0], 78.0, 78.0, 300.0, 75.0, 15.0, 18.0);
+        assert_eq!(tb_above, (1584.0, 936.0));
+        // Near top: toolbar opens below.
+        let tb_below = toolbar_position_top_left((1806.0, 10.0), &screens, screens[0], 78.0, 78.0, 300.0, 75.0, 15.0, 18.0);
+        assert_eq!(tb_below, (1584.0, 103.0));
+        // Negative origin monitor: stays on second monitor.
+        let tb_second = toolbar_position_top_left((-500.0, 300.0), &screens, screens[0], 78.0, 78.0, 300.0, 75.0, 15.0, 18.0);
+        assert_eq!(tb_second, (-722.0, 210.0));
     }
 }

@@ -1,3 +1,6 @@
+#[cfg(target_os = "windows")]
+pub mod windows;
+
 #[cfg(target_os = "macos")]
 pub mod macos {
     use std::ffi::{CStr, CString};
@@ -238,6 +241,9 @@ pub mod macos {
         }
     }
 
+    /// Updates UI language on platforms whose native panels support dynamic switching.
+    pub fn set_language(_code: &str) {}
+
     /// Share of the page that looks different from its picture; `None` if not exactly one page.
     pub fn page_difference(pdf: &[u8], view: &crate::image_io::DecodedImage) -> Option<f64> {
         let (w, h) = (view.width as usize, view.height as usize);
@@ -270,8 +276,8 @@ pub mod macos {
         );
         match unsafe { pandashot_mac_export_image(p.as_ptr(), d.as_ptr(), f.as_ptr()) } {
             0 => Ok(()),
-            1 => Err("the picture could not be read from the PDF".to_string()),
-            _ => Err("the file could not be written".to_string()),
+            1 => Err(crate::i18n::export_read_pdf_failed(crate::i18n::active_lang())),
+            _ => Err(crate::i18n::export_write_file_failed(crate::i18n::active_lang())),
         }
     }
 

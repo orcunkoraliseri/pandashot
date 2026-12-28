@@ -2,6 +2,8 @@ pub mod area;
 pub mod geometry;
 #[cfg(target_os = "macos")]
 pub mod macos;
+#[cfg(target_os = "windows")]
+pub mod windows;
 
 use std::fmt;
 
@@ -49,15 +51,17 @@ impl CaptureError {
     }
 
     pub fn user_message(&self) -> String {
+        self.user_message_for(crate::i18n::active_lang())
+    }
+
+    pub fn user_message_for(&self, lang: crate::i18n::Lang) -> String {
         match self {
             CaptureError::PermissionDenied(_) => {
-                "Screen Recording permission is needed to take a Shot. Open System Settings -> Privacy & Security -> Screen Recording, enable PandaShot, and try again. No file was saved.".to_string()
+                crate::i18n::capture_permission_denied(lang, cfg!(target_os = "macos"))
             }
-            CaptureError::NotListed(msg) => {
-                format!("Capture cancelled because a PandaShot window was not excluded safely: {msg}")
-            }
-            CaptureError::HelperFailed(msg) => format!("Capture failed: {msg}"),
-            CaptureError::NoMonitor => "No display was found to capture.".to_string(),
+            CaptureError::NotListed(msg) => crate::i18n::capture_not_listed(lang, msg),
+            CaptureError::HelperFailed(msg) => crate::i18n::capture_helper_failed(lang, msg),
+            CaptureError::NoMonitor => crate::i18n::capture_no_monitor(lang),
         }
     }
 }

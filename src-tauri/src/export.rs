@@ -42,7 +42,9 @@ pub fn export_image(pdf: &Path, dest: &Path, format: ImageFormat) -> Result<(), 
     let tmp: PathBuf = dir.join(format!(".pandashot-export-{}-{stamp}.part", std::process::id()));
     #[cfg(target_os = "macos")]
     let written = crate::platform::macos::export_image(pdf, &tmp, format.id());
-    #[cfg(not(target_os = "macos"))]
+    #[cfg(target_os = "windows")]
+    let written = crate::platform::windows::export_image(pdf, &tmp, format.id());
+    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
     let written: Result<(), String> = Err("Not available on this system".to_string());
     let result = written.and_then(|_| fs::rename(&tmp, dest).map_err(|e| e.to_string()));
     if result.is_err() {
@@ -51,7 +53,7 @@ pub fn export_image(pdf: &Path, dest: &Path, format: ImageFormat) -> Result<(), 
     result
 }
 
-#[cfg(all(test, target_os = "macos"))]
+#[cfg(all(test, any(target_os = "macos", target_os = "windows")))]
 mod tests {
     use super::*;
     use crate::image_io::{decode_png_exact, DecodedImage};
