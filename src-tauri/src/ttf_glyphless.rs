@@ -3,8 +3,10 @@ use std::collections::BTreeMap;
 /// Minimal glyphless TrueType font generator for invisible searchable PDF text layers.
 ///
 /// Assigns GID 0 to `.notdef` and GID 1..=K to each unique BMP/Unicode character used
-/// on the page, with uniform advance width 1000, ascent 1000, descent 0, and empty
-/// glyph outlines (invisible rendering mode `3 Tr` is used in the PDF content stream).
+/// on the page, with uniform advance width 1000, ascent 1000, descent 0, and one
+/// zero-area outline per glyph (invisible rendering mode `3 Tr` is used in the PDF content stream).
+/// The outline has no ink but spans the full 1000 x 1000 box: PDFium (Chrome) takes the height of
+/// search highlights and text selection from it, and gives empty glyphs no height at all.
 pub struct GlyphlessFont {
     pub ttf_bytes: Vec<u8>,
     pub char_to_gid: BTreeMap<char, u16>,
@@ -179,7 +181,7 @@ pub fn build_glyphless_font(chars: impl IntoIterator<Item = char>) -> GlyphlessF
     push_u16(&mut head, 0); // macStyle
     push_u16(&mut head, 8); // lowestRecPPEM
     push_i16(&mut head, 2); // fontDirectionHint
-    push_i16(&mut head, 0); // indexToLocFormat (short)
+    push_i16(&mut head, 1); // indexToLocFormat (long)
     push_i16(&mut head, 0); // glyphDataFormat
 
     // hhea (36 bytes)
@@ -205,7 +207,12 @@ pub fn build_glyphless_font(chars: impl IntoIterator<Item = char>) -> GlyphlessF
     let mut maxp = Vec::with_capacity(32);
     push_u32(&mut maxp, 0x0001_0000);
     push_u16(&mut maxp, num_glyphs);
-    for _ in 0..13 {
+    push_u16(&mut maxp, 2); // maxPoints
+    push_u16(&mut maxp, 1); // maxContours
+    push_u16(&mut maxp, 0); // maxCompositePoints
+    push_u16(&mut maxp, 0); // maxCompositeContours
+    push_u16(&mut maxp, 1); // maxZones
+    for _ in 0..8 {
         push_u16(&mut maxp, 0);
     }
 
@@ -266,11 +273,23 @@ pub fn build_glyphless_font(chars: impl IntoIterator<Item = char>) -> GlyphlessF
         push_u32(&mut post, 0);
     }
 
-    // Empty glyf entries (all glyphs 0 bytes, invisible text uses 3 Tr).
-    let glyf = vec![0u8; 4];
-    let mut loca = Vec::with_capacity((num_glyphs as usize + 1) * 2);
-    for _ in 0..=num_glyphs {
-        push_u16(&mut loca, 0);
+    // One contour from (0, 0) to (1000, 1000) and back: full-size box, zero area.
+    let mut glyph = Vec::with_capacity(20);
+    push_i16(&mut glyph, 1); // numberOfContours
+    push_i16(&mut glyph, 0); // xMin
+    push_i16(&mut glyph, 0); // yMin
+    push_i16(&mut glyph, 1000); // xMax
+    push_i16(&mut glyph, 1000); // yMax
+    push_u16(&mut glyph, 1); // endPtsOfContours[0]
+    push_u16(&mut glyph, 0); // instructionLength
+    glyph.extend_from_slice(&[0x31, 0x01]); // on-curve at the origin, then on-curve with i16 deltas
+    push_i16(&mut glyph, 1000); // x delta
+    push_i16(&mut glyph, 1000); // y delta
+
+    let glyf = glyph.repeat(num_glyphs as usize);
+    let mut loca = Vec::with_capacity((num_glyphs as usize + 1) * 4);
+    for gid in 0..=u32::from(num_glyphs) {
+        push_u32(&mut loca, gid * glyph.len() as u32);
     }
 
     let cmap = build_cmap_format4(&bmp_pairs);

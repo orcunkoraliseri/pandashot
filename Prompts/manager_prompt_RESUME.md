@@ -151,6 +151,12 @@ release keep all three file names, or the website buttons break. `gh` is not ins
 7. Simple plan for the owner: `docs/plan/timeline.html`. Order asked on 2026-12-29: finish macOS first, then
    Android, iPadOS and marketing (Instagram and TikTok accounts).
 
+8. 2026-12-29, built and on GitHub, but NOT installed or released: letters in the invisible PDF font now have a
+   full-size, zero-area outline (`ttf_glyphless.rs`), so PDFium reports highlights about 10 pt high instead of
+   0. `T03b` checks it. Real Chrome already drew the old highlight correctly, so users of Chrome see no change.
+   36 unit tests, `T02`, `T03b` passed. `T03a` (random pages) failed 3 of 9 runs on `fr_dark` at 94.6% (limit
+   95%); the installed app passed 5 of 5, and both apps read one same test image identically.
+
 ## Running the checks
 
 - `checks/run.sh <ticket>`, one at a time: they share the screen. Quit the installed PandaShot first

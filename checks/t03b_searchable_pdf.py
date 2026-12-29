@@ -283,6 +283,27 @@ def check_text_and_boxes(
     return True, f"{len(ocr_words)} words verified, max_box_err={max_err:.3f} pt"
 
 
+def check_highlight_height(pdf_path: Path, min_height_pt: float = 3.0) -> tuple[bool, str]:
+    """Check that PDFium (Chrome) gives every word a highlight with height, not a flat line."""
+    pdf = pdfium.PdfDocument(pdf_path)
+    try:
+        textpage = pdf[0].get_textpage()
+        words = [w for w in re.findall(r"\w+", textpage.get_text_range()) if len(w) >= 4]
+        if not words:
+            return False, "no words to search for"
+        for word in words:
+            match = textpage.search(word, match_case=True).get_next()
+            if match is None:
+                return False, f"{word!r} not found by search"
+            rects = [textpage.get_rect(i) for i in range(textpage.count_rects(*match))]
+            height = max((top - bottom for _, bottom, _, top in rects), default=0.0)
+            if height < min_height_pt:
+                return False, f"highlight of {word!r} is only {height:.1f} pt high"
+        return True, f"{len(words)} words searched, all highlights at least {min_height_pt:.0f} pt high"
+    finally:
+        pdf.close()
+
+
 def check_pdfkit_turkish(pdf_path: Path) -> None:
     """Spot-check Apple PDFKit text extraction includes Turkish letters."""
     swift_code = (
@@ -488,6 +509,11 @@ def main() -> int:
         if not ok_box:
             raise RuntimeError(msg_box)
         print(f"Text & boxes PASS: {msg_box}")
+
+        ok_hl, msg_hl = check_highlight_height(pdf_path)
+        if not ok_hl:
+            raise RuntimeError(msg_hl)
+        print(f"Highlight height PASS: {msg_hl}")
 
         check_pdfkit_turkish(pdf_path)
         run_negative_self_tests(pdf_path, ocr_words, page_h_pt, 2.0)
