@@ -150,6 +150,9 @@ Settings, and `checks/win_t07c_formats.py`.
 
 ### WT08: Per-user NSIS installer, portable zip, and full release audit
 Status: automated checks passed, real interactive install confirmed by owner (remaining checklist items pending)
+Latest run (2026-12-29, current public files, SHA-256 `ef810ab3…` and `44fd7792…`): full `WT08` passed. The owner's
+installed copy was also removed while running and put back with the same installer; settings were kept. The hashes and
+install notes below are for the older 2026-12-28 build.
 Delivers: `scripts/build-windows.ps1`, `scripts/package-windows.ps1`,
 `dist-release/PandaShot-Setup.exe` (11.03 MB, SHA-256 `885f9fac35e7e147f956840fe796d5223a017ac8d3f8e97a62bce9714d181631`),
 `dist-release/PandaShot-Windows-Portable.zip` (14.84 MB, SHA-256 `887a4d8a8dea97aa066420a7be4896d4e1a42bcfd2a2c6d583519617abf9aa3a`),

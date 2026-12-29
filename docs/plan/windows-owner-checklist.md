@@ -15,7 +15,8 @@ passed. Tick each box only after trying it yourself.
 > are still from 2026-12-28 (same program).
 
 > **2026-12-29, later:** the owner installed the new build (store add-on, 12 px button limit), which is now
-> the public download. The boxes below stay open until the owner tries them.
+> the public download. The full automated install and uninstall check (`WT08`) passed on it. The boxes below
+> stay open until the owner tries them.
 
 ## WT01 — System tray start
 - [ ] Start PandaShot and confirm the tray icon is clearly visible on BOTH a **light** and a **dark** Windows taskbar theme (idle icon, and busy icon while taking a Shot), no window opens, and no taskbar button appears.
