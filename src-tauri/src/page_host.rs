@@ -28,6 +28,8 @@ use crate::settings::home_dir;
 
 /// Fixed by the "key" in `extension/manifest.json`.
 pub const EXTENSION_ID: &str = "amkejpppjkfgjpabhjfagbbkedakmofo";
+/// Given by the Chrome Web Store, which does not accept our own "key".
+pub const STORE_EXTENSION_ID: &str = "ielfefcfefnjceipiopmmdcjhgajocmp";
 /// PDF pages cannot be taller than this many points.
 const MAX_PAGE_PT: f64 = 14_400.0;
 /// Chrome never sends a message above 64 MiB.
@@ -35,13 +37,13 @@ const MAX_MESSAGE: usize = 64 * 1024 * 1024;
 const MAX_PIXELS_HIGH: usize = 100_000;
 const SAVED_PAGE_FILE: &str = "saved-page.txt";
 
-fn origin() -> String {
-    format!("chrome-extension://{EXTENSION_ID}/")
+fn origins() -> [String; 2] {
+    [EXTENSION_ID, STORE_EXTENSION_ID].map(|id| format!("chrome-extension://{id}/"))
 }
 
 pub fn started_by_browser(args: &[String]) -> bool {
-    let want = origin();
-    args.iter().any(|a| *a == want)
+    let known = origins();
+    args.iter().any(|a| known.contains(a))
 }
 
 /// Tells Chrome where this app is. Runs at every start, so moving the app repairs itself.
@@ -126,7 +128,7 @@ fn write_host_manifest(dir: &Path, exe: &Path) -> io::Result<()> {
         "description": "Saves whole web pages as PDF",
         "path": exe,
         "type": "stdio",
-        "allowed_origins": [origin()],
+        "allowed_origins": origins(),
     }))?;
     let file = dir.join(format!("{}.json", branding::BUNDLE_ID));
     if fs::read_to_string(&file).is_ok_and(|old| old == body) {
@@ -515,7 +517,9 @@ mod tests {
 
     #[test]
     fn only_our_extension_starts_the_page_host() {
-        assert!(started_by_browser(&[origin()]));
+        for known in origins() {
+            assert!(started_by_browser(&[known]));
+        }
         assert!(!started_by_browser(&["chrome-extension://other/".to_string()]));
         assert!(!started_by_browser(&[]));
     }

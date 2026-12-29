@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "PandaShot",
-  "version": "0.1.0",
-  "description": "Cmd+P saves the whole page as one searchable PDF with PandaShot.",
+  "version": "0.1.1",
+  "description": "Cmd+P or Ctrl+P saves the whole page as one searchable PDF. Needs the free PandaShot app for Mac or Windows.",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAjzjJSfiwPKhMET0ZrfJLslPehu08adXHzyaMwQTYX4TSwopQoclfVvcQtPWObmAt3Ts0xrkRjLgBPMdajot+ycenZHeH2Zmsk+I7HvsLrbvetntOsyNi3JfibWFTO74TVOKlV24yF/u4Zo5QkcIlukVI2TrhOlIjv2DbY4PgoKQc/AXuAR152wO1EHK7IONdAWvTWkvGUwkadjebEQbxEMXCseMyrTU26OkaVBLhw1ETEUG/0qWRAiCpdA6BT3H2H4Kpm+GLjET//GpJ8HUoLqIjKyj041YoqdaJ3PhShuzLcjgSX59k35nPQfXVDtKukt+CZuKw1i9U1Q/FwzkI1QIDAQAB",
   "minimum_chrome_version": "120",
   "permissions": ["debugger", "nativeMessaging", "scripting"],
