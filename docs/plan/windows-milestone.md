@@ -1,6 +1,6 @@
 # Windows milestone: plan
 
-Status: automated checks and initial owner install passed on branch `windows-milestone` (committed & pushed); remaining manual owner checks and Mac rebuild pending (`main` and `index.html` untouched).
+Status: automated checks and initial owner install passed on branch `windows-milestone` (committed & pushed); Windows download public since 2026-12-29 (release `v0.1.0` and https://pandashot.app; only `index.html` changed on `main`). Remaining manual owner checks and Mac rebuild pending.
 Terms are defined in `GLOSSARY.md`.
 
 ## Goal of this milestone
@@ -77,7 +77,7 @@ page saving.
 
 # Tickets
 
-Order: WT00, WT01, WT02, WT03a, WT03b, WT04, WT05, WT06a, WT06b, WT07a, WT07b, WT07c, WT08, WT09, WT10.
+Order: WT00, WT01, WT02, WT03a, WT03b, WT04, WT05, WT06a, WT06b, WT07a, WT07b, WT07c, WT08, WT09, WT10, WT11.
 
 ### WT00: Trial of risky Windows parts
 Status: done
@@ -169,6 +169,14 @@ visual comparison + pure-Rust per-word PDF font-width/position verification + up
 cross-platform `checks/webpage/run.mjs` (reports fallback status), and `checks/win_t09_webpage.py`
 (fails on picture fallback; `long.html` 78 KB / 1,273 searchable chars, `inner.html` 31 KB / 501
 searchable chars, both sharp real-text PDFs with zero fallback, plus direct positive & negative tests).
+
+### WT11: Real mouse and keyboard over full-screen Chrome (added 2026-12-29)
+
+Status: automated check passed, owner test pending
+
+`checks/win_t11_fullscreen_input.py`: over F11 Chrome with a temporary profile, the Shot Button stays
+on top, typing works, Ctrl+Alt+7, Enter and Esc work, a plain click cancels, and Area Shot drags in
+all four directions give 0 pixel differences.
 
 ### WT10: Multi-language UI (EN/TR/FR) and Windows installer language selector
 Status: automated checks passed, owner test pending

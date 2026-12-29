@@ -234,7 +234,9 @@ want many rounds between Claude and Gemini.
   still not tried. App code unchanged. Website download button now follows the visitor's system
   (see "Website button"); rendered and checked as Windows (EN/TR/FR), Mac and iPhone. Committed and
   pushed on `windows-milestone`. At the owner's request the Windows files were then added to release
-  `v0.1.0` and the new page was put on `main`.
+  `v0.1.0` and the new page was put on `main`. The owner downloaded the installer from the live
+  website: SHA-256 matches. Installing that download is not confirmed (installed files are still from
+  2026-12-28, same program); `WT02` and `WT03b` passed on the installed copy.
 - **2026-12-28 (Shot Button visual fix, real install check & branch push):** Owner ran
   `PandaShot-Setup.exe` interactively and spotted that the Windows floating Shot Button looked
   square and pixelated (wrong macOS-style `100..924` crop on full-bleed `icon-source.png`,

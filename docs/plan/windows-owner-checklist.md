@@ -10,6 +10,10 @@ passed. Tick each box only after trying it yourself.
 > **2026-12-29:** the owner confirmed the idle tray icon looks fine on real dark and light
 > taskbars. The busy icon is still to confirm.
 
+> **2026-12-29:** the owner downloaded `PandaShot-Setup.exe` from https://pandashot.app; its SHA-256
+> matches the tested installer. Installing that downloaded copy is NOT confirmed: the installed files
+> are still from 2026-12-28 (same program).
+
 ## WT01 — System tray start
 - [ ] Start PandaShot and confirm the tray icon is clearly visible on BOTH a **light** and a **dark** Windows taskbar theme (idle icon, and busy icon while taking a Shot), no window opens, and no taskbar button appears.
 - [ ] Open the tray menu and confirm **Quit** closes PandaShot cleanly.
