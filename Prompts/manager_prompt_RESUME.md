@@ -144,7 +144,8 @@ release keep all three file names, or the website buttons break. `gh` is not ins
    PandaShot: its Shot Button shows in the reference photo and fails `T06a`. Nobody may touch the computer
    during the run: a second run failed on a focus change to PyCharm, probably the owner typing (not proven).
 4. Not testable here: a second monitor, a real Intel Mac, a real USB stick, macOS versions other than 13.5.2.
-5. Later: Apple fee decision, Windows build and test (see the Windows section), then Android, iPadOS and
+5. Apple fee: the owner decided on 2026-12-29 to wait until the iPad app starts. Do not ask again before then.
+   Next: Windows build and test (see the Windows section), then Android, iPadOS and
    marketing (Instagram, TikTok). Simple plan: `docs/plan/timeline.html`. Optional: IMP code review.
 
 **Test results, 2026-12-29, build of `9769f12`:**
