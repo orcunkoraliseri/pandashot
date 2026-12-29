@@ -45,28 +45,30 @@ the plan. Old log entries move to `Prompts/archive/` when the log passes about 1
 >
 > **Owner's order of work (updated 2026-12-27, night):** website, Ko-fi, Coinbase addresses in the
 > Donate window and the full push are done (Stripe's review result is not confirmed). The Mac download is live too. Next, in order:
-> 1 (done) Mac download; 2 (done) YouTube channel with one wide video and four Shorts, and X
-> (https://x.com/pandashotapp) with the same four Shorts; Facebook is on hold, see "How to reach people";
+> 1 (done) Mac download; 2 (done) YouTube channel with one wide video and Shorts 1 to 4, 7 and 8, and X
+> (https://x.com/pandashotapp) with the same Shorts; Facebook is on hold, see "How to reach people";
 > 3 (done) Windows version; 4 (done) the website offers both Mac and Windows; 5 the open
 > items in "Left to do" and in the Windows "Next steps".
 >
 > **Now (2026-12-29, night), in this order:**
-> 1. **Shorts 5 to 8 (owner, in Gemini):** one folder each on the owner's Mac Desktop (`PandaShot Short 5 - whole
->    page`, `6 - only the email`, `7 - stays with you`, `8 - find the word`), with `prompt.md`, two pictures and
->    `post.md` (caption, titles, posts). 7 and 8 can be posted when ready. Hold 5 and 6 until the Chrome add-on is public.
-> 2. **Windows update:** see "Next steps" in the Windows section, item 0.
+> 1. **Windows update (owner is on this now):** see "Next steps" in the Windows section, item 0.
+> 2. **Instagram and TikTok (2026-12-30, on the Mac):** the owner decided to open both accounts. Guide the owner
+>    through sign-up with the help Gmail; the owner types the passwords. Then reuse Shorts 1 to 4, 7 and 8.
 > 3. **Chrome Web Store:** the fee is paid, the draft is filled in and the contact email is verified. The draft is
 >    under the publisher whose ID starts with `835d49ce`; a second, empty publisher exists by mistake, so never
 >    upload there. After the Windows update is public: put Windows back in the test instructions (they now say
 >    Mac only), then the owner clicks "Submit for review". Expect a slower review, because of the access to all sites.
-> 4. **Then Android.** The iPad app and its yearly Apple fee still wait.
+> 4. **Shorts 5 and 6:** finished with captions, not posted. Post them on YouTube and X once the Chrome add-on is
+>    public. They are in `PandaShot Short 5 - whole page` and `PandaShot Short 6 - only the email` on the Mac Desktop,
+>    with their texts in `post.md`. Shorts 7 and 8 were posted on both on 2026-12-29. On the Mac, the local skill
+>    `post-short` (in `.claude/skills/`, not on GitHub) adds captions and posts through the owner's signed-in Chrome.
+> 5. **Then Android.** The iPad app and its yearly Apple fee still wait.
 >
 > Small open item: the website says the app reads English and Turkish; it also reads French. Ask the owner first.
 >
-> **How to reach people (parked by the owner, 2026-12-27): discuss later, decide nothing alone.**
-> The owner is not sure about Facebook, and is also wondering about TikTok and Instagram. Do not
-> create accounts or post there until this talk. The four vertical Shorts could be reused; they are
-> in `~/Desktop/PandaShot/PandaShot archive/`. Earlier ideas are in `docs/plan/launch-plan.md`.
+> **How to reach people:** Instagram and TikTok are decided (2026-12-29), see "Now" item 2. Facebook is still
+> undecided: do not create an account or post there until the owner decides. Shorts 1 to 4 are in
+> `~/Desktop/PandaShot/PandaShot archive/`. Earlier ideas are in `docs/plan/launch-plan.md`.
 > Owner's rule: promotion texts never say Mac-only; Windows and Linux are "planned".
 > Use the project's help Gmail for new accounts; the owner has it.
 >
@@ -81,7 +83,8 @@ the plan. Old log entries move to `Prompts/archive/` when the log passes about 1
 > `dist-release/` (`PandaShot-v0.1.0-29dec-menu.dmg`, `PandaShot-v0.1.0-29dec-highlight.dmg`, `PandaShot-v0.1.0-29dec-button.dmg` and `PandaShot-v0.1.0-27dec.dmg`). The full T08 passed on this version on 2026-12-29. Not tried: a first install on another Mac with Apple's warning.
 > For a new release, keep the file name `PandaShot.dmg`, or the website button breaks.
 >
-> **Website:** https://pandashot.app (one screen, EN/TR/FR, owner approved). `FILES` in the page says which downloads are live.
+> **Website:** on the website, always write the owner's name as "Orcun Koral Iseri" (plain letters, all languages).
+> https://pandashot.app (one screen, EN/TR/FR, owner approved). `FILES` in the page says which downloads are live.
 > The domain is bought (Porkbun); keep the `CNAME` file in the repository root. Still to check: trademark registers and the App Store.
 > Then the owner tests below and `docs/plan/launch-plan.md` (draft, to discuss).
 
@@ -194,6 +197,10 @@ complete prompt that runs to the end, with owner steps collected at the end: the
 want many rounds between Claude and Gemini.
 
 ## 6. Session log (newest first)
+
+- **2026-12-29, late night (Mac):** added captions to Shorts 5 to 8; posted 7 and 8 on YouTube and X and checked
+  both on the public pages. The sound was not listened to. The website footer now says "Orcun Koral Iseri" (live).
+  The owner moves to Windows next; Instagram and TikTok follow on 2026-12-30.
 
 - **2026-12-29 (Chrome store draft):** the owner paid the store fee and filled in a draft (item ID
   `ielfefcfefnjceipiopmmdcjhgajocmp`). The Mac app accepts that ID since `92ff184` and is public. **Before the add-on
