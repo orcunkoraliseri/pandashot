@@ -67,8 +67,8 @@ the plan. Old log entries move to `Prompts/archive/` when the log passes about 1
 > Small open item: the website says the app reads English and Turkish; it also reads French. Ask the owner first.
 >
 > **How to reach people:** Instagram and TikTok are decided (2026-12-29), see "Now" item 2. Facebook is still
-> undecided: do not create an account or post there until the owner decides. Shorts 1 to 4 are in
-> `~/Desktop/PandaShot/PandaShot archive/`. Earlier ideas are in `docs/plan/launch-plan.md`.
+> undecided: do not create an account or post there until the owner decides. Shorts 1 to 4, 7 and 8 are in
+> `~/Desktop/PandaShot/PandaShot archive/PandaShot video vertical/` (Mac only, not on GitHub), with captions, titles and links. Earlier ideas are in `docs/plan/launch-plan.md`.
 > Owner's rule: promotion texts never say Mac-only; Windows and Linux are "planned".
 > Use the project's help Gmail for new accounts; the owner has it.
 >
@@ -199,7 +199,7 @@ want many rounds between Claude and Gemini.
 ## 6. Session log (newest first)
 
 - **2026-12-29, late night (Mac):** added captions to Shorts 5 to 8; posted 7 and 8 on YouTube and X and checked
-  both on the public pages. The sound was not listened to. The website footer now says "Orcun Koral Iseri" (live).
+  both on the public pages. The sound was not listened to. Both are saved in the archive folder. The website footer now says "Orcun Koral Iseri" (live).
   The owner moves to Windows next; Instagram and TikTok follow on 2026-12-30.
 
 - **2026-12-29 (Chrome store draft):** the owner paid the store fee and filled in a draft (item ID
