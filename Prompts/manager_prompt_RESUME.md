@@ -63,9 +63,9 @@ the plan. Old log entries move to `Prompts/archive/` when the log passes about 1
 > the code that copies settings from the old app, the two ignore rules, and history notes.
 >
 > **Mac download: live since 2026-12-27, replaced 2026-12-29.** Release `v0.1.0` holds `PandaShot.dmg`
-> (code of `4bc51c3`, SHA-256 `e4692e2b94a481d477f8a9c754619322a1a2eb1e1d5faac1ff69e92fdc6a3a41`); the
+> (code of `92ff184`, SHA-256 `431992efc3796263ee38f9706b11b559862e9f2fe70511f77d5e06631e3d754d`); the
 > live button points to the latest release. Older files are kept in
-> `dist-release/` (`PandaShot-v0.1.0-29dec-highlight.dmg`, `PandaShot-v0.1.0-29dec-button.dmg` and `PandaShot-v0.1.0-27dec.dmg`). The full T08 passed on this version on 2026-12-29. Not tried: a first install on another Mac with Apple's warning.
+> `dist-release/` (`PandaShot-v0.1.0-29dec-menu.dmg`, `PandaShot-v0.1.0-29dec-highlight.dmg`, `PandaShot-v0.1.0-29dec-button.dmg` and `PandaShot-v0.1.0-27dec.dmg`). The full T08 passed on this version on 2026-12-29. Not tried: a first install on another Mac with Apple's warning.
 > For a new release, keep the file name `PandaShot.dmg`, or the website button breaks.
 >
 > **Website:** https://pandashot.app (one screen, EN/TR/FR, owner approved). `FILES` in the page says which downloads are live.
@@ -173,6 +173,14 @@ complete prompt that runs to the end, with owner steps collected at the end: the
 want many rounds between Claude and Gemini.
 
 ## 6. Session log (newest first)
+
+- **2026-12-29 (Chrome store draft):** the owner paid the store fee and filled in a draft (item ID
+  `ielfefcfefnjceipiopmmdcjhgajocmp`). The Mac app accepts that ID since `92ff184` and is public. **Before the add-on
+  goes public, build and publish the Windows app from this code: the current Windows download does not know the
+  ID.** Store package, pictures and texts are in `dist-release/chrome-store/`; the package has no "key". The
+  privacy page is `privacy.html`. Website prices follow the language (pound, lira, euro). T08 passed on the second
+  run: T03a uses random text, and about 1 French sample in 60 falls just under 95% (often "îlot"); the old and new
+  apps gave identical results on 60 samples. Next: contact email check, Windows, submit, then new Shorts.
 
 - **2026-12-29 (hidden menu fixed and published):** over a full-screen app the Shot Button's menu opened out
   of sight. macOS had stuck the reused panels on one desktop; setting their behavior again did not help, a new
