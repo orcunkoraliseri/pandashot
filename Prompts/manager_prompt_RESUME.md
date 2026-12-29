@@ -63,9 +63,9 @@ the plan. Old log entries move to `Prompts/archive/` when the log passes about 1
 > the code that copies settings from the old app, the two ignore rules, and history notes.
 >
 > **Mac download: live since 2026-12-27, replaced 2026-12-29.** Release `v0.1.0` holds `PandaShot.dmg`
-> (code of `9769f12`, SHA-256 `fb46cd56c4e0545eee92150dffe4ba25e104eaae5964eca53e5d199ac2aa63ac`); the
+> (code of `4bc51c3`, SHA-256 `e4692e2b94a481d477f8a9c754619322a1a2eb1e1d5faac1ff69e92fdc6a3a41`); the
 > live button points to the latest release. Older files are kept in
-> `dist-release/` (`PandaShot-v0.1.0-29dec-button.dmg` and `PandaShot-v0.1.0-27dec.dmg`). The full T08 passed on this version on 2026-12-29. Not tried: a first install on another Mac with Apple's warning.
+> `dist-release/` (`PandaShot-v0.1.0-29dec-highlight.dmg`, `PandaShot-v0.1.0-29dec-button.dmg` and `PandaShot-v0.1.0-27dec.dmg`). The full T08 passed on this version on 2026-12-29. Not tried: a first install on another Mac with Apple's warning.
 > For a new release, keep the file name `PandaShot.dmg`, or the website button breaks.
 >
 > **Website:** https://pandashot.app (one screen, EN/TR/FR, owner approved). `FILES` in the page says which downloads are live.
@@ -173,6 +173,14 @@ complete prompt that runs to the end, with owner steps collected at the end: the
 want many rounds between Claude and Gemini.
 
 ## 6. Session log (newest first)
+
+- **2026-12-29 (hidden menu fixed and published):** over a full-screen app the Shot Button's menu opened out
+  of sight. macOS had stuck the reused panels on one desktop; setting their behavior again did not help, a new
+  panel did. The menu and preview are now made anew each time (`4bc51c3`), and the Shot Button repairs itself on a
+  desktop change (that repair could not be triggered in a test). What first sticks a panel is unknown. T08 passed.
+  Chrome still loaded the add-on from the old `pdf_software` folder; the owner loaded it again from
+  `extension/` and Cmd+P works. Next: Chrome Web Store (owner pays the one-time fee; a store ID that differs
+  must be added to the app's allowed list), then Windows updates, then Android.
 
 - **2026-12-29 (macOS version finished and published):** the build of `9769f12` (button fix plus PDF highlight
   fix) was tested, installed and made the public Mac download; its public SHA-256 was checked. The saved
