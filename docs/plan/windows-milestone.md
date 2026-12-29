@@ -1,6 +1,6 @@
 # Windows milestone: plan
 
-Status: automated checks and initial owner install passed on branch `windows-milestone` (committed & pushed); Windows download public since 2026-12-29 (release `v0.1.0` and https://pandashot.app; only `index.html` changed on `main`). Remaining manual owner checks and Mac rebuild pending.
+Status: automated checks and initial owner install passed on branch `windows-milestone` (committed & pushed); Windows download public since 2026-12-29 (release `v0.1.0` and https://pandashot.app; only `index.html` changed on `main`). Updated Windows files (store add-on, 12 px button limit) public since 2026-12-29, all code on `main`. Remaining manual owner checks pending.
 Terms are defined in `GLOSSARY.md`.
 
 ## Goal of this milestone
@@ -180,7 +180,8 @@ all four directions give 0 pixel differences.
 
 ### WT12: Store add-on ID and Shot Button slips (added 2026-12-29)
 
-Status: automated check passed on the portable copy; installed copy pending
+Status: automated check passed on the portable copy. On the installed copy only the add-on ID part was checked, and it
+passed; the slip part was not run there.
 
 `checks/win_t12_store_addon_and_slip.py`: the app answers both Chrome add-on IDs and writes both in its
 Chrome file; small slips on the Shot Button open the menu and longer moves drag it.

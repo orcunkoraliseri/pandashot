@@ -50,14 +50,20 @@ the plan. Old log entries move to `Prompts/archive/` when the log passes about 1
 > 3 (done) Windows version; 4 (done) the website offers both Mac and Windows; 5 the open
 > items in "Left to do" and in the Windows "Next steps".
 >
-> **Now (2026-12-29, night), in this order:**
-> 1. (done) **Windows update:** public since 2026-12-29, see the Windows section.
+> **Now (2026-12-29, end of the Windows session): the owner goes back to the Mac.** First pull `main` from
+> GitHub on the Mac. Then, in this order:
+> 1. (done) **Windows update:** public since 2026-12-29, see the Windows section. Only hand checks are left there.
 > 2. **Instagram and TikTok (2026-12-30, on the Mac):** the owner decided to open both accounts. Guide the owner
 >    through sign-up with the help Gmail; the owner types the passwords. Then reuse Shorts 1 to 4, 7 and 8.
-> 3. **Chrome Web Store:** the fee is paid, the draft is filled in and the contact email is verified. The draft is
+> 3. **Chrome Web Store (the owner does this on the Mac; NOT submitted yet):** the fee is paid, the draft is filled in and the contact email is verified. The draft is
 >    under the publisher whose ID starts with `835d49ce`; a second, empty publisher exists by mistake, so never
->    upload there. The Windows update is public now, so: put Windows back in the test instructions (they now say
->    Mac only), then the owner clicks "Submit for review". Expect a slower review, because of the access to all sites.
+>    upload there. The Windows update is public now, so nothing blocks this. Steps: open
+>    https://chrome.google.com/webstore/devconsole, check the publisher ID, open PandaShot, then "Test instructions".
+>    Replace the "Mac only" note with the text below and keep the rest that is still correct. Save the draft; the owner
+>    clicks "Submit for review". Expect a slower review, because of the access to all sites. Text to paste:
+>    "Works on Mac and Windows. On Windows: install PandaShot from https://pandashot.app and open it once. Open any
+>    web page in Chrome and press Ctrl+P. The whole page is saved as a PDF."
+>    Once the add-on is public, save one page with it on the Mac and one on Windows: this was never tried.
 > 4. **Shorts 5 and 6:** finished with captions, not posted. Post them on YouTube and X once the Chrome add-on is
 >    public. They are in `PandaShot Short 5 - whole page` and `PandaShot Short 6 - only the email` on the Mac Desktop,
 >    with their texts in `post.md`. Shorts 7 and 8 were posted on both on 2026-12-29. On the Mac, the local skill
@@ -148,8 +154,9 @@ release keep all three file names, or the website buttons break. `gh` is not ins
 - **Next steps:**
   0. (done) New Windows build for the Chrome Web Store add-on: built, tested, installed and public. Not tried:
      saving a page with the store add-on itself, because it is not public yet.
-  1. Complete remaining manual checks in `docs/plan/windows-owner-checklist.md` (light/dark taskbar
-     tray icons, USB/network permanent-delete warning; F11 typing now also passes in `WT11`).
+  1. Next time the owner is at the Windows PC: remaining manual checks in `docs/plan/windows-owner-checklist.md` (busy
+     tray icon, USB/network permanent-delete warning; F11 typing now also passes in `WT11`).
+     Also `WT08` install and uninstall parts, not run on this build: they need the owner's copy removed first.
   2. (done) The 12 px Shot Button limit is in the public Windows files and passed `WT12`.
   - Note: Unsigned Windows installer triggers Windows SmartScreen (**More info → Run anyway**).
 
@@ -204,7 +211,7 @@ want many rounds between Claude and Gemini.
   The owner then installed it: the program differs from the tested one only by Tauri's 3-byte installer marker, its
   Chrome file lists both IDs, and `hello` works for both. Then both
   Windows files in release `v0.1.0` were replaced with the owner's OK, using the saved GitHub login, and the public
-  downloads matched.
+  downloads matched. Notes and checks were pushed. The owner will do the Chrome Web Store step on the Mac.
 
 - **2026-12-29, late night (Mac):** added captions to Shorts 5 to 8; posted 7 and 8 on YouTube and X and checked
   both on the public pages. The sound was not listened to. Both are saved in the archive folder. The website footer now says "Orcun Koral Iseri" (live).

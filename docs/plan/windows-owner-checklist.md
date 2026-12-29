@@ -14,6 +14,9 @@ passed. Tick each box only after trying it yourself.
 > matches the tested installer. Installing that downloaded copy is NOT confirmed: the installed files
 > are still from 2026-12-28 (same program).
 
+> **2026-12-29, later:** the owner installed the new build (store add-on, 12 px button limit), which is now
+> the public download. The boxes below stay open until the owner tries them.
+
 ## WT01 — System tray start
 - [ ] Start PandaShot and confirm the tray icon is clearly visible on BOTH a **light** and a **dark** Windows taskbar theme (idle icon, and busy icon while taking a Shot), no window opens, and no taskbar button appears.
 - [ ] Open the tray menu and confirm **Quit** closes PandaShot cleanly.
