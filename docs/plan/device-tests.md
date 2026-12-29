@@ -1,7 +1,8 @@
 # Device tests: do PandaShot files open correctly elsewhere?
 
-PandaShot runs only on the Mac so far. These tests check its **files** on the owner's other devices.
-They do not test an app there: no Windows, Android, iPhone or iPad version exists yet.
+PandaShot runs on the Mac and on Windows. These tests check its **files** on the owner's other devices.
+They do not test an app there. The Windows app has its own list, `windows-owner-checklist.md`; no
+Android, iPhone or iPad version exists yet.
 
 **Test files:** `dist-release/device-test/`, made from an invented page (nothing private), as PDF,
 PNG, JPEG and TIFF. Copy the folder to each device: USB stick for Windows, cable or your own cloud
@@ -27,9 +28,8 @@ Open the PDF with:
   another before writing FAIL: some simple viewers have no search.
 - **iPad and iPhone:** Files, then Books.
 
-## Later, when an app exists for a device
+## App tests on each device
 
-- **Windows:** Shot Button, toolbar, right click to turn off, shortcut, Area and Screen Shot at
-  100%, 125% and 150% display scaling, a second monitor if there is one, install and uninstall.
-- **Android, iPad, iPhone:** planned after Windows and Linux (see the roadmap). On iPhone and iPad
+- **Windows:** the app exists since 2026-12-28. Its checks are in `windows-owner-checklist.md`.
+- **Android, iPad, iPhone:** no app yet (see the roadmap). On iPhone and iPad
   a Shot starts from Share, because no floating button is allowed over other apps.

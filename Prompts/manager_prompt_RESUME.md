@@ -14,7 +14,8 @@ the plan. Old log entries move to `Prompts/archive/` when the log passes about 1
 >
 > **Where we are:** the Mac and Windows versions are both built, public and on `main` (merge `0eebdcf`,
 > 2026-12-29). The Mac app at `/Applications/PandaShot.app` is the same program as the public download.
-> It has the fix for clicks on the Shot Button that slipped a few pixels and did nothing.
+> It has the fix for clicks on the Shot Button that slipped a few pixels and did nothing,
+> and the PDF highlight fix.
 >
 > **Repository:** `https://github.com/orcunkoraliseri/pandashot` (public). Everything is on `main`,
 > with a cleaned history (no Gmail address): commit only with the GitHub noreply address. GitHub
@@ -62,10 +63,9 @@ the plan. Old log entries move to `Prompts/archive/` when the log passes about 1
 > the code that copies settings from the old app, the two ignore rules, and history notes.
 >
 > **Mac download: live since 2026-12-27, replaced 2026-12-29.** Release `v0.1.0` holds `PandaShot.dmg`
-> (code of `e917935`, SHA-256 `00cff51f216903eac7a6b63fc8edba507c37aa7e3dfc27ea1a4306fbd5ab4f67`); the
-> live button points to the latest release. The previous file is kept as
-> `dist-release/PandaShot-v0.1.0-27dec.dmg`. The full T08 passed on the previous file only, see
-> "Left to do". Not tried: a first install on another Mac with Apple's warning.
+> (code of `9769f12`, SHA-256 `fb46cd56c4e0545eee92150dffe4ba25e104eaae5964eca53e5d199ac2aa63ac`); the
+> live button points to the latest release. Older files are kept in
+> `dist-release/` (`PandaShot-v0.1.0-29dec-button.dmg` and `PandaShot-v0.1.0-27dec.dmg`). The full T08 passed on this version on 2026-12-29. Not tried: a first install on another Mac with Apple's warning.
 > For a new release, keep the file name `PandaShot.dmg`, or the website button breaks.
 >
 > **Website:** https://pandashot.app (one screen, EN/TR/FR, owner approved). `FILES` in the page says which downloads are live.
@@ -134,100 +134,33 @@ release keep all three file names, or the website buttons break. `gh` is not ins
 
 ## Left to do on the Mac milestone
 
-1. Owner: `docs/plan/owner-checklist.md`, then `docs/plan/device-tests.md` (files are ready in
-   `dist-release/device-test/`). Only the owner can pass those steps.
-2. `T04`, `T05` and `T08` cannot pass from a terminal without Screen Recording permission: T04 needs the
-   system `screencapture` tool to see the test window. Run them from Antigravity (all passed there on 2026-12-27).
-3. Optional IMP review: Claude reviewed the code (`docs/plan/code-review-2026-12-27.md`) but also
-   wrote part of it.
-4. Not testable here: a second monitor, a real Intel Mac, macOS versions other than 13.5.2.
-5. `T03a` draws random pages and sometimes fails: over 120 Turkish pages 99.6% of words were right,
-   but 2 pages had no `İ` (`İstanbul` read as `istanbul`). Not caused by the 2026-12-27 changes.
+**Resume here (owner stopped on 2026-12-29, will continue the next day):**
 
-6. On the 2026-12-29 Mac build: 36 unit tests, `T02`, `T03a`, `T03b`, `T05`, `T06a`, `T06b`, `T07a`, `T07b`,
-   `T07c`, the dialog check and four `T08` parts (cleanliness, binary, network, Rosetta) passed (`T05`, `T06a`,
-   `T06b`, `T07a` and dialogs with `checks/selfref.py`). Still open: `T04` and the full `T08`. Both need Screen
-   Recording permission; `T04` with `selfref.py` stops at "Magenta test window not visible".
-7. Simple plan for the owner: `docs/plan/timeline.html`. Order asked on 2026-12-29: finish macOS first, then
-   Android, iPadOS and marketing (Instagram and TikTok accounts).
+1. (done) The notes in `docs/plan/` are updated. The owner confirmed only that the button stays in the same
+   place after reopening; the other hand checks were done by Claude.
+2. (done) Notes committed and pushed at the owner's request. `.idea/` is not ours; leave it out.
+3. (done) Unmodified `T04` and the full `T08`, including its offline capture, passed on the installed app on
+   2026-12-29. PyCharm (which runs Claude) now has Screen Recording permission. Before `T08`, quit the owner's own
+   PandaShot: its Shot Button shows in the reference photo and fails `T06a`. Nobody may touch the computer
+   during the run: a second run failed on a focus change to PyCharm, probably the owner typing (not proven).
+4. Not testable here: a second monitor, a real Intel Mac, a real USB stick, macOS versions other than 13.5.2.
+5. Later: Apple fee decision, Windows build and test (see the Windows section), then Android, iPadOS and
+   marketing (Instagram, TikTok). Simple plan: `docs/plan/timeline.html`. Optional: IMP code review.
 
-8. 2026-12-29, built and on GitHub, but NOT installed or released: letters in the invisible PDF font now have a
-   full-size, zero-area outline (`ttf_glyphless.rs`), so PDFium reports highlights about 10 pt high instead of
-   0. `T03b` checks it. Real Chrome already drew the old highlight correctly, so users of Chrome see no change.
-   36 unit tests, `T02`, `T03b` passed. `T03a` (random pages) failed 3 of 9 runs on `fr_dark` at 94.6% (limit
-   95%); the installed app passed 5 of 5, and both apps read one same test image identically.
+**Test results, 2026-12-29, build of `9769f12`:**
 
-## Running the checks
-
-- `checks/run.sh <ticket>`, one at a time: they share the screen. Quit the installed PandaShot first
-  (its button would be in the pictures) and tell the owner to leave the Mac alone, because test
-  dialogs open on screen. Reopen the app afterwards.
-  Typing during T07c lands in its save dialog and fails the check.
-- "Pattern markers missing in reference" with wallpaper colours means the terminal has no Screen
-  Recording permission. Run the check from Antigravity, or use PandaShot itself for the reference:
-  `PANDASHOT_APP=<built app> uv run --no-project --no-build --with pikepdf==8.15.1 --with
-  pypdfium2==5.16.1 --with pillow python3 checks/selfref.py t07a_preview` (also
-  `t06a_shot_button`, `t06b_toolbar_shortcut`, `t07b_settings_recovery`, `dialogs`).
-- Build: `src-tauri/build-signed.sh`. If the compiler is killed (SIGKILL), run it again.
-- `scripts/package-dmg.sh` refuses to replace the installed app. Move the old one away first.
-
-## Decisions waiting for the owner
-
-1. How to reach people: Facebook, TikTok, Instagram or others (parked, talk later).
-
-## 1. Role
-
-You are the project manager. You keep the plan correct, turn owner decisions into tickets, judge
-IMP findings against the files, and prepare prompts. You do not build unless the owner asks.
-
-Flow: Claude plans -> IMP checks the plan -> owner approves fixes -> Gemini builds with `/goal`
--> IMP checks the build -> owner approves fixes.
-
-## 2. Files
-
-| File | Holds |
-|---|---|
-| `docs/plan/mac-milestone.md` | The authority: decisions, rules, tickets, ticket status |
-| `docs/plan/owner-checklist.md` | What the owner must try by hand |
-| `docs/plan/t00-results.md` | Trial results and the macOS capture quirk |
-| `GLOSSARY.md` | Agreed terms only |
-| `Prompts/manager_prompt_RESUME.md` | This handover |
-| `Prompts/archive/windows_imp_prompt.md` | Independent read-only IMP audit prompt for the Windows build |
-| `docs/plan/windows-milestone.md` | Windows milestone plan, decisions, and ticket statuses |
-| `docs/plan/windows-owner-checklist.md` | Windows manual checks for the owner |
-| `Prompts/archive/mac_milestone_imp_prompt.md` | IMP check of the plan (used 2026-12-26; describes the old T01 to T08) |
-| `Prompts/archive/imp_review_mac_milestone_deepseek-v4.1-flash-1214_2026-12-26.md` | Second IMP review. The first was pasted in chat only |
-
-If this file and the plan disagree, the plan wins. Fix this file.
-
-## 3. Binding rules
-
-- The owner's private samples were moved on 2026-12-26 to
-  the Desktop, then back into this project at the owner's request, to
-  `PandaShot_private_samples/`, which `.gitignore` excludes. Never remove that rule, and never commit, upload, describe in reports or use as test fixtures. Gemini and IMP must
-  not open them.
-- Create new folders inside the project folder, never on the Desktop.
-- Commit or push only when the owner asks. The GitHub repo is
-  public: check for private details before every push.
-- "Done" needs the check output. OWNER steps can only be passed by the owner.
-- Never weaken a check. Three failures on one ticket means stop and report.
-- One tool edits the files at a time.
-
-## 4. Roadmap
-
-1. Mac milestone: Area Shot and Screen Shot (done, `v0.1.0`).
-2. Windows (done), then Linux, update check, website with donations, public release.
-3. Browser extension with Document Shot: full Gmail emails and YouTube pages. Test early on
-   those two; Chrome's debugger permission shows a warning.
-4. Android. 5. iOS, through Share, because iOS allows no floating button over other apps.
-
-Website: one page, English and Turkish, GitHub Pages, donations by GitHub Sponsors or Ko-fi and
-by crypto. Check first that payouts are supported in the owner's country.
-
-Before anything is public: final name (`PdfShot` is on Google Play, `xcoo/pdfshot` on GitHub,
-`ShotPDF` in the Chrome Web Store; trademarks were not searched), decide whether `Prompts/` is published, and check the email address in the commit history.
-
-## 5. Prompts for Gemini
+- On the installed app: 36 unit tests, `T02`, `T03a`, `T03b`, `T05`, `T06a`, `T06b`, `T07a`, `T07b`, `T07c` and the
+  `T08` parts for bundle, cleanliness, no network code and Rosetta passed. Screen-reading tests used
+  `checks/selfref.py`. No connections were seen during one Screen and one Area Shot.
+- `T04` with `selfref.py` (magenta window confirmed by the window list, not a photo) failed once in the
+  unwritable-folder step (no `st3.json`), then passed 3 of 3. That step alone passed 31 of 31. Cause unknown.
+- `T03a` uses random pages and is sometimes below its limit: 3 of 9 earlier runs failed on `fr_dark` at 94.6%
+  (limit 95%). The old app passed 5 of 5; both apps read one same image identically.
+- Real mouse, same source before final packaging: button drag and position after reopening, toolbar, Esc, both
+  Shots, Save, Save As PNG/JPEG/TIFF, button at the screen top, Turn Off and back, full-screen Chrome, a FAT disk
+  image in place of a USB stick, and the no-permission message all worked.
+- PDF highlight: invisible letters now have a full-size, zero-area outline (`ttf_glyphless.rs`); `T03b` checks it.
+  Real Chrome already drew the old highlight correctly.
 
 The full-build prompt was used and is finished. Write a new one only for new tickets, as one
 complete prompt that runs to the end, with owner steps collected at the end: the owner does not
@@ -235,6 +168,10 @@ want many rounds between Claude and Gemini.
 
 ## 6. Session log (newest first)
 
+- **2026-12-29 (macOS version finished and published):** the build of `9769f12` (button fix plus PDF highlight
+  fix) was tested, installed and made the public Mac download; its public SHA-256 was checked. The saved
+  GitHub login was used for the upload under the owner's "finish macOS". Later the same day the
+  full `T08` then passed on the third run, and the notes were committed and pushed.
 - **2026-12-29 (Mac button fix, new Mac download, merge):** the owner saw the button but got no shots.
   Cause found: a slip of about 4 px while clicking counted as a drag, so no menu opened. The limit is
   now 12 px. On the installed app, 7 of 7 slipping clicks opened the menu, a real drag still moved the

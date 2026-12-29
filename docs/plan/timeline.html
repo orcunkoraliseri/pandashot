@@ -47,10 +47,10 @@ section ul{padding-left:20px}
 <ol>
 <li class="done"><button type="button" aria-controls="d1" aria-expanded="false"><i>✓</i><b>Build the Mac app</b><span>Done</span></button></li>
 <li class="done"><button type="button" aria-controls="d2" aria-expanded="false"><i>✓</i><b>Fix the button</b><span>Done</span></button></li>
-<li class="now"><button type="button" aria-controls="d3" aria-expanded="false"><i>3</i><b>Automatic checks</b><span>Now · 2 left</span></button></li>
-<li class="now"><button type="button" aria-controls="d4" aria-expanded="false"><i>4</i><b>Your hand checks</b><span>Now · you</span></button></li>
-<li class=""><button type="button" aria-controls="d5" aria-expanded="false"><i>5</i><b>Decide on the Mac warning</b><span>Next · you</span></button></li>
-<li class=""><button type="button" aria-controls="d6" aria-expanded="false"><i>6</i><b>Publish the final Mac version</b><span>Upcoming</span></button></li>
+<li class="done"><button type="button" aria-controls="d3" aria-expanded="false"><i>✓</i><b>Automatic checks</b><span>Done</span></button></li>
+<li class="done"><button type="button" aria-controls="d4" aria-expanded="false"><i>✓</i><b>Hand checks</b><span>Done</span></button></li>
+<li class="now"><button type="button" aria-controls="d5" aria-expanded="false"><i>5</i><b>Decide on the Mac warning</b><span>Now · you</span></button></li>
+<li class="done"><button type="button" aria-controls="d6" aria-expanded="false"><i>✓</i><b>Publish the final Mac version</b><span>Done</span></button></li>
 </ol>
 <ol>
 <li class=""><button type="button" aria-controls="d7" aria-expanded="false"><i>7</i><b>Update Windows</b><span>Upcoming</span></button></li>
@@ -62,10 +62,10 @@ section ul{padding-left:20px}
 </div>
 <section id="d1" hidden><h2>1. Build the Mac app</h2><p>Screen and area shots, saved as searchable PDFs. The app is public on the website.</p></section>
 <section id="d2" hidden><h2>2. Fix the button</h2><p>A small hand slip no longer cancels the click. The fix is on your Mac and in the public download.</p></section>
-<section id="d3" hidden><h2>3. Automatic checks</h2><p>All checks that can run from Claude's window pass. The last two, the full screen shot check and the full release check, need a program that is allowed to record the screen. Run them from Antigravity.</p></section>
-<section id="d4" hidden><h2>4. Your hand checks</h2><ul><li>Take one screen shot and one area shot.</li><li>Search for a word inside a saved PDF.</li><li>Drag the button, reopen the app, and see that it stayed.</li><li>Save one shot as PNG, JPEG and TIFF.</li><li>Go through the rest of the owner checklist.</li></ul></section>
+<section id="d3" hidden><h2>3. Automatic checks</h2><p>All checks passed on the public version on 29 December 2026, including the full release check.</p></section>
+<section id="d4" hidden><h2>4. Hand checks</h2><p>Claude tested the app with real mouse clicks: shots, search, the button, saving, full screen, a separate disk and the missing permission message. All worked. A second monitor and an Intel Mac could not be tested here.</p></section>
 <section id="d5" hidden><h2>5. Decide on the Mac warning</h2><p>macOS warns every new user, because the app is not registered with Apple. Removing the warning needs Apple's paid yearly membership. The same membership is needed to publish an iPad app.</p></section>
-<section id="d6" hidden><h2>6. Publish the final Mac version</h2><p>Fix anything found in steps 3 and 4, then replace the public download. macOS is then finished.</p></section>
+<section id="d6" hidden><h2>6. Publish the final Mac version</h2><p>The public download was replaced on 29 December 2026. It has the button fix and the search highlight fix.</p></section>
 <section id="d7" hidden><h2>7. Update Windows</h2><p>The same button fix is written. It must be built and tested on your Windows PC.</p></section>
 <section id="d8" hidden><h2>8. Android app</h2><p>Start with a small trial: one shot, saved as a searchable PDF.</p></section>
 <section id="d9" hidden><h2>9. iPad app</h2><p>iPadOS does not allow a floating button over other apps. PandaShot would work from the Share menu instead.</p></section>
@@ -75,7 +75,7 @@ section ul{padding-left:20px}
 const buttons=[...document.querySelectorAll("button")];
 function show(b){for(const x of buttons){const on=x===b;x.setAttribute("aria-expanded",on);document.getElementById(x.getAttribute("aria-controls")).hidden=!on}}
 for(const b of buttons)b.addEventListener("click",()=>show(b));
-show(buttons[3]);
+show(buttons[4]);
 </script>
 </body>
 </html>

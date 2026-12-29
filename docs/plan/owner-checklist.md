@@ -7,7 +7,22 @@ No item below is marked passed by the agent unless explicitly confirmed by the o
 
 - **T00(c) (confirmed 2026-12-26):** The floating nonactivating panel stayed visible over a full-screen app while typing continued there.
 
+- **T06a, position only (confirmed 2026-12-29):** The Shot Button stays in the same place after quitting and reopening.
+
+## Tested by Claude on 2026-12-29 (not owner confirmation)
+
+Done with a real mouse on the source of `9769f12`, before final packaging. The owner has not confirmed these.
+
+- **T04:** the no-permission message.
+- **T04 and T05:** one Screen Shot and one Area Shot; **Esc** closes without a Shot.
+- **T06a and T06b:** dragging the button, its position after reopening, Turn Off and back, the toolbar, and full-screen Chrome.
+- **T07a and T07c:** **Save**, and **Save As…** in PNG, JPEG and TIFF.
+- **Fixes of 2026-12-27:** the button at the top of the screen, and saving to a separate disk (a FAT disk image, not a real USB stick).
+- **Not testable here:** a second monitor, a real Intel Mac, a real USB stick, macOS versions other than 13.5.2.
+
 ## Pending Owner Tests
+
+Items in the list above are still open here until the owner confirms them.
 
 ### T01 — System bar app
 - Open `PandaShot.app`. Confirm a small icon appears in the top macOS system bar, there is **no Dock icon**, and no window opens at start.
