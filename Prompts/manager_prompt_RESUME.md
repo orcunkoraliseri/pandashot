@@ -12,10 +12,9 @@ the plan. Old log entries move to `Prompts/archive/` when the log passes about 1
 > **What this is:** PandaShot a free, open-source screenshot tool whose output is
 > an accurate PDF. Terms are in `GLOSSARY.md`.
 >
-> **Where we are:** the Mac app is built and installed at `/Applications/PandaShot.app` with the
-> 2026-12-27 work: Save As in PDF, PNG, JPEG or TIFF, the preview closes after a successful Save
-> As, Settings when it is opened again, and fixes for the 10 code review findings. All of it is
-> committed and pushed to GitHub.
+> **Where we are:** the Mac and Windows versions are both built, public and on `main` (merge `0eebdcf`,
+> 2026-12-29). The Mac app at `/Applications/PandaShot.app` is the same program as the public download.
+> It has the fix for clicks on the Shot Button that slipped a few pixels and did nothing.
 >
 > **Repository:** `https://github.com/orcunkoraliseri/pandashot` (public). Everything is on `main`,
 > with a cleaned history (no Gmail address): commit only with the GitHub noreply address. GitHub
@@ -47,13 +46,13 @@ the plan. Old log entries move to `Prompts/archive/` when the log passes about 1
 > Donate window and the full push are done (Stripe's review result is not confirmed). The Mac download is live too. Next, in order:
 > 1 (done) Mac download; 2 (done) YouTube channel with one wide video and four Shorts, and X
 > (https://x.com/pandashotapp) with the same four Shorts; Facebook is on hold, see "How to reach people";
-> 3 **now:** the owner downloads the repository on a Windows PC and
-> continues there from this file; 4 plan and build the Windows version, see "Windows version"; 5 the website offers both Mac and Windows.
+> 3 (done) Windows version; 4 (done) the website offers both Mac and Windows; 5 **now:** the open
+> items in "Left to do" and in the Windows "Next steps".
 >
 > **How to reach people (parked by the owner, 2026-12-27): discuss later, decide nothing alone.**
 > The owner is not sure about Facebook, and is also wondering about TikTok and Instagram. Do not
 > create accounts or post there until this talk. The four vertical Shorts could be reused; they are
-> in `~/Desktop/PandaShot archive/`. Earlier ideas are in `docs/plan/launch-plan.md`.
+> in `~/Desktop/PandaShot/PandaShot archive/`. Earlier ideas are in `docs/plan/launch-plan.md`.
 > Owner's rule: promotion texts never say Mac-only; Windows and Linux are "planned".
 > Use the project's help Gmail for new accounts; the owner has it.
 >
@@ -62,27 +61,27 @@ the plan. Old log entries move to `Prompts/archive/` when the log passes about 1
 > needed: the signing certificate `pdfShot Local Dev` (a new name would reset the Mac permissions),
 > the code that copies settings from the old app, the two ignore rules, and history notes.
 >
-> **Mac download: live since 2026-12-27.** Release `v0.1.0` holds `PandaShot.dmg` (built from
-> `e218786`, SHA-256 `28cc4ef1099e9287c6cd5bf6ebf525ac893df271db60f00a5e4dab3426a81cff`); the live
-> button points to the latest release. Full T08 passed from Antigravity (PyCharm's terminal has no
-> Screen Recording permission). Not tried: a first install on another Mac with Apple's warning.
+> **Mac download: live since 2026-12-27, replaced 2026-12-29.** Release `v0.1.0` holds `PandaShot.dmg`
+> (code of `e917935`, SHA-256 `00cff51f216903eac7a6b63fc8edba507c37aa7e3dfc27ea1a4306fbd5ab4f67`); the
+> live button points to the latest release. The previous file is kept as
+> `dist-release/PandaShot-v0.1.0-27dec.dmg`. The full T08 passed on the previous file only, see
+> "Left to do". Not tried: a first install on another Mac with Apple's warning.
 > For a new release, keep the file name `PandaShot.dmg`, or the website button breaks.
 >
 > **Website:** https://pandashot.app (one screen, EN/TR/FR, owner approved). `FILES` in the page says which downloads are live.
 > The domain is bought (Porkbun); keep the `CNAME` file in the repository root. Still to check: trademark registers and the App Store.
 > Then the owner tests below and `docs/plan/launch-plan.md` (draft, to discuss).
 
-## Windows version (built, verified & pushed on branch `windows-milestone`, 2026-12-28)
+## Windows version (built, public and merged into `main`, 2026-12-29)
 
 Full plan and exact results live in `docs/plan/windows-milestone.md`, `docs/plan/windows-t00-results.md`,
-and `docs/plan/windows-owner-checklist.md`. Branch `windows-milestone` is committed and pushed to
-GitHub; on `main` only the web page changed.
+and `docs/plan/windows-owner-checklist.md`. The branch `windows-milestone` was merged into `main` on
+2026-12-29 and is kept as a spare. New work starts from `main`.
 
 **Website button and Windows download: live since 2026-12-29.** One download button follows the
 visitor's system: Windows gets `PandaShot-Setup.exe`, everything else gets `PandaShot.dmg`; a small
 link switches to the other version. Text and install steps change too, in EN/TR/FR. Release `v0.1.0`
-now holds the Mac file plus both Windows files (public downloads verified by SHA-256). Only
-`index.html` was put on `main`; the Windows app code is still only on `windows-milestone`. For a new
+now holds the Mac file plus both Windows files (public downloads verified by SHA-256). For a new
 release keep all three file names, or the website buttons break. `gh` is not installed on this PC.
 
 - **Environment & toolchain:** Windows 11 Enterprise Build 26200 (64-bit, `IsAdmin = False`), single
@@ -124,16 +123,13 @@ release keep all three file names, or the website buttons break. `gh` is not ins
 - **IMP review:** `docs/plan/windows-imp-review-claude-opus-5-6.md` (AMBER, 12 findings) — all 12
   findings + dialog font leaks + folder picker exclusion fixed and re-verified on Windows.
 - **Not tested on real hardware:** second monitor (unit-tested only), HDR display, real Windows 10
-  2004, real macOS build & Mac checks (`T03a`, `T03b`, `T08` — NOT RUN until on a Mac), and
-  remaining owner manual eye/hand checklist items.
+  2004, and remaining owner manual eye/hand checklist items. Mac checks: see "Left to do".
 - **Next steps:**
   1. Complete remaining manual checks in `docs/plan/windows-owner-checklist.md` (light/dark taskbar
      tray icons, USB/network permanent-delete warning; F11 typing now also passes in `WT11`).
-  2. On macOS: pull `windows-milestone`, run `./scripts/build-tesseract.sh` (to stage
-     `fra.traineddata`), rebuild with `./src-tauri/build-signed.sh`, and run `cargo test`, `T03a`,
-     `T03b`, and `T08`.
-  3. When the Mac checks pass and the owner approves: merge `windows-milestone` -> `main`, then replace
-     `PandaShot.dmg` in the release with the new Mac build (update its SHA-256 in the notes).
+  2. The Windows Shot Button still treats a slip of more than 3 px as a drag, so the click does nothing
+     (`src-tauri/src/platform/windows/ui_panels.rs`, near line 1357). The Mac now uses 12 px. Change,
+     build and test it on a Windows PC, then replace both Windows files in the release.
   - Note: Unsigned Windows installer triggers Windows SmartScreen (**More info → Run anyway**).
 
 ## Left to do on the Mac milestone
@@ -147,6 +143,11 @@ release keep all three file names, or the website buttons break. `gh` is not ins
 4. Not testable here: a second monitor, a real Intel Mac, macOS versions other than 13.5.2.
 5. `T03a` draws random pages and sometimes fails: over 120 Turkish pages 99.6% of words were right,
    but 2 pages had no `İ` (`İstanbul` read as `istanbul`). Not caused by the 2026-12-27 changes.
+
+6. On the 2026-12-29 Mac build: 36 unit tests, `T02`, `T03a`, `T03b`, `T07b` and four `T08` parts
+   (cleanliness, binary, network, Rosetta) passed. The `T08` offline capture failed because the terminal
+   has no Screen Recording permission. NOT RUN: `T04`, `T05`, `T06a`, `T07a`, `T07c`, full `T08`.
+7. `T06b` fails: `README.md` has no note about system shortcuts that the app cannot detect. Not fixed.
 
 ## Running the checks
 
@@ -197,6 +198,7 @@ If this file and the plan disagree, the plan wins. Fix this file.
   the Desktop, then back into this project at the owner's request, to
   `PandaShot_private_samples/`, which `.gitignore` excludes. Never remove that rule, and never commit, upload, describe in reports or use as test fixtures. Gemini and IMP must
   not open them.
+- Create new folders inside the project folder, never on the Desktop.
 - Commit or push only when the owner asks. The GitHub repo is
   public: check for private details before every push.
 - "Done" needs the check output. OWNER steps can only be passed by the owner.
@@ -206,7 +208,7 @@ If this file and the plan disagree, the plan wins. Fix this file.
 ## 4. Roadmap
 
 1. Mac milestone: Area Shot and Screen Shot (done, `v0.1.0`).
-2. Windows (current), then Linux, update check, website with donations, public release.
+2. Windows (done), then Linux, update check, website with donations, public release.
 3. Browser extension with Document Shot: full Gmail emails and YouTube pages. Test early on
    those two; Chrome's debugger permission shows a warning.
 4. Android. 5. iOS, through Share, because iOS allows no floating button over other apps.
@@ -225,6 +227,12 @@ want many rounds between Claude and Gemini.
 
 ## 6. Session log (newest first)
 
+- **2026-12-29 (Mac button fix, new Mac download, merge):** the owner saw the button but got no shots.
+  Cause found: a slip of about 4 px while clicking counted as a drag, so no menu opened. The limit is
+  now 12 px. On the installed app, 7 of 7 slipping clicks opened the menu, a real drag still moved the
+  button, and Screen and Area each saved a PDF. This may not explain every past failure. The public Mac
+  file was replaced and `windows-milestone` was merged into `main`. The two media folders moved from the
+  Desktop into the project (git-ignored).
 - **2026-12-29 (full Windows recheck):** 43/43 unit tests, and `WT01`–`WT07c`, `WT09`, `WT10` passed
   against the packaged portable app; the owner's settings were unchanged. Added
   `checks/win_t11_fullscreen_input.py` (`WT11`: real mouse and keyboard over F11 Chrome), passed with

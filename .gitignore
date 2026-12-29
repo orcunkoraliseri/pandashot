@@ -37,3 +37,7 @@ checks/build/
 
 # Python cache
 __pycache__/
+
+# Private media folders: never publish
+/PandaShot archive/
+/PandaShot Twitter/
