@@ -597,9 +597,12 @@ pub fn begin_area_shot() {
     #[cfg(target_os = "macos")]
     {
         let backend = MacosCaptureBackend::bundled(None);
-        if let Ok(monitors) = backend.list_monitors() {
+        let picked = backend.list_monitors().and_then(|monitors| {
             let (px, py) = backend.pointer_location().unwrap_or((0.0, 0.0));
-            if let Some(mon) = select_monitor_for_point(&monitors, px, py) {
+            select_monitor_for_point(&monitors, px, py).ok_or(crate::capture::CaptureError::NoMonitor)
+        });
+        match picked {
+            Ok(mon) => {
                 *AREA_MONITOR.lock().unwrap() = Some(mon.id);
                 native::show_area_overlay(
                     mon.origin_x,
@@ -609,6 +612,8 @@ pub fn begin_area_shot() {
                     on_area_selected,
                 );
             }
+            // Say so: a click that does nothing looks like a broken app.
+            Err(err) => native::show_error(&err.user_message(), false),
         }
     }
     #[cfg(target_os = "windows")]

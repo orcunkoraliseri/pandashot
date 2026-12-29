@@ -115,6 +115,18 @@ def main() -> int:
                     f"last_mode did not persist: {st_re['ui']}"
                 )
             print("last_mode persistence PASS ('area').")
+
+            # A reused panel can get stuck on another desktop, so each opening needs a new one.
+            first_wid = int(st_re["ui"]["toolbar_window_id"])
+            client.send({"action": "close_toolbar"})
+            client.send({"action": "open_toolbar"})
+            time.sleep(0.25)
+            second_wid = int(client.send({"action": "get_state"})["ui"]["toolbar_window_id"])
+            if second_wid == first_wid:
+                raise RuntimeError("The toolbar reused its old window.")
+            if gc.get_window_layer(second_wid, gc.BUNDLE_ID) is None:
+                raise RuntimeError("The reopened toolbar is not on screen.")
+            print("Reopened toolbar PASS (new window, on screen).")
             client.quit()
         finally:
             client.quit()

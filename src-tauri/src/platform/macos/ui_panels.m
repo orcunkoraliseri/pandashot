@@ -255,6 +255,54 @@ static const CGFloat kDragStartDistance = 12.0;
 }
 @end
 
+// macOS can leave a hidden panel stuck on one desktop: it then opens out of sight while another
+// app is full screen, and setting its behavior again does not help. A new panel always joins every
+// desktop, so our panels are made again each time they are shown.
+static void discard_panel(NSPanel *__strong *panel) {
+    [*panel orderOut:nil];
+    *panel = nil;
+}
+
+static void place_shot_button(NSRect frame) {
+    discard_panel(&g_shot_button);
+    PandaShotFloatingPanel *p = [[PandaShotFloatingPanel alloc]
+        initWithContentRect:frame
+        styleMask:(NSWindowStyleMaskBorderless | NSWindowStyleMaskNonactivatingPanel)
+        backing:NSBackingStoreBuffered
+        defer:NO];
+    [p setFloatingPanel:YES];
+    [p setHidesOnDeactivate:NO];
+    [p setWorksWhenModal:YES];
+    [p setOpaque:NO];
+    [p setHasShadow:YES];
+    [p setBackgroundColor:[NSColor clearColor]];
+    [p setLevel:(NSWindowLevel)CGWindowLevelForKey(kCGStatusWindowLevelKey)];
+    [p setCollectionBehavior:
+        NSWindowCollectionBehaviorCanJoinAllSpaces
+        | NSWindowCollectionBehaviorFullScreenAuxiliary
+        | NSWindowCollectionBehaviorStationary
+        | NSWindowCollectionBehaviorIgnoresCycle];
+    PandaShotButtonView *view = [[PandaShotButtonView alloc] initWithFrame:NSMakeRect(0, 0, 52, 52)];
+    [p setContentView:view];
+    g_shot_button = p;
+    [g_shot_button orderFrontRegardless];
+}
+
+// The Shot Button stays open for days, so check it whenever the desktop changes.
+static void heal_shot_button_on_space_change(void) {
+    static id observer = nil;
+    if (observer) return;
+    observer = [[[NSWorkspace sharedWorkspace] notificationCenter]
+        addObserverForName:NSWorkspaceActiveSpaceDidChangeNotification
+        object:nil queue:[NSOperationQueue mainQueue]
+        usingBlock:^(NSNotification *note) {
+            (void)note;
+            if (g_shot_button.isVisible && !g_shot_button.isOnActiveSpace && NSEvent.pressedMouseButtons == 0) {
+                place_shot_button(g_shot_button.frame);
+            }
+        }];
+}
+
 void pandashot_mac_set_shot_button(
     int visible,
     double x,
@@ -273,32 +321,8 @@ void pandashot_mac_set_shot_button(
             }
             return;
         }
-        NSRect frame = NSMakeRect(x, y, 52, 52);
-        if (!g_shot_button) {
-            PandaShotFloatingPanel *p = [[PandaShotFloatingPanel alloc]
-                initWithContentRect:frame
-                styleMask:(NSWindowStyleMaskBorderless | NSWindowStyleMaskNonactivatingPanel)
-                backing:NSBackingStoreBuffered
-                defer:NO];
-            [p setFloatingPanel:YES];
-            [p setHidesOnDeactivate:NO];
-            [p setWorksWhenModal:YES];
-            [p setOpaque:NO];
-            [p setHasShadow:YES];
-            [p setBackgroundColor:[NSColor clearColor]];
-            [p setLevel:(NSWindowLevel)CGWindowLevelForKey(kCGStatusWindowLevelKey)];
-            [p setCollectionBehavior:
-                NSWindowCollectionBehaviorCanJoinAllSpaces
-                | NSWindowCollectionBehaviorFullScreenAuxiliary
-                | NSWindowCollectionBehaviorStationary
-                | NSWindowCollectionBehaviorIgnoresCycle];
-            PandaShotButtonView *view = [[PandaShotButtonView alloc] initWithFrame:NSMakeRect(0, 0, 52, 52)];
-            [p setContentView:view];
-            g_shot_button = p;
-        } else {
-            [g_shot_button setFrame:frame display:YES];
-        }
-        [g_shot_button orderFrontRegardless];
+        place_shot_button(NSMakeRect(x, y, 52, 52));
+        heal_shot_button_on_space_change();
     };
     if ([NSThread isMainThread]) work();
     else dispatch_sync(dispatch_get_main_queue(), work);
@@ -369,62 +393,59 @@ void pandashot_mac_show_toolbar(
         if (![g_tb_selected isEqualToString:@"area"]) g_tb_selected = @"screen";
 
         NSRect frame = NSMakeRect(x, y, 200, 50);
-        if (!g_toolbar) {
-            g_tb_target = [[PandaShotToolbarTarget alloc] init];
-            PandaShotFloatingPanel *p = [[PandaShotFloatingPanel alloc]
-                initWithContentRect:frame
-                styleMask:(NSWindowStyleMaskBorderless | NSWindowStyleMaskNonactivatingPanel)
-                backing:NSBackingStoreBuffered
-                defer:NO];
-            [p setFloatingPanel:YES];
-            [p setHidesOnDeactivate:NO];
-            [p setWorksWhenModal:YES];
-            [p setOpaque:NO];
-            [p setHasShadow:YES];
-            [p setBackgroundColor:[NSColor clearColor]];
-            [p setLevel:(NSWindowLevel)CGWindowLevelForKey(kCGStatusWindowLevelKey)];
-            [p setCollectionBehavior:
-                NSWindowCollectionBehaviorCanJoinAllSpaces
-                | NSWindowCollectionBehaviorFullScreenAuxiliary
-                | NSWindowCollectionBehaviorStationary
-                | NSWindowCollectionBehaviorIgnoresCycle];
+        discard_panel(&g_toolbar);
+        g_tb_target = [[PandaShotToolbarTarget alloc] init];
+        PandaShotFloatingPanel *p = [[PandaShotFloatingPanel alloc]
+            initWithContentRect:frame
+            styleMask:(NSWindowStyleMaskBorderless | NSWindowStyleMaskNonactivatingPanel)
+            backing:NSBackingStoreBuffered
+            defer:NO];
+        [p setFloatingPanel:YES];
+        [p setHidesOnDeactivate:NO];
+        [p setWorksWhenModal:YES];
+        [p setOpaque:NO];
+        [p setHasShadow:YES];
+        [p setBackgroundColor:[NSColor clearColor]];
+        [p setLevel:(NSWindowLevel)CGWindowLevelForKey(kCGStatusWindowLevelKey)];
+        [p setCollectionBehavior:
+            NSWindowCollectionBehaviorCanJoinAllSpaces
+            | NSWindowCollectionBehaviorFullScreenAuxiliary
+            | NSWindowCollectionBehaviorStationary
+            | NSWindowCollectionBehaviorIgnoresCycle];
 
-            NSView *bg = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, 200, 50)];
-            [bg setWantsLayer:YES];
-            bg.layer.backgroundColor = [NSColor colorWithCalibratedRed:0.10 green:0.12 blue:0.16 alpha:0.95].CGColor;
-            bg.layer.cornerRadius = 12;
-            bg.layer.borderWidth = 1;
-            bg.layer.borderColor = [NSColor colorWithCalibratedWhite:1.0 alpha:0.25].CGColor;
+        NSView *bg = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, 200, 50)];
+        [bg setWantsLayer:YES];
+        bg.layer.backgroundColor = [NSColor colorWithCalibratedRed:0.10 green:0.12 blue:0.16 alpha:0.95].CGColor;
+        bg.layer.cornerRadius = 12;
+        bg.layer.borderWidth = 1;
+        bg.layer.borderColor = [NSColor colorWithCalibratedWhite:1.0 alpha:0.25].CGColor;
 
-            NSButton *areaBtn = [[NSButton alloc] initWithFrame:NSMakeRect(10, 9, 86, 32)];
-            [areaBtn setTitle:@"Area"];
-            [areaBtn setBordered:NO];
-            [areaBtn setWantsLayer:YES];
-            areaBtn.layer.cornerRadius = 8;
-            areaBtn.contentTintColor = [NSColor whiteColor];
-            areaBtn.font = [NSFont systemFontOfSize:13 weight:NSFontWeightSemibold];
-            areaBtn.target = g_tb_target;
-            areaBtn.action = @selector(pickArea:);
-            [bg addSubview:areaBtn];
-            g_tb_area_btn = areaBtn;
+        NSButton *areaBtn = [[NSButton alloc] initWithFrame:NSMakeRect(10, 9, 86, 32)];
+        [areaBtn setTitle:@"Area"];
+        [areaBtn setBordered:NO];
+        [areaBtn setWantsLayer:YES];
+        areaBtn.layer.cornerRadius = 8;
+        areaBtn.contentTintColor = [NSColor whiteColor];
+        areaBtn.font = [NSFont systemFontOfSize:13 weight:NSFontWeightSemibold];
+        areaBtn.target = g_tb_target;
+        areaBtn.action = @selector(pickArea:);
+        [bg addSubview:areaBtn];
+        g_tb_area_btn = areaBtn;
 
-            NSButton *screenBtn = [[NSButton alloc] initWithFrame:NSMakeRect(104, 9, 86, 32)];
-            [screenBtn setTitle:@"Screen"];
-            [screenBtn setBordered:NO];
-            [screenBtn setWantsLayer:YES];
-            screenBtn.layer.cornerRadius = 8;
-            screenBtn.contentTintColor = [NSColor whiteColor];
-            screenBtn.font = [NSFont systemFontOfSize:13 weight:NSFontWeightSemibold];
-            screenBtn.target = g_tb_target;
-            screenBtn.action = @selector(pickScreen:);
-            [bg addSubview:screenBtn];
-            g_tb_screen_btn = screenBtn;
+        NSButton *screenBtn = [[NSButton alloc] initWithFrame:NSMakeRect(104, 9, 86, 32)];
+        [screenBtn setTitle:@"Screen"];
+        [screenBtn setBordered:NO];
+        [screenBtn setWantsLayer:YES];
+        screenBtn.layer.cornerRadius = 8;
+        screenBtn.contentTintColor = [NSColor whiteColor];
+        screenBtn.font = [NSFont systemFontOfSize:13 weight:NSFontWeightSemibold];
+        screenBtn.target = g_tb_target;
+        screenBtn.action = @selector(pickScreen:);
+        [bg addSubview:screenBtn];
+        g_tb_screen_btn = screenBtn;
 
-            [p setContentView:bg];
-            g_toolbar = p;
-        } else {
-            [g_toolbar setFrame:frame display:YES];
-        }
+        [p setContentView:bg];
+        g_toolbar = p;
         update_toolbar_selection_style();
         [g_toolbar orderFrontRegardless];
 
@@ -692,77 +713,74 @@ void pandashot_mac_show_preview(
         g_preview_pdf_path = pdf_path ? [NSString stringWithUTF8String:pdf_path] : @"";
 
         NSRect frame = NSMakeRect(x, y, 456, 210);
-        if (!g_preview) {
-            g_preview_target = [[PandaShotPreviewTarget alloc] init];
-            PandaShotPreviewPanel *p = [[PandaShotPreviewPanel alloc]
-                initWithContentRect:frame
-                styleMask:(NSWindowStyleMaskBorderless | NSWindowStyleMaskNonactivatingPanel)
-                backing:NSBackingStoreBuffered
-                defer:NO];
-            [p setFloatingPanel:YES];
-            [p setHidesOnDeactivate:NO];
-            [p setOpaque:NO];
-            [p setHasShadow:YES];
-            [p setBackgroundColor:[NSColor clearColor]];
-            [p setLevel:(NSWindowLevel)CGWindowLevelForKey(kCGStatusWindowLevelKey)];
-            [p setCollectionBehavior:
-                NSWindowCollectionBehaviorCanJoinAllSpaces
-                | NSWindowCollectionBehaviorFullScreenAuxiliary
-                | NSWindowCollectionBehaviorStationary
-                | NSWindowCollectionBehaviorIgnoresCycle];
+        discard_panel(&g_preview);
+        g_preview_target = [[PandaShotPreviewTarget alloc] init];
+        PandaShotPreviewPanel *p = [[PandaShotPreviewPanel alloc]
+            initWithContentRect:frame
+            styleMask:(NSWindowStyleMaskBorderless | NSWindowStyleMaskNonactivatingPanel)
+            backing:NSBackingStoreBuffered
+            defer:NO];
+        [p setFloatingPanel:YES];
+        [p setHidesOnDeactivate:NO];
+        [p setOpaque:NO];
+        [p setHasShadow:YES];
+        [p setBackgroundColor:[NSColor clearColor]];
+        [p setLevel:(NSWindowLevel)CGWindowLevelForKey(kCGStatusWindowLevelKey)];
+        [p setCollectionBehavior:
+            NSWindowCollectionBehaviorCanJoinAllSpaces
+            | NSWindowCollectionBehaviorFullScreenAuxiliary
+            | NSWindowCollectionBehaviorStationary
+            | NSWindowCollectionBehaviorIgnoresCycle];
 
-            PandaShotPreviewView *bg = [[PandaShotPreviewView alloc] initWithFrame:NSMakeRect(0, 0, 456, 210)];
-            [bg setWantsLayer:YES];
-            bg.layer.backgroundColor = [NSColor colorWithCalibratedRed:0.12 green:0.14 blue:0.18 alpha:0.96].CGColor;
-            bg.layer.cornerRadius = 12;
-            bg.layer.borderWidth = 1;
-            bg.layer.borderColor = [NSColor colorWithCalibratedWhite:1.0 alpha:0.25].CGColor;
+        PandaShotPreviewView *bg = [[PandaShotPreviewView alloc] initWithFrame:NSMakeRect(0, 0, 456, 210)];
+        [bg setWantsLayer:YES];
+        bg.layer.backgroundColor = [NSColor colorWithCalibratedRed:0.12 green:0.14 blue:0.18 alpha:0.96].CGColor;
+        bg.layer.cornerRadius = 12;
+        bg.layer.borderWidth = 1;
+        bg.layer.borderColor = [NSColor colorWithCalibratedWhite:1.0 alpha:0.25].CGColor;
 
-            NSImageView *thumb = [[NSImageView alloc] initWithFrame:NSMakeRect(12, 86, 432, 112)];
-            thumb.imageScaling = NSImageScaleProportionallyUpOrDown;
-            [bg addSubview:thumb];
-            g_preview_thumb = thumb;
+        NSImageView *thumb = [[NSImageView alloc] initWithFrame:NSMakeRect(12, 86, 432, 112)];
+        thumb.imageScaling = NSImageScaleProportionallyUpOrDown;
+        [bg addSubview:thumb];
+        g_preview_thumb = thumb;
 
-            NSTextField *nameField = [[NSTextField alloc] initWithFrame:NSMakeRect(12, 56, 432, 24)];
-            nameField.editable = NO;
-            nameField.selectable = NO;
-            nameField.bordered = YES;
-            nameField.textColor = [NSColor whiteColor];
-            nameField.backgroundColor = [NSColor colorWithCalibratedWhite:0.18 alpha:1.0];
-            nameField.delegate = g_preview_target;
-            nameField.lineBreakMode = NSLineBreakByTruncatingMiddle;
-            [bg addSubview:nameField];
-            g_preview_name_field = nameField;
+        NSTextField *nameField = [[NSTextField alloc] initWithFrame:NSMakeRect(12, 56, 432, 24)];
+        nameField.editable = NO;
+        nameField.selectable = NO;
+        nameField.bordered = YES;
+        nameField.textColor = [NSColor whiteColor];
+        nameField.backgroundColor = [NSColor colorWithCalibratedWhite:0.18 alpha:1.0];
+        nameField.delegate = g_preview_target;
+        nameField.lineBreakMode = NSLineBreakByTruncatingMiddle;
+        [bg addSubview:nameField];
+        g_preview_name_field = nameField;
 
-            NSTextField *warnLabel = [[NSTextField alloc] initWithFrame:NSMakeRect(12, 38, 432, 16)];
-            warnLabel.editable = NO;
-            warnLabel.bordered = NO;
-            warnLabel.drawsBackground = NO;
-            warnLabel.textColor = [NSColor systemYellowColor];
-            warnLabel.font = [NSFont systemFontOfSize:10];
-            warnLabel.lineBreakMode = NSLineBreakByTruncatingTail;
-            [bg addSubview:warnLabel];
-            g_preview_warn_label = warnLabel;
+        NSTextField *warnLabel = [[NSTextField alloc] initWithFrame:NSMakeRect(12, 38, 432, 16)];
+        warnLabel.editable = NO;
+        warnLabel.bordered = NO;
+        warnLabel.drawsBackground = NO;
+        warnLabel.textColor = [NSColor systemYellowColor];
+        warnLabel.font = [NSFont systemFontOfSize:10];
+        warnLabel.lineBreakMode = NSLineBreakByTruncatingTail;
+        [bg addSubview:warnLabel];
+        g_preview_warn_label = warnLabel;
 
-            NSArray<NSString *> *titles = @[@"Open", @"Save", @"Save As…", @"Rename", @"Copy", @"Delete"];
-            SEL sels[6] = { @selector(doOpen:), @selector(doSave:), @selector(doSaveAs:), @selector(doRename:), @selector(doCopy:), @selector(doDelete:) };
-            const CGFloat widths[6] = { 62, 60, 88, 74, 62, 70 };
-            CGFloat btnX = 12;
-            for (int i = 0; i < 6; i++) {
-                NSButton *btn = [[NSButton alloc] initWithFrame:NSMakeRect(btnX, 8, widths[i], 26)];
-                btnX += widths[i] + 3;
-                [btn setTitle:titles[i]];
-                btn.bezelStyle = NSBezelStyleRounded;
-                btn.target = g_preview_target;
-                btn.action = sels[i];
-                [bg addSubview:btn];
-            }
-
-            [p setContentView:bg];
-            g_preview = p;
-        } else {
-            [g_preview setFrame:frame display:YES];
+        NSArray<NSString *> *titles = @[@"Open", @"Save", @"Save As…", @"Rename", @"Copy", @"Delete"];
+        SEL sels[6] = { @selector(doOpen:), @selector(doSave:), @selector(doSaveAs:), @selector(doRename:), @selector(doCopy:), @selector(doDelete:) };
+        const CGFloat widths[6] = { 62, 60, 88, 74, 62, 70 };
+        CGFloat btnX = 12;
+        for (int i = 0; i < 6; i++) {
+            NSButton *btn = [[NSButton alloc] initWithFrame:NSMakeRect(btnX, 8, widths[i], 26)];
+            btnX += widths[i] + 3;
+            [btn setTitle:titles[i]];
+            btn.bezelStyle = NSBezelStyleRounded;
+            btn.target = g_preview_target;
+            btn.action = sels[i];
+            [bg addSubview:btn];
         }
+
+        [p setContentView:bg];
+        g_preview = p;
 
         if (g_preview_pdf_path.length > 0) {
             [g_preview_name_field setStringValue:[g_preview_pdf_path lastPathComponent]];
