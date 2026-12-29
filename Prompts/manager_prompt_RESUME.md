@@ -147,6 +147,11 @@ release keep all three file names, or the website buttons break. `gh` is not ins
 5. Apple fee: the owner decided on 2026-12-29 to wait until the iPad app starts. Do not ask again before then.
    Next: Windows build and test (see the Windows section), then Android, iPadOS and
    marketing (Instagram, TikTok). Simple plan: `docs/plan/timeline.html`. Optional: IMP code review.
+6. Later idea (owner, 2026-12-29), not before Windows is finished: **AI summary of a PDF**. Proposed shape, not
+   final: an optional "Summarize" button after a Shot, mainly for long Chrome pages; a small language model on the
+   user's own computer, nothing sent online; the model is a separate optional download (often 1 GB or more); the
+   result is a second PDF marked "AI summary" and the original PDF never changes. First step is only a trial: 10
+   long pages in English, Turkish and French, checked for mistakes and invented facts. Build only if it is good enough.
 
 **Test results, 2026-12-29, build of `9769f12`:**
 
