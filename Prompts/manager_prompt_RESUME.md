@@ -47,8 +47,21 @@ the plan. Old log entries move to `Prompts/archive/` when the log passes about 1
 > Donate window and the full push are done (Stripe's review result is not confirmed). The Mac download is live too. Next, in order:
 > 1 (done) Mac download; 2 (done) YouTube channel with one wide video and four Shorts, and X
 > (https://x.com/pandashotapp) with the same four Shorts; Facebook is on hold, see "How to reach people";
-> 3 (done) Windows version; 4 (done) the website offers both Mac and Windows; 5 **now:** the open
+> 3 (done) Windows version; 4 (done) the website offers both Mac and Windows; 5 the open
 > items in "Left to do" and in the Windows "Next steps".
+>
+> **Now (2026-12-29, night), in this order:**
+> 1. **Shorts 5 to 8 (owner, in Gemini):** one folder each on the owner's Mac Desktop (`PandaShot Short 5 - whole
+>    page`, `6 - only the email`, `7 - stays with you`, `8 - find the word`), with `prompt.md`, two pictures and
+>    `post.md` (caption, titles, posts). 7 and 8 can be posted when ready. Hold 5 and 6 until the Chrome add-on is public.
+> 2. **Windows update:** see "Next steps" in the Windows section, item 0.
+> 3. **Chrome Web Store:** the fee is paid, the draft is filled in and the contact email is verified. The draft is
+>    under the publisher whose ID starts with `835d49ce`; a second, empty publisher exists by mistake, so never
+>    upload there. After the Windows update is public: put Windows back in the test instructions (they now say
+>    Mac only), then the owner clicks "Submit for review". Expect a slower review, because of the access to all sites.
+> 4. **Then Android.** The iPad app and its yearly Apple fee still wait.
+>
+> Small open item: the website says the app reads English and Turkish; it also reads French. Ask the owner first.
 >
 > **How to reach people (parked by the owner, 2026-12-27): discuss later, decide nothing alone.**
 > The owner is not sure about Facebook, and is also wondering about TikTok and Instagram. Do not
@@ -125,6 +138,14 @@ release keep all three file names, or the website buttons break. `gh` is not ins
 - **Not tested on real hardware:** second monitor (unit-tested only), HDR display, real Windows 10
   2004, and remaining owner manual eye/hand checklist items. Mac checks: see "Left to do".
 - **Next steps:**
+  0. **Do this first: a new Windows build for the Chrome Web Store add-on.** The public Windows files only accept
+     our own add-on ID. The code on `main` also accepts the store ID `ielfefcfefnjceipiopmmdcjhgajocmp`
+     (`STORE_EXTENSION_ID` in `src-tauri/src/page_host.rs`), but it has not been built or tested on Windows.
+     Build it, run the Windows checks, and test Ctrl+P in Chrome (`checks/webpage/run.mjs` uses our own ID). For
+     the store ID, start the app with `chrome-extension://<store ID>/` and check that it answers `hello`. Also
+     check that the installed app writes both IDs in its Chrome file. Show the owner the results and ask before
+     replacing the two Windows files in release `v0.1.0`; keep their names and update their SHA-256 there and here.
+     This build also brings item 2.
   1. Complete remaining manual checks in `docs/plan/windows-owner-checklist.md` (light/dark taskbar
      tray icons, USB/network permanent-delete warning; F11 typing now also passes in `WT11`).
   2. The Windows Shot Button now uses the Mac's 12 px limit, scaled by the screen (`is_shot_btn_drag` in
@@ -180,7 +201,7 @@ want many rounds between Claude and Gemini.
   ID.** Store package, pictures and texts are in `dist-release/chrome-store/`; the package has no "key". The
   privacy page is `privacy.html`. Website prices follow the language (pound, lira, euro). T08 passed on the second
   run: T03a uses random text, and about 1 French sample in 60 falls just under 95% (often "îlot"); the old and new
-  apps gave identical results on 60 samples. Next: contact email check, Windows, submit, then new Shorts.
+  apps gave identical results on 60 samples. Contact email verified. Next: see "Now" at the top.
 
 - **2026-12-29 (hidden menu fixed and published):** over a full-screen app the Shot Button's menu opened out
   of sight. macOS had stuck the reused panels on one desktop; setting their behavior again did not help, a new
