@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PandaShot timeline</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#F7F7F3,#111311);--card:light-dark(#fff,#181B19);--ink:light-dark(#181A18,#E9EBE6);--soft:light-dark(#5A6062,#A2AAA4);--line:light-dark(#D8DBD2,#2E3430);--done:light-dark(#2E6F4E,#6FC08E);--now:light-dark(#9A6408,#DFA33E)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,"Segoe UI",sans-serif}
+main{max-width:1240px;margin:0 auto;padding:40px 24px 64px}
+h1{font-size:28px;line-height:1.2;margin:0 0 4px}
+h2{font-size:18px;margin:0 0 8px}
+p{margin:0}
+.soft{color:var(--soft)}
+.scroll{overflow-x:auto;margin:32px 0 20px;padding-bottom:8px}
+.row{display:grid;grid-template-columns:6fr 4fr;min-width:1080px}
+.phase{font-weight:600;padding:0 0 14px 8px}
+ol{list-style:none;margin:0;padding:0;display:grid;grid-auto-flow:column;grid-auto-columns:1fr}
+.line li{position:relative}
+.line li::before{content:"";position:absolute;top:25px;left:0;right:0;height:2px;background:var(--line)}
+.line li.done::before{background:var(--done)}
+.line ol:first-child li:first-child::before{left:50%}
+.line ol:last-child li:last-child::before{right:50%}
+button{position:relative;width:100%;height:100%;padding:8px 6px 12px;border:1px solid transparent;border-radius:10px;background:none;color:inherit;font:inherit;font-size:15px;line-height:1.3;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}
+button:hover,button[aria-expanded=true]{border-color:var(--soft)}
+button:focus-visible{outline:2px solid var(--now);outline-offset:-2px}
+i{width:34px;height:34px;border-radius:50%;border:2px solid var(--soft);background:var(--bg);display:grid;place-items:center;font-style:normal;font-weight:600}
+.done i{background:var(--done);border-color:var(--done);color:var(--bg)}
+.now i{background:var(--now);border-color:var(--now);color:var(--bg)}
+b{font-weight:600}
+button span{color:var(--soft);font-size:14px;margin-top:auto}
+.done span{color:var(--done)}
+.now span{color:var(--now);font-weight:600}
+section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px 20px}
+section p,section ul{max-width:70ch;margin:0}
+section ul{padding-left:20px}
+</style>
+</head>
+<body>
+<main>
+<h1>PandaShot timeline</h1>
+<p class="soft">Updated 29 December 2026. Click a step for details.</p>
+<div class="scroll">
+<div class="row"><div class="phase">First: finish macOS</div><div class="phase">Then: other devices and marketing</div></div>
+<div class="row line">
+<ol>
+<li class="done"><button type="button" aria-controls="d1" aria-expanded="false"><i>✓</i><b>Build the Mac app</b><span>Done</span></button></li>
+<li class="done"><button type="button" aria-controls="d2" aria-expanded="false"><i>✓</i><b>Fix the button</b><span>Done</span></button></li>
+<li class="now"><button type="button" aria-controls="d3" aria-expanded="false"><i>3</i><b>Automatic checks</b><span>Now · 2 left</span></button></li>
+<li class="now"><button type="button" aria-controls="d4" aria-expanded="false"><i>4</i><b>Your hand checks</b><span>Now · you</span></button></li>
+<li class=""><button type="button" aria-controls="d5" aria-expanded="false"><i>5</i><b>Decide on the Mac warning</b><span>Next · you</span></button></li>
+<li class=""><button type="button" aria-controls="d6" aria-expanded="false"><i>6</i><b>Publish the final Mac version</b><span>Upcoming</span></button></li>
+</ol>
+<ol>
+<li class=""><button type="button" aria-controls="d7" aria-expanded="false"><i>7</i><b>Update Windows</b><span>Upcoming</span></button></li>
+<li class=""><button type="button" aria-controls="d8" aria-expanded="false"><i>8</i><b>Android app</b><span>Upcoming</span></button></li>
+<li class=""><button type="button" aria-controls="d9" aria-expanded="false"><i>9</i><b>iPad app</b><span>Upcoming</span></button></li>
+<li class=""><button type="button" aria-controls="d10" aria-expanded="false"><i>10</i><b>Marketing</b><span>Upcoming</span></button></li>
+</ol>
+</div>
+</div>
+<section id="d1" hidden><h2>1. Build the Mac app</h2><p>Screen and area shots, saved as searchable PDFs. The app is public on the website.</p></section>
+<section id="d2" hidden><h2>2. Fix the button</h2><p>A small hand slip no longer cancels the click. The fix is on your Mac and in the public download.</p></section>
+<section id="d3" hidden><h2>3. Automatic checks</h2><p>All checks that can run from Claude's window pass. The last two, the full screen shot check and the full release check, need a program that is allowed to record the screen. Run them from Antigravity.</p></section>
+<section id="d4" hidden><h2>4. Your hand checks</h2><ul><li>Take one screen shot and one area shot.</li><li>Search for a word inside a saved PDF.</li><li>Drag the button, reopen the app, and see that it stayed.</li><li>Save one shot as PNG, JPEG and TIFF.</li><li>Go through the rest of the owner checklist.</li></ul></section>
+<section id="d5" hidden><h2>5. Decide on the Mac warning</h2><p>macOS warns every new user, because the app is not registered with Apple. Removing the warning needs Apple's paid yearly membership. The same membership is needed to publish an iPad app.</p></section>
+<section id="d6" hidden><h2>6. Publish the final Mac version</h2><p>Fix anything found in steps 3 and 4, then replace the public download. macOS is then finished.</p></section>
+<section id="d7" hidden><h2>7. Update Windows</h2><p>The same button fix is written. It must be built and tested on your Windows PC.</p></section>
+<section id="d8" hidden><h2>8. Android app</h2><p>Start with a small trial: one shot, saved as a searchable PDF.</p></section>
+<section id="d9" hidden><h2>9. iPad app</h2><p>iPadOS does not allow a floating button over other apps. PandaShot would work from the Share menu instead.</p></section>
+<section id="d10" hidden><h2>10. Marketing</h2><p>Open the Instagram and TikTok accounts. First video, about 20 seconds: take a shot, then find a word in it. Name, bio and first post are already written for X and can be reused.</p></section>
+</main>
+<script>
+const buttons=[...document.querySelectorAll("button")];
+function show(b){for(const x of buttons){const on=x===b;x.setAttribute("aria-expanded",on);document.getElementById(x.getAttribute("aria-controls")).hidden=!on}}
+for(const b of buttons)b.addEventListener("click",()=>show(b));
+show(buttons[3]);
+</script>
+</body>
+</html>

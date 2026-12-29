@@ -127,9 +127,9 @@ release keep all three file names, or the website buttons break. `gh` is not ins
 - **Next steps:**
   1. Complete remaining manual checks in `docs/plan/windows-owner-checklist.md` (light/dark taskbar
      tray icons, USB/network permanent-delete warning; F11 typing now also passes in `WT11`).
-  2. The Windows Shot Button still treats a slip of more than 3 px as a drag, so the click does nothing
-     (`src-tauri/src/platform/windows/ui_panels.rs`, near line 1357). The Mac now uses 12 px. Change,
-     build and test it on a Windows PC, then replace both Windows files in the release.
+  2. The Windows Shot Button now uses the Mac's 12 px limit, scaled by the screen (`is_shot_btn_drag` in
+     `src-tauri/src/platform/windows/ui_panels.rs`). On the Mac it was only type-checked for Windows and its
+     unit test passed. Build and test it on a Windows PC, then replace both Windows files in the release.
   - Note: Unsigned Windows installer triggers Windows SmartScreen (**More info → Run anyway**).
 
 ## Left to do on the Mac milestone
@@ -144,10 +144,12 @@ release keep all three file names, or the website buttons break. `gh` is not ins
 5. `T03a` draws random pages and sometimes fails: over 120 Turkish pages 99.6% of words were right,
    but 2 pages had no `İ` (`İstanbul` read as `istanbul`). Not caused by the 2026-12-27 changes.
 
-6. On the 2026-12-29 Mac build: 36 unit tests, `T02`, `T03a`, `T03b`, `T07b` and four `T08` parts
-   (cleanliness, binary, network, Rosetta) passed. The `T08` offline capture failed because the terminal
-   has no Screen Recording permission. NOT RUN: `T04`, `T05`, `T06a`, `T07a`, `T07c`, full `T08`.
-7. `T06b` fails: `README.md` has no note about system shortcuts that the app cannot detect. Not fixed.
+6. On the 2026-12-29 Mac build: 36 unit tests, `T02`, `T03a`, `T03b`, `T05`, `T06a`, `T06b`, `T07a`, `T07b`,
+   `T07c`, the dialog check and four `T08` parts (cleanliness, binary, network, Rosetta) passed (`T05`, `T06a`,
+   `T06b`, `T07a` and dialogs with `checks/selfref.py`). Still open: `T04` and the full `T08`. Both need Screen
+   Recording permission; `T04` with `selfref.py` stops at "Magenta test window not visible".
+7. Simple plan for the owner: `docs/plan/timeline.html`. Order asked on 2026-12-29: finish macOS first, then
+   Android, iPadOS and marketing (Instagram and TikTok accounts).
 
 ## Running the checks
 

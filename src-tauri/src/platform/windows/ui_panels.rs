@@ -1324,6 +1324,14 @@ fn update_shot_button(
     }
 }
 
+/// A hand slips a few pixels while clicking. Only a longer move is a drag (12 px at 100 % scale,
+/// the same as `kDragStartDistance` on the Mac).
+const SHOT_BTN_DRAG_START: f64 = 12.0;
+
+fn is_shot_btn_drag(dx: i32, dy: i32, scale: f64) -> bool {
+    f64::from(dx).hypot(f64::from(dy)) > SHOT_BTN_DRAG_START * scale
+}
+
 unsafe extern "system" fn shot_btn_wnd_proc(
     hwnd: HWND,
     msg: u32,
@@ -1354,7 +1362,7 @@ unsafe extern "system" fn shot_btn_wnd_proc(
                 let move_to = with_ui_state(|s| {
                     let dx = cur.x - s.shot_btn_drag_start_cursor.x;
                     let dy = cur.y - s.shot_btn_drag_start_cursor.y;
-                    if dx.abs() > 3 || dy.abs() > 3 {
+                    if is_shot_btn_drag(dx, dy, s.shot_btn_scale) {
                         s.shot_btn_did_drag = true;
                     }
                     if s.shot_btn_did_drag {
@@ -3764,6 +3772,16 @@ pub fn test_ui(what: &str) {
 #[cfg(test)]
 mod tests {
     use super::{clean_shell_path, load_icon_rgba, render_shot_button_bgra, shot_button_icon_rect};
+
+    #[test]
+    fn small_slip_is_a_click_and_long_move_is_a_drag() {
+        assert!(!super::is_shot_btn_drag(4, 4, 1.0));
+        assert!(!super::is_shot_btn_drag(-12, 0, 1.0));
+        assert!(super::is_shot_btn_drag(13, 0, 1.0));
+        assert!(super::is_shot_btn_drag(-10, 10, 1.0));
+        assert!(!super::is_shot_btn_drag(20, 0, 2.0));
+        assert!(super::is_shot_btn_drag(25, 0, 2.0));
+    }
 
     #[test]
     fn clean_shell_path_handles_local_and_unc_paths() {
