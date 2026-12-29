@@ -3,6 +3,13 @@
 Only a person sitting at the Windows PC can pass these steps. Automated checks never mark them as
 passed. Tick each box only after trying it yourself.
 
+> **2026-12-29:** the new automated check `WT11` passed with real mouse and keyboard over full-screen
+> (F11) Chrome: Shot Button on top, typing, Ctrl+Alt+7, Enter, Esc, and Area Shot drags in all four
+> directions. The boxes below stay open until the owner tries them.
+
+> **2026-12-29:** the owner confirmed the idle tray icon looks fine on real dark and light
+> taskbars. The busy icon is still to confirm.
+
 ## WT01 — System tray start
 - [ ] Start PandaShot and confirm the tray icon is clearly visible on BOTH a **light** and a **dark** Windows taskbar theme (idle icon, and busy icon while taking a Shot), no window opens, and no taskbar button appears.
 - [ ] Open the tray menu and confirm **Quit** closes PandaShot cleanly.

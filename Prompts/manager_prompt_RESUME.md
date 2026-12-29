@@ -1,6 +1,6 @@
 # PandaShot Manager Prompt - session handover
 
-**Last updated:** 2026-12-28. Edit in place; never fork copies. Keep it short: details belong in
+**Last updated:** 2026-12-29. Edit in place; never fork copies. Keep it short: details belong in
 the plan. Old log entries move to `Prompts/archive/` when the log passes about 15 entries.
 
 > **START HERE (new session)**
@@ -68,7 +68,7 @@ the plan. Old log entries move to `Prompts/archive/` when the log passes about 1
 > Screen Recording permission). Not tried: a first install on another Mac with Apple's warning.
 > For a new release, keep the file name `PandaShot.dmg`, or the website button breaks.
 >
-> **Website:** https://pandashot.app (one screen, EN/TR/FR, owner approved). `RELEASED = true` in the page shows the download.
+> **Website:** https://pandashot.app (one screen, EN/TR/FR, owner approved). `FILES` in the page says which downloads are live.
 > The domain is bought (Porkbun); keep the `CNAME` file in the repository root. Still to check: trademark registers and the App Store.
 > Then the owner tests below and `docs/plan/launch-plan.md` (draft, to discuss).
 
@@ -76,7 +76,14 @@ the plan. Old log entries move to `Prompts/archive/` when the log passes about 1
 
 Full plan and exact results live in `docs/plan/windows-milestone.md`, `docs/plan/windows-t00-results.md`,
 and `docs/plan/windows-owner-checklist.md`. Branch `windows-milestone` is committed and pushed to
-GitHub; `main` and `index.html` remain untouched.
+GitHub; `main` (the live website) is untouched.
+
+**Website button (2026-12-29, on the branch only, not live):** one download button follows the
+visitor's system: Windows gets `PandaShot-Setup.exe`, everything else gets `PandaShot.dmg`; a small
+link switches to the other version. Text and install steps change too, in EN/TR/FR. In `index.html`,
+`FILES.win.live` is `false`, so the Windows button says "opens soon". **To go live:** upload
+`PandaShot-Setup.exe` and the portable zip to the latest GitHub release (keep `PandaShot.dmg` in it),
+set `FILES.win.live` to `true`, then put the page on `main`. `gh` is not installed on this PC.
 
 - **Environment & toolchain:** Windows 11 Enterprise Build 26200 (64-bit, `IsAdmin = False`), single
   1920 × 1200 SDR display at 150% scaling (`AICCP_V1_TPLCD_41C6_SDR.icm`), Rust `1.100.1`
@@ -121,14 +128,14 @@ GitHub; `main` and `index.html` remain untouched.
   remaining owner manual eye/hand checklist items.
 - **Next steps before publishing:**
   1. Complete remaining manual checks in `docs/plan/windows-owner-checklist.md` (light/dark taskbar
-     tray icons, F11 full-screen browser typing, USB/network permanent-delete warning).
+     tray icons, USB/network permanent-delete warning; F11 typing now also passes in `WT11`).
   2. On macOS: pull `windows-milestone`, run `./scripts/build-tesseract.sh` (to stage
      `fra.traineddata`), rebuild with `./src-tauri/build-signed.sh`, and run `cargo test`, `T03a`,
      `T03b`, and `T08`.
   3. When approved: merge `windows-milestone` -> `main`, create a combined macOS + Windows GitHub
      Release (keep `PandaShot.dmg` alongside `PandaShot-Setup.exe` and
      `PandaShot-Windows-Portable.zip` so the live website button keeps working), and update
-     `index.html`.
+     `index.html` (`FILES.win.live` to `true`).
   - Note: Unsigned Windows installer triggers Windows SmartScreen (**More info → Run anyway**).
 
 ## Left to do on the Mac milestone
@@ -178,7 +185,7 @@ Flow: Claude plans -> IMP checks the plan -> owner approves fixes -> Gemini buil
 | `docs/plan/t00-results.md` | Trial results and the macOS capture quirk |
 | `GLOSSARY.md` | Agreed terms only |
 | `Prompts/manager_prompt_RESUME.md` | This handover |
-| `Prompts/windows_imp_prompt.md` | Independent read-only IMP audit prompt for the Windows build |
+| `Prompts/archive/windows_imp_prompt.md` | Independent read-only IMP audit prompt for the Windows build |
 | `docs/plan/windows-milestone.md` | Windows milestone plan, decisions, and ticket statuses |
 | `docs/plan/windows-owner-checklist.md` | Windows manual checks for the owner |
 | `Prompts/archive/mac_milestone_imp_prompt.md` | IMP check of the plan (used 2026-12-26; describes the old T01 to T08) |
@@ -220,6 +227,15 @@ want many rounds between Claude and Gemini.
 
 ## 6. Session log (newest first)
 
+- **2026-12-29 (full Windows recheck):** 43/43 unit tests, and `WT01`–`WT07c`, `WT09`, `WT10` passed
+  against the packaged portable app; the owner's settings were unchanged. Added
+  `checks/win_t11_fullscreen_input.py` (`WT11`: real mouse and keyboard over F11 Chrome), passed with
+  0 pixel diffs. The installed app differs from the portable one only by Tauri's 3-byte installer
+  marker. `WT08` NOT RUN: it needs the owner's installed copy removed first (it passed on
+  2026-12-28). Owner confirmed the tray icon on real dark and light taskbars. USB/network delete, second monitor and HDR
+  still not tried. App code unchanged. Website download button now follows the visitor's system
+  (see "Website button"); rendered and checked as Windows (EN/TR/FR), Mac and iPhone. Committed and
+  pushed on `windows-milestone` at the owner's request; `main` unchanged.
 - **2026-12-28 (Shot Button visual fix, real install check & branch push):** Owner ran
   `PandaShot-Setup.exe` interactively and spotted that the Windows floating Shot Button looked
   square and pixelated (wrong macOS-style `100..924` crop on full-bleed `icon-source.png`,

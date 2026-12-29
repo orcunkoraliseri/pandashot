@@ -40,6 +40,7 @@ switch ($Ticket.ToUpperInvariant()) {
     "WT08"  { Run-Check "win_t08_release.py" }
     "WT09"  { Run-Check "win_t09_webpage.py" }
     "WT10"  { Run-Check "win_t10_i18n.py" }
+    "WT11"  { Run-Check "win_t11_fullscreen_input.py" }
     "ALL" {
         foreach ($s in @(
             "win_t01_app.py",
@@ -55,7 +56,8 @@ switch ($Ticket.ToUpperInvariant()) {
             "win_t07c_formats.py",
             "win_t08_release.py",
             "win_t09_webpage.py",
-            "win_t10_i18n.py"
+            "win_t10_i18n.py",
+            "win_t11_fullscreen_input.py"
         )) {
             Run-Check $s
         }
