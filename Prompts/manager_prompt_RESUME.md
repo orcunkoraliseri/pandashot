@@ -156,7 +156,7 @@ release keep all three file names, or the website buttons break. `gh` is not ins
      saving a page with the store add-on itself, because it is not public yet.
   1. Next time the owner is at the Windows PC: remaining manual checks in `docs/plan/windows-owner-checklist.md` (busy
      tray icon, USB/network permanent-delete warning; F11 typing now also passes in `WT11`).
-     Also `WT08` install and uninstall parts, not run on this build: they need the owner's copy removed first.
+     (done) The full `WT08`, with install and uninstall, passed on this build on 2026-12-29.
   2. (done) The 12 px Shot Button limit is in the public Windows files and passed `WT12`.
   - Note: Unsigned Windows installer triggers Windows SmartScreen (**More info → Run anyway**).
 
@@ -201,6 +201,10 @@ complete prompt that runs to the end, with owner steps collected at the end: the
 want many rounds between Claude and Gemini.
 
 ## 6. Session log (newest first)
+
+- **2026-12-29 (full Windows install check):** with the owner's OK, the installed copy was removed silently while
+  running (program, shortcuts and Chrome link gone; settings kept), the full `WT08` passed, and the same public
+  installer put the app back. Program and settings are identical to before. This replaces "NOT RUN" in the entry below.
 
 - **2026-12-29 (Windows build for the store add-on):** built from `main`. 44/44 unit tests; `WT01`-`WT07c` and
   `WT09`-`WT12` passed on the portable copy. New `WT12`: the app answers `hello` for both add-on IDs, a normal start
