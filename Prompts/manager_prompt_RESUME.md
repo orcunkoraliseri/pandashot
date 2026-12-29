@@ -1,6 +1,6 @@
 # PandaShot Manager Prompt - session handover
 
-**Last updated:** 2026-12-27. Edit in place; never fork copies. Keep it short: details belong in
+**Last updated:** 2026-12-29. Edit in place; never fork copies. Keep it short: details belong in
 the plan. Old log entries move to `Prompts/archive/` when the log passes about 15 entries.
 
 > **START HERE (new session)**
@@ -68,61 +68,73 @@ the plan. Old log entries move to `Prompts/archive/` when the log passes about 1
 > Screen Recording permission). Not tried: a first install on another Mac with Apple's warning.
 > For a new release, keep the file name `PandaShot.dmg`, or the website button breaks.
 >
-> **Website:** https://pandashot.app (one screen, EN/TR/FR, owner approved). `RELEASED = true` in the page shows the download.
+> **Website:** https://pandashot.app (one screen, EN/TR/FR, owner approved). `FILES` in the page says which downloads are live.
 > The domain is bought (Porkbun); keep the `CNAME` file in the repository root. Still to check: trademark registers and the App Store.
 > Then the owner tests below and `docs/plan/launch-plan.md` (draft, to discuss).
 
-## Windows version (next work; start here on the Windows PC)
+## Windows version (built, verified & pushed on branch `windows-milestone`, 2026-12-28)
 
-No Windows code exists and nothing was tried on Windows yet. The points below come from reading the
-code on 2026-12-27; "proposed" means not decided.
+Full plan and exact results live in `docs/plan/windows-milestone.md`, `docs/plan/windows-t00-results.md`,
+and `docs/plan/windows-owner-checklist.md`. Branch `windows-milestone` is committed and pushed to
+GitHub; on `main` only the web page changed.
 
-**First session on the PC**
-1. The folder comes from a ZIP (`pandashot-main`), so it has no Git connection. Install Git if it is
-   missing, then connect the folder before changing any file: `git init -b main`,
-   `git remote add origin https://github.com/orcunkoraliseri/pandashot.git`, `git fetch origin`,
-   `git reset origin/main` (keeps all files), `git branch -u origin/main`. `git status` should then
-   show no real changes; if it does, look before restoring anything. Set the commit address:
-   `git config user.email 31666573+orcunkoraliseri@users.noreply.github.com`.
-2. Install Node.js, Rust (MSVC version) and Visual Studio Build Tools with "Desktop development
-   with C++". Tauri also needs WebView2, normally already in Windows 11.
-3. Not in the ZIP, because git ignores them: private samples, the signing certificate, built
-   programs, and the text-reading program with its language files. The Mac chat history and memory
-   are not there either: this file is the whole handover.
-4. Agree the plan with the owner, write it as `docs/plan/windows-milestone.md`, then make one
-   complete Gemini prompt. Work on a branch: `main` is the live website.
+**Website button and Windows download: live since 2026-12-29.** One download button follows the
+visitor's system: Windows gets `PandaShot-Setup.exe`, everything else gets `PandaShot.dmg`; a small
+link switches to the other version. Text and install steps change too, in EN/TR/FR. Release `v0.1.0`
+now holds the Mac file plus both Windows files (public downloads verified by SHA-256). Only
+`index.html` was put on `main`; the Windows app code is still only on `windows-milestone`. For a new
+release keep all three file names, or the website buttons break. `gh` is not installed on this PC.
 
-**Can be reused:** PDF writing (`pdf_writer.rs`, `ttf_glyphless.rs`), images (`image_io.rs`),
-`preview_timer.rs`, `ui_state.rs`, the web windows in `src/`, and most of `shot.rs`, `cli.rs`,
-the extension.
-
-**Mac-only today, needs a Windows part**
-- Screen capture: `src-tauri/helper/CaptureHelper.swift`. Proposed: Windows Graphics Capture. It
-  must still leave out PandaShot's own windows.
-- Shot Button, toolbar, area selection, preview, shortcut: `src-tauri/src/platform/macos/*.m`,
-  called from `lib.rs` (about 50 Mac-only places). Move these behind one common interface first,
-  with the Mac checks still passing.
-- `naming.rs` does not compile on Windows: `localtime_r`, `renamex_np`, Unix file details, the
-  no-overwrite rules. It also needs Windows' forbidden file names and characters.
-- `settings.rs` uses `HOME` and `Library/Application Support`; Windows needs AppData and the real
-  Documents folder, which OneDrive may move.
-- `export.rs`: PNG, JPEG and TIFF saving uses macOS; elsewhere it only returns an error.
-- `page_host.rs` (Cmd+P in Chrome): on Windows, Chrome finds the app through the registry, and
-  the shortcut is Ctrl+P. Its PDF page check is Mac-only too.
-- Delete must go to the Recycle Bin; Copy must put the PDF file on the Windows clipboard.
-- Text reading: `scripts/build-tesseract.sh` builds for Mac only. Keep the same version and the
-  same English and Turkish files (pinned in that script).
-- `tauri.conf.json` builds only a Mac app: add an `.ico` icon and a Windows installer (proposed: NSIS).
-- Checks in `checks/` are mostly Mac-only. Plan Windows checks with the same pass rules.
-
-**Test early, because they can change the plan:** exact pixels at 125% and 150% screen scaling, two
-screens with different scaling, HDR screens, the floating button above full-screen apps, and that
-the chosen shortcut is free (the Mac default is Cmd+Shift+7; proposed Ctrl+Shift+7).
-
-**Risks to tell the owner:** without a paid signing certificate, Windows SmartScreen will warn new
-users. Keep the Mac file name `PandaShot.dmg` in every release, or the website button breaks;
-a release that holds only a Windows file would break it too. Offer Windows on the website only
-after a real download test.
+- **Environment & toolchain:** Windows 11 Enterprise Build 26200 (64-bit, `IsAdmin = False`), single
+  1920 × 1200 SDR display at 150% scaling (`AICCP_V1_TPLCD_41C6_SDR.icm`), Rust `1.100.1`
+  (`x86_64-pc-windows-gnu`), portable WinLibs MinGW-w64 and Cargo target cache under `%LOCALAPPDATA%`
+  (outside OneDrive).
+- **What passed (all automated checks after all 12 IMP fixes + Shot Button & preview visual fix):**
+  - `cargo test`: 43/43 passed (0 failed, 0 Rust warnings), including Shot Button rounded-corner,
+    anti-aliasing, and soft drop-shadow unit tests.
+  - `WT00`–`WT08` & `WT10`: static `tesseract.exe` (0 third-party DLLs), EN+TR+FR OCR (`eng+tur+fra` /
+    `fra+eng+tur`, 98–100% accuracy, 1.07s full-screen bench), WGC 0-diff capture + 150% DPI + exact
+    1,136-byte display ICC, `WDA_EXCLUDEFROMCAPTURE` (including folder picker), high-contrast
+    light/dark Windows tray icons, non-activating rounded Shot Button (full-bleed squircle with
+    premultiplied area-average downscaling and soft Gaussian drop shadow), compact toolbar (Area/Screen),
+    `Ctrl+Alt+7` conflict check, Post-Shot preview (crisp DPI-aware area-average thumbnail +
+    `HALFTONE` blitting, Open, Save, Save As in PDF/PNG/JPEG/TIFF at 144 dpi, Rename with Esc cancel
+    & failure note, Copy `CF_HDROP` with failure note, Delete to Recycle Bin with
+    `FOF_WANTNUKEWARNING` & UNC mapping, 6s timer verified with real mouse movement onto `Save`
+    button and off), `WM_DPICHANGED` & dialog font cleanup, Settings + `unsaved/` recovery,
+    single-instance reopen, full EN/TR/FR live UI switching with measured GDI label fit & translated
+    errors + installer language selector & `install-language.txt` handoff, bundled `LICENSE` &
+    `THIRD_PARTY.md` in NSIS install + portable zip, ownership-checked Chrome host uninstall cleanup,
+    existing-install guard in `WT08`, cleanliness + negative PDF test, zero network clients, silent
+    per-user NSIS install & live run, and `WT02`–`WT07c` + `WT10` against the packaged portable zip.
+  - `WT09`: Chrome `Ctrl+P` full web page saving verified in real Windows Chrome with ZERO picture
+    fallback (`long.html` 78 KB / 1,273 searchable chars, `inner.html` 31 KB / 501 searchable chars,
+    both sharp real-text vector PDFs, plus direct long-paragraph & negative tests).
+  - **Real install & installed-copy check:** Owner ran `PandaShot-Setup.exe` interactively (chose
+    Turkish, confirmed the fixed rounded Shot Button works). Automated checks `WT01`–`WT06a`,
+    `WT07b`, `WT09`, plus a dark-background Turkish & French visual + searchable PDF check passed
+    directly on the installed binary (`WT07a`, `WT07c`, `WT10` passed on the code-identical release
+    build without `install-language.txt`; `WT06b` and `WT08` were skipped while the installed app
+    was running).
+- **Built release artifacts (`dist-release/`, gitignored, unsigned):**
+  - `dist-release/PandaShot-Setup.exe` (11.03 MB, per-user NSIS installer with EN/TR/FR language
+    selector and bundled licences, no admin required) — SHA-256: `885f9fac35e7e147f956840fe796d5223a017ac8d3f8e97a62bce9714d181631`
+  - `dist-release/PandaShot-Windows-Portable.zip` (14.84 MB) —
+    SHA-256: `887a4d8a8dea97aa066420a7be4896d4e1a42bcfd2a2c6d583519617abf9aa3a`
+- **IMP review:** `docs/plan/windows-imp-review-claude-opus-5-6.md` (AMBER, 12 findings) — all 12
+  findings + dialog font leaks + folder picker exclusion fixed and re-verified on Windows.
+- **Not tested on real hardware:** second monitor (unit-tested only), HDR display, real Windows 10
+  2004, real macOS build & Mac checks (`T03a`, `T03b`, `T08` — NOT RUN until on a Mac), and
+  remaining owner manual eye/hand checklist items.
+- **Next steps:**
+  1. Complete remaining manual checks in `docs/plan/windows-owner-checklist.md` (light/dark taskbar
+     tray icons, USB/network permanent-delete warning; F11 typing now also passes in `WT11`).
+  2. On macOS: pull `windows-milestone`, run `./scripts/build-tesseract.sh` (to stage
+     `fra.traineddata`), rebuild with `./src-tauri/build-signed.sh`, and run `cargo test`, `T03a`,
+     `T03b`, and `T08`.
+  3. When the Mac checks pass and the owner approves: merge `windows-milestone` -> `main`, then replace
+     `PandaShot.dmg` in the release with the new Mac build (update its SHA-256 in the notes).
+  - Note: Unsigned Windows installer triggers Windows SmartScreen (**More info → Run anyway**).
 
 ## Left to do on the Mac milestone
 
@@ -152,8 +164,7 @@ after a real download test.
 
 ## Decisions waiting for the owner
 
-1. Windows: which Windows versions to support, and the default shortcut (see "Windows version").
-2. How to reach people: Facebook, TikTok, Instagram or others (parked, talk later).
+1. How to reach people: Facebook, TikTok, Instagram or others (parked, talk later).
 
 ## 1. Role
 
@@ -172,6 +183,9 @@ Flow: Claude plans -> IMP checks the plan -> owner approves fixes -> Gemini buil
 | `docs/plan/t00-results.md` | Trial results and the macOS capture quirk |
 | `GLOSSARY.md` | Agreed terms only |
 | `Prompts/manager_prompt_RESUME.md` | This handover |
+| `Prompts/archive/windows_imp_prompt.md` | Independent read-only IMP audit prompt for the Windows build |
+| `docs/plan/windows-milestone.md` | Windows milestone plan, decisions, and ticket statuses |
+| `docs/plan/windows-owner-checklist.md` | Windows manual checks for the owner |
 | `Prompts/archive/mac_milestone_imp_prompt.md` | IMP check of the plan (used 2026-12-26; describes the old T01 to T08) |
 | `Prompts/archive/imp_review_mac_milestone_deepseek-v4.1-flash-1214_2026-12-26.md` | Second IMP review. The first was pasted in chat only |
 
@@ -211,6 +225,61 @@ want many rounds between Claude and Gemini.
 
 ## 6. Session log (newest first)
 
+- **2026-12-29 (full Windows recheck):** 43/43 unit tests, and `WT01`–`WT07c`, `WT09`, `WT10` passed
+  against the packaged portable app; the owner's settings were unchanged. Added
+  `checks/win_t11_fullscreen_input.py` (`WT11`: real mouse and keyboard over F11 Chrome), passed with
+  0 pixel diffs. The installed app differs from the portable one only by Tauri's 3-byte installer
+  marker. `WT08` NOT RUN: it needs the owner's installed copy removed first (it passed on
+  2026-12-28). Owner confirmed the tray icon on real dark and light taskbars. USB/network delete, second monitor and HDR
+  still not tried. App code unchanged. Website download button now follows the visitor's system
+  (see "Website button"); rendered and checked as Windows (EN/TR/FR), Mac and iPhone. Committed and
+  pushed on `windows-milestone`. At the owner's request the Windows files were then added to release
+  `v0.1.0` and the new page was put on `main`. The owner downloaded the installer from the live
+  website: SHA-256 matches. Installing that download is not confirmed (installed files are still from
+  2026-12-28, same program); `WT02` and `WT03b` passed on the installed copy.
+- **2026-12-28 (Shot Button visual fix, real install check & branch push):** Owner ran
+  `PandaShot-Setup.exe` interactively and spotted that the Windows floating Shot Button looked
+  square and pixelated (wrong macOS-style `100..924` crop on full-bleed `icon-source.png`,
+  nearest-neighbor downscaling, and no drop shadow). Fixed `ui_panels.rs` to keep the full rounded
+  squircle, resample in premultiplied RGBA via exact area-average box filtering, render a soft
+  Gaussian drop shadow, and upgrade preview thumbnails to DPI-aware area-average + `HALFTONE`
+  blitting. Rebuilt `PandaShot-Setup.exe` (11.03 MB) and `PandaShot-Windows-Portable.zip` (14.84
+  MB); `cargo test` 43/43 passed. Owner reinstalled and confirmed the button works well; ran 12
+  automated checks (`WT01`–`WT06a`, `WT07b`, `WT09`, dark TR+FR visual/search check on installed
+  copy; `WT07a`, `WT07c`, `WT10` on code-identical release build; `WT06b`/`WT08` skipped while
+  installed app was running). Updated docs, verified privacy, and pushed `windows-milestone` to
+  GitHub (`main` and `index.html` untouched).
+- **2026-12-28 (All 12 IMP findings fixed & re-verified):** Fixed every P0/P1/P2 finding from
+  `docs/plan/windows-imp-review-claude-opus-5-6.md` plus dialog font leaks and folder-picker
+  exclusion: safe backup-based `ReplaceFileW` recovery (1175/1176/1177), `FOF_WANTNUKEWARNING` &
+  UNC delete path fix, WinRT white-composited PDF rendering + per-word font-width matching +
+  rescued score update (Chrome `Ctrl+P` now saves sharp real-text PDFs with zero fallback),
+  bundled `LICENSE` + expanded `THIRD_PARTY.md` in NSIS installer, Mac OCR `lang_spec`-only check
+  & `build-signed.sh`/`t03a_ocr.py` updates, high-contrast light/dark Windows tray icons, preview
+  child-button hover polling, `WM_DPICHANGED` & re-layout on show, full EN/TR/FR error
+  translations + honest `README.md`, Copy/Rename failure warnings + Esc cancel rename,
+  ownership-checked Chrome uninstall cleanup + `WT08` existing-install guard, and strengthened
+  `WT07a`/`WT09`/`WT10`. Rebuilt `PandaShot-Setup.exe` (11.03 MB) and
+  `PandaShot-Windows-Portable.zip` (14.84 MB). All 41 unit tests and `WT01`–`WT10` passed. Mac
+  checks (`T03a`, `T03b`, `T08`) and owner manual checklist steps remain NOT RUN. Not committed or
+  pushed.
+- **2026-12-28 (Windows multi-language, French OCR & IMP prompt):** Added full English/Turkish/French
+  interface support across tray, toolbar, preview, dialogs, and Settings, plus NSIS installer
+  language selector (`English`/`Türkçe`/`Français`) with `install-language.txt` handoff on first
+  launch, and bundled `fra.traineddata` 4.1.0 with language-prioritized OCR (`eng+tur+fra` /
+  `fra+eng+tur`). Re-packaged `dist-release/PandaShot-Setup.exe` (11.00 MB) and
+  `dist-release/PandaShot-Windows-Portable.zip` (14.81 MB). All 33 unit tests and `WT00`–`WT10`
+  (including `WT08` full packaged suite and `WT09` Chrome `Ctrl+P`) passed with 0 pixel diffs.
+  Prepared `Prompts/windows_imp_prompt.md` for independent LLM supervision. Not committed or pushed.
+- **2026-12-28 (Windows build):** Connected Windows PC folder to GitHub on branch
+  `windows-milestone` (`main` and `index.html` untouched), built static Windows Tesseract 5.5.0
+  (0 third-party DLLs), implemented full Windows desktop app + Chrome `Ctrl+P` support, and
+  packaged `dist-release/PandaShot-Setup.exe` (10.48 MB, per-user NSIS, no admin) and
+  `dist-release/PandaShot-Windows-Portable.zip` (14.24 MB). All 28 unit tests and every automated
+  check (`WT00`–`WT09`, including `WT08` full packaged suite and `WT09` Chrome `Ctrl+P`) passed
+  with 0 pixel diffs on Windows 11 Build 26200 at 150% scaling. Second monitor and HDR NOT TESTED
+  on real hardware. Owner manual checklist (`docs/plan/windows-owner-checklist.md`) pending; not
+  committed or pushed.
 - **2026-12-27 (night):** Domain `pandashot.app`, YouTube and X are live. Folder and leftover names
   renamed. Promotion talk parked. Windows notes written; next work moves to the owner's Windows PC.
 - **2026-12-27 (end of day):** The owner found that the preview stayed open after Save As. Now every

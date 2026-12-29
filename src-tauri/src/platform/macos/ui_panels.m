@@ -196,6 +196,8 @@ void pandashot_mac_show_error(const char *text, int permission) {
     CFRunLoopWakeUp(CFRunLoopGetMain());
 }
 
+static const CGFloat kDragStartDistance = 12.0;
+
 @interface PandaShotButtonView : NSView
 @property (nonatomic) NSPoint dragStartScreen;
 @property (nonatomic) NSPoint winStartOrigin;
@@ -224,7 +226,8 @@ void pandashot_mac_show_error(const char *text, int permission) {
     NSPoint cur = [NSEvent mouseLocation];
     CGFloat dx = cur.x - self.dragStartScreen.x;
     CGFloat dy = cur.y - self.dragStartScreen.y;
-    if (fabs(dx) > 3.0 || fabs(dy) > 3.0) {
+    // A hand often slips a few points while clicking; only a clear move is a drag.
+    if (hypot(dx, dy) > kDragStartDistance) {
         self.didDrag = YES;
     }
     if (self.didDrag) {

@@ -5,10 +5,21 @@ use std::process::{Command, Stdio};
 use std::thread;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
+use crate::i18n::Lang;
 use crate::image_io::DecodedImage;
 use crate::ocr::{OcrEngine, OcrError, OcrResult, OcrWord};
 
 pub const DEFAULT_OCR_TIMEOUT_SECS: u64 = 20;
+
+/// Picks the Tesseract `-l` language order for the active app language.
+/// Tesseract 5 LSTM gives primary weight to the first two Latin models, so French mode
+/// leads with `fra+eng+tur` while English and Turkish lead with `eng+tur+fra`.
+pub fn ocr_lang_spec(lang: Lang) -> &'static str {
+    match lang {
+        Lang::Fr => "fra+eng+tur",
+        Lang::En | Lang::Tr => "eng+tur+fra",
+    }
+}
 
 struct TempFileGuard(PathBuf);
 
@@ -22,6 +33,7 @@ pub struct TesseractOcrEngine {
     binary_path: PathBuf,
     tessdata_dir: PathBuf,
     timeout: Duration,
+    lang_spec: String,
 }
 
 impl TesseractOcrEngine {
@@ -30,49 +42,92 @@ impl TesseractOcrEngine {
             binary_path,
             tessdata_dir,
             timeout,
+            lang_spec: ocr_lang_spec(Lang::En).to_string(),
         }
     }
 
-    /// Resolves the bundled Tesseract executable and `tessdata/` directory.
-    ///
-    /// Inside a macOS `.app` bundle, never falls back to repository paths so a
-    /// missing `tessdata/` cleanly triggers `OcrError::DataMissing`.
+    pub fn with_lang_spec(mut self, lang_spec: impl Into<String>) -> Self {
+        self.lang_spec = lang_spec.into();
+        self
+    }
+
     pub fn bundled() -> Self {
+        Self::bundled_for_lang(Lang::En)
+    }
+
+    /// Resolves the bundled Tesseract executable and `tessdata/` directory, prioritizing `lang`.
+    ///
+    /// Inside an installed app bundle (macOS `.app` or packaged Windows install folder),
+    /// never falls back to repository paths so a missing `tessdata/` cleanly triggers
+    /// `OcrError::DataMissing`.
+    pub fn bundled_for_lang(lang: Lang) -> Self {
         let exe = std::env::current_exe().unwrap_or_default();
         let exe_dir = exe.parent().unwrap_or_else(|| Path::new("."));
-        let in_macos_bundle = exe_dir.ends_with("Contents/MacOS");
 
-        let binary_path = if in_macos_bundle {
-            exe_dir.join("tesseract")
-        } else {
-            let candidate = exe_dir.join("tesseract");
-            if candidate.is_file() {
-                candidate
+        #[cfg(target_os = "windows")]
+        let (binary_path, tessdata_dir) = {
+            let sidecar = exe_dir.join("tesseract.exe");
+            let local_data = exe_dir.join("tessdata");
+            if sidecar.is_file() {
+                // Bundled / portable / installed layout: never silently fall back to repo tessdata.
+                (sidecar, local_data)
             } else {
-                PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-                    .join("binaries")
-                    .join("tesseract-universal-apple-darwin")
+                let manifest = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+                let bin = [
+                    manifest.join("binaries").join("tesseract-x86_64-pc-windows-gnu.exe"),
+                    manifest.join("binaries").join("tesseract-x86_64-pc-windows-msvc.exe"),
+                    manifest.join("binaries").join("tesseract.exe"),
+                ]
+                .into_iter()
+                .find(|p| p.is_file())
+                .unwrap_or_else(|| sidecar);
+                let data = if local_data.is_dir() {
+                    local_data
+                } else {
+                    manifest.join("resources").join("tesseract").join("tessdata")
+                };
+                (bin, data)
             }
         };
 
-        let tessdata_dir = if in_macos_bundle {
-            exe_dir
-                .parent()
-                .unwrap_or(exe_dir)
-                .join("Resources")
-                .join("tessdata")
-        } else {
-            PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-                .join("resources")
-                .join("tesseract")
-                .join("tessdata")
+        #[cfg(not(target_os = "windows"))]
+        let (binary_path, tessdata_dir) = {
+            let in_macos_bundle = exe_dir.ends_with("Contents/MacOS");
+
+            let binary_path = if in_macos_bundle {
+                exe_dir.join("tesseract")
+            } else {
+                let candidate = exe_dir.join("tesseract");
+                if candidate.is_file() {
+                    candidate
+                } else {
+                    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+                        .join("binaries")
+                        .join("tesseract-universal-apple-darwin")
+                }
+            };
+
+            let tessdata_dir = if in_macos_bundle {
+                exe_dir
+                    .parent()
+                    .unwrap_or(exe_dir)
+                    .join("Resources")
+                    .join("tessdata")
+            } else {
+                PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+                    .join("resources")
+                    .join("tesseract")
+                    .join("tessdata")
+            };
+            (binary_path, tessdata_dir)
         };
 
-        Self::new(
+        Self {
             binary_path,
             tessdata_dir,
-            Duration::from_secs(DEFAULT_OCR_TIMEOUT_SECS),
-        )
+            timeout: Duration::from_secs(DEFAULT_OCR_TIMEOUT_SECS),
+            lang_spec: ocr_lang_spec(lang).to_string(),
+        }
     }
 }
 
@@ -191,8 +246,13 @@ impl OcrEngine for TesseractOcrEngine {
                 self.binary_path.display().to_string(),
             ));
         }
-        for lang in ["eng.traineddata", "tur.traineddata"] {
-            let path = self.tessdata_dir.join(lang);
+        for code in self
+            .lang_spec
+            .split('+')
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+        {
+            let path = self.tessdata_dir.join(format!("{code}.traineddata"));
             if !path.is_file() {
                 return Err(OcrError::DataMissing(path.display().to_string()));
             }
@@ -204,10 +264,16 @@ impl OcrEngine for TesseractOcrEngine {
         let dpi = (72.0 * scale).round().clamp(70.0, 600.0) as u32;
 
         let mut cmd = Command::new(&self.binary_path);
+        #[cfg(target_os = "windows")]
+        {
+            use std::os::windows::process::CommandExt;
+            const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+            cmd.creation_flags(CREATE_NO_WINDOW);
+        }
         cmd.arg(&temp_png.0)
             .arg("stdout")
             .arg("-l")
-            .arg("eng+tur")
+            .arg(&self.lang_spec)
             .arg("--oem")
             .arg("1")
             .arg("--psm")
@@ -304,5 +370,55 @@ level\tpage_num\tblock_num\tpar_num\tline_num\tword_num\tleft\ttop\twidth\theigh
         assert_eq!(words[0].text, "İstanbul");
         assert_eq!(words[1].text, "çalışma");
         assert_eq!(words[1].left_px, 100);
+    }
+
+    #[test]
+    fn picks_optimal_ocr_language_order() {
+        assert_eq!(ocr_lang_spec(Lang::En), "eng+tur+fra");
+        assert_eq!(ocr_lang_spec(Lang::Tr), "eng+tur+fra");
+        assert_eq!(ocr_lang_spec(Lang::Fr), "fra+eng+tur");
+    }
+
+    #[test]
+    fn requires_only_languages_present_in_lang_spec() {
+        let dir = std::env::temp_dir().join(format!(
+            "pandashot_tess_lang_check_{}",
+            SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        fs::create_dir_all(&dir).unwrap();
+        let fake_bin = dir.join("fake_tess");
+        fs::write(&fake_bin, b"not-executable").unwrap();
+        fs::write(dir.join("eng.traineddata"), b"stub").unwrap();
+        fs::write(dir.join("tur.traineddata"), b"stub").unwrap();
+        // Deliberately omit fra.traineddata.
+        let img = DecodedImage {
+            width: 8,
+            height: 8,
+            rgb: vec![255; 8 * 8 * 3],
+            icc_profile: None,
+        };
+
+        // Requiring eng+tur+fra MUST report DataMissing for fra.traineddata.
+        let eng_all = TesseractOcrEngine::new(fake_bin.clone(), dir.clone(), Duration::from_secs(5))
+            .with_lang_spec("eng+tur+fra");
+        let err_all = eng_all.recognize(&img, 1.0).unwrap_err();
+        assert!(
+            matches!(err_all, OcrError::DataMissing(ref p) if p.contains("fra.traineddata")),
+            "expected DataMissing for fra.traineddata, got {err_all:?}"
+        );
+
+        // Requiring only eng+tur MUST NOT fail with DataMissing (it advances to launching the binary).
+        let eng_two = TesseractOcrEngine::new(fake_bin, dir.clone(), Duration::from_secs(5))
+            .with_lang_spec("eng+tur");
+        let err_two = eng_two.recognize(&img, 1.0).unwrap_err();
+        assert!(
+            !matches!(err_two, OcrError::DataMissing(_)),
+            "eng+tur should not fail with DataMissing when fra.traineddata is absent: {err_two:?}"
+        );
+
+        let _ = fs::remove_dir_all(&dir);
     }
 }
