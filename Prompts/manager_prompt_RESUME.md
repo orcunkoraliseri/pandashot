@@ -51,12 +51,12 @@ the plan. Old log entries move to `Prompts/archive/` when the log passes about 1
 > items in "Left to do" and in the Windows "Next steps".
 >
 > **Now (2026-12-29, night), in this order:**
-> 1. **Windows update (owner is on this now):** see "Next steps" in the Windows section, item 0.
+> 1. (done) **Windows update:** public since 2026-12-29, see the Windows section.
 > 2. **Instagram and TikTok (2026-12-30, on the Mac):** the owner decided to open both accounts. Guide the owner
 >    through sign-up with the help Gmail; the owner types the passwords. Then reuse Shorts 1 to 4, 7 and 8.
 > 3. **Chrome Web Store:** the fee is paid, the draft is filled in and the contact email is verified. The draft is
 >    under the publisher whose ID starts with `835d49ce`; a second, empty publisher exists by mistake, so never
->    upload there. After the Windows update is public: put Windows back in the test instructions (they now say
+>    upload there. The Windows update is public now, so: put Windows back in the test instructions (they now say
 >    Mac only), then the owner clicks "Submit for review". Expect a slower review, because of the access to all sites.
 > 4. **Shorts 5 and 6:** finished with captions, not posted. Post them on YouTube and X once the Chrome add-on is
 >    public. They are in `PandaShot Short 5 - whole page` and `PandaShot Short 6 - only the email` on the Mac Desktop,
@@ -140,20 +140,17 @@ release keep all three file names, or the website buttons break. `gh` is not ins
   findings + dialog font leaks + folder picker exclusion fixed and re-verified on Windows.
 - **Not tested on real hardware:** second monitor (unit-tested only), HDR display, real Windows 10
   2004, and remaining owner manual eye/hand checklist items. Mac checks: see "Left to do".
+- **Public Windows files replaced (2026-12-29, code of `8e3f4a7`):** release `v0.1.0` now holds
+  `PandaShot-Setup.exe` SHA-256 `ef810ab39ea24ff4368abab653e271c0127205baa38cb10b9fc7a9975b52583d` and
+  `PandaShot-Windows-Portable.zip` SHA-256 `44fd7792f72e4620434f97d58c9907403eda9278e4982908d3c98a08b8f713cb`;
+  both public downloads were checked. They accept the store add-on and have the 12 px button limit. The files
+  listed under "Built release artifacts" above are the older ones, kept in `dist-release/windows-28dec-backup/`.
 - **Next steps:**
-  0. **Do this first: a new Windows build for the Chrome Web Store add-on.** The public Windows files only accept
-     our own add-on ID. The code on `main` also accepts the store ID `ielfefcfefnjceipiopmmdcjhgajocmp`
-     (`STORE_EXTENSION_ID` in `src-tauri/src/page_host.rs`), but it has not been built or tested on Windows.
-     Build it, run the Windows checks, and test Ctrl+P in Chrome (`checks/webpage/run.mjs` uses our own ID). For
-     the store ID, start the app with `chrome-extension://<store ID>/` and check that it answers `hello`. Also
-     check that the installed app writes both IDs in its Chrome file. Show the owner the results and ask before
-     replacing the two Windows files in release `v0.1.0`; keep their names and update their SHA-256 there and here.
-     This build also brings item 2.
+  0. (done) New Windows build for the Chrome Web Store add-on: built, tested, installed and public. Not tried:
+     saving a page with the store add-on itself, because it is not public yet.
   1. Complete remaining manual checks in `docs/plan/windows-owner-checklist.md` (light/dark taskbar
      tray icons, USB/network permanent-delete warning; F11 typing now also passes in `WT11`).
-  2. The Windows Shot Button now uses the Mac's 12 px limit, scaled by the screen (`is_shot_btn_drag` in
-     `src-tauri/src/platform/windows/ui_panels.rs`). On the Mac it was only type-checked for Windows and its
-     unit test passed. Build and test it on a Windows PC, then replace both Windows files in the release.
+  2. (done) The 12 px Shot Button limit is in the public Windows files and passed `WT12`.
   - Note: Unsigned Windows installer triggers Windows SmartScreen (**More info → Run anyway**).
 
 ## Left to do on the Mac milestone
@@ -197,6 +194,17 @@ complete prompt that runs to the end, with owner steps collected at the end: the
 want many rounds between Claude and Gemini.
 
 ## 6. Session log (newest first)
+
+- **2026-12-29 (Windows build for the store add-on):** built from `main`. 44/44 unit tests; `WT01`-`WT07c` and
+  `WT09`-`WT12` passed on the portable copy. New `WT12`: the app answers `hello` for both add-on IDs, a normal start
+  writes both in the Chrome file, slips up to 16 px at 150% open the menu and longer moves drag. `WT08`: only its
+  licence, cleanliness and no-network parts ran and passed; its install and uninstall parts were NOT RUN, because the
+  owner's copy is installed. `WT09` failed to save `long.html` once while other checks ran on a fully loaded PC (the
+  page had not scrolled, so the key probably came too early; not proven), then saved both pages in 6 of 6 runs.
+  The owner then installed it: the program differs from the tested one only by Tauri's 3-byte installer marker, its
+  Chrome file lists both IDs, and `hello` works for both. Then both
+  Windows files in release `v0.1.0` were replaced with the owner's OK, using the saved GitHub login, and the public
+  downloads matched.
 
 - **2026-12-29, late night (Mac):** added captions to Shorts 5 to 8; posted 7 and 8 on YouTube and X and checked
   both on the public pages. The sound was not listened to. Both are saved in the archive folder. The website footer now says "Orcun Koral Iseri" (live).

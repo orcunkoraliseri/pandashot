@@ -77,7 +77,7 @@ page saving.
 
 # Tickets
 
-Order: WT00, WT01, WT02, WT03a, WT03b, WT04, WT05, WT06a, WT06b, WT07a, WT07b, WT07c, WT08, WT09, WT10, WT11.
+Order: WT00, WT01, WT02, WT03a, WT03b, WT04, WT05, WT06a, WT06b, WT07a, WT07b, WT07c, WT08, WT09, WT10, WT11, WT12.
 
 ### WT00: Trial of risky Windows parts
 Status: done
@@ -177,6 +177,13 @@ Status: automated check passed, owner test pending
 `checks/win_t11_fullscreen_input.py`: over F11 Chrome with a temporary profile, the Shot Button stays
 on top, typing works, Ctrl+Alt+7, Enter and Esc work, a plain click cancels, and Area Shot drags in
 all four directions give 0 pixel differences.
+
+### WT12: Store add-on ID and Shot Button slips (added 2026-12-29)
+
+Status: automated check passed on the portable copy; installed copy pending
+
+`checks/win_t12_store_addon_and_slip.py`: the app answers both Chrome add-on IDs and writes both in its
+Chrome file; small slips on the Shot Button open the menu and longer moves drag it.
 
 ### WT10: Multi-language UI (EN/TR/FR) and Windows installer language selector
 Status: automated checks passed, owner test pending

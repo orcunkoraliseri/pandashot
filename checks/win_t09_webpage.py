@@ -142,7 +142,7 @@ def main() -> int:
     if not exe.is_file():
         raise RuntimeError(f"Executable not found: {exe}")
 
-    with tempfile.TemporaryDirectory(prefix="pandashot_wt09_") as tmp_name:
+    with tempfile.TemporaryDirectory(prefix="pandashot_wt09_", ignore_cleanup_errors=True) as tmp_name:
         work = Path(tmp_name)
 
         # 1. Direct native-messaging check: long multi-word line MUST return 'path', while wrong view & shifted words MUST be refused.
