@@ -1,6 +1,6 @@
 # PandaShot Manager Prompt - session handover
 
-**Last updated:** 2026-12-29. Edit in place; never fork copies. Keep it short: details belong in
+**Last updated:** 2026-12-30. Edit in place; never fork copies. Keep it short: details belong in
 the plan. Old log entries move to `Prompts/archive/` when the log passes about 15 entries.
 
 > **START HERE (new session)**
@@ -50,25 +50,24 @@ the plan. Old log entries move to `Prompts/archive/` when the log passes about 1
 > 3 (done) Windows version; 4 (done) the website offers both Mac and Windows; 5 the open
 > items in "Left to do" and in the Windows "Next steps".
 >
-> **Now (2026-12-29, end of the Windows session): the owner goes back to the Mac.** First pull `main` from
-> GitHub on the Mac. Then, in this order:
+> **Now (2026-12-30, on the Mac; `main` is pulled).** In this order:
 > 1. (done) **Windows update:** public since 2026-12-29, see the Windows section. Only hand checks are left there.
-> 2. **Instagram and TikTok (2026-12-30, on the Mac):** the owner decided to open both accounts. Guide the owner
->    through sign-up with the help Gmail; the owner types the passwords. Then reuse Shorts 1 to 4, 7 and 8.
-> 3. **Chrome Web Store (the owner does this on the Mac; NOT submitted yet):** the fee is paid, the draft is filled in and the contact email is verified. The draft is
->    under the publisher whose ID starts with `835d49ce`; a second, empty publisher exists by mistake, so never
->    upload there. The Windows update is public now, so nothing blocks this. Steps: open
->    https://chrome.google.com/webstore/devconsole, check the publisher ID, open PandaShot, then "Test instructions".
->    Replace the "Mac only" note with the text below and keep the rest that is still correct. Save the draft; the owner
->    clicks "Submit for review". Expect a slower review, because of the access to all sites. Text to paste:
->    "Works on Mac and Windows. On Windows: install PandaShot from https://pandashot.app and open it once. Open any
->    web page in Chrome and press Ctrl+P. The whole page is saved as a PDF."
+> 2. **Instagram: done 2026-12-30** (https://www.instagram.com/pandashotapp/): picture, bio and Shorts 1 to 4, 7 and 8.
+>    Short 4 is a corrected copy that says "For Mac and Windows"; YouTube and X still show "coming soon".
+>    **TikTok: next.** The owner signs up with the help Gmail and types the password; then post the same six videos.
+> 3. **Chrome Web Store: SUBMITTED 2026-12-30, status "Pending review"** (version 0.1.1, store ID
+>    `ielfefcfefnjceipiopmmdcjhgajocmp`). Wait for Google's email; the review may be slow because of the access to all
+>    sites. Dashboard: https://chrome.google.com/webstore/devconsole. Two publishers there are both named PandaShot:
+>    the right one has the item in "Items" and an ID starting with `835d49ce`; `bb8ebd67` is empty, never use it.
+>    Not confirmed: whether the final test instructions include the Mac steps (a Windows-only text was saved first).
 >    Once the add-on is public, save one page with it on the Mac and one on Windows: this was never tried.
-> 4. **Shorts 5 and 6:** finished with captions, not posted. Post them on YouTube and X once the Chrome add-on is
+> 4. **Shorts 5 and 6:** finished with captions, not posted. Post them on YouTube, X and Instagram once the Chrome add-on is
 >    public. They are in `PandaShot Short 5 - whole page` and `PandaShot Short 6 - only the email` on the Mac Desktop,
 >    with their texts in `post.md`. Shorts 7 and 8 were posted on both on 2026-12-29. On the Mac, the local skill
 >    `post-short` (in `.claude/skills/`, not on GitHub) adds captions and posts through the owner's signed-in Chrome.
-> 5. **Then Android.** The iPad app and its yearly Apple fee still wait.
+> 5. **After TikTok: talk with the owner about marketing** (ways to reach people, with weekly and monthly costs; check
+>    current prices first).
+> 6. **Then Android.** The iPad app and its yearly Apple fee still wait.
 >
 > Small open item: the website says the app reads English and Turkish; it also reads French. Ask the owner first.
 >
@@ -201,6 +200,10 @@ complete prompt that runs to the end, with owner steps collected at the end: the
 want many rounds between Claude and Gemini.
 
 ## 6. Session log (newest first)
+
+- **2026-12-30 (Mac, Chrome store):** pulled `main`. The owner submitted the add-on; the dashboard shows "Pending
+  review". Instagram opened and six
+  Shorts posted there. Next: TikTok, then a talk on marketing and its costs, then Android.
 
 - **2026-12-29 (full Windows install check):** with the owner's OK, the installed copy was removed silently while
   running (program, shortcuts and Chrome link gone; settings kept), the full `WT08` passed, and the same public
