@@ -54,7 +54,10 @@ the plan. Old log entries move to `Prompts/archive/` when the log passes about 1
 > 1. (done) **Windows update:** public since 2026-12-29, see the Windows section. Only hand checks are left there.
 > 2. **Instagram: done 2026-12-30** (https://www.instagram.com/pandashotapp/): picture, bio and Shorts 1 to 4, 7 and 8.
 >    Short 4 is a corrected copy that says "For Mac and Windows"; YouTube and X still show "coming soon".
->    **TikTok: next.** The owner signs up with the help Gmail and types the password; then post the same six videos.
+>    **TikTok: opened 2026-12-30** (https://www.tiktok.com/@pandashotapp). Short 1 is public; Short 2 is posted and was
+>    still "under review" when the session ended: check it first. **Next: Shorts 3, 4 (corrected copy), 7 and 8**, with
+>    `tk.sh` in the local skill `post-short` (texts are in its `captions/` folder). Turn on "AI-generated content" and
+>    "Your brand" on every post. The profile still has no picture, no bio and the name `pandashotapp`: the owner sets these.
 > 3. **Chrome Web Store: SUBMITTED 2026-12-30, status "Pending review"** (version 0.1.1, store ID
 >    `ielfefcfefnjceipiopmmdcjhgajocmp`). Wait for Google's email; the review may be slow because of the access to all
 >    sites. Dashboard: https://chrome.google.com/webstore/devconsole. Two publishers there are both named PandaShot:
@@ -200,6 +203,10 @@ complete prompt that runs to the end, with owner steps collected at the end: the
 want many rounds between Claude and Gemini.
 
 ## 6. Session log (newest first)
+
+- **2026-12-30 (Mac, TikTok):** the owner opened the account; Shorts 1 and 2 posted with the AI and "Your brand" labels,
+  then the owner had to leave. Also checked: the public Mac download is the same file as the final build, and no app
+  code changed since. Next: the four other Shorts and the profile, then marketing and its costs, then Android.
 
 - **2026-12-30 (Mac, Chrome store):** pulled `main`. The owner submitted the add-on; the dashboard shows "Pending
   review". Instagram opened and six
