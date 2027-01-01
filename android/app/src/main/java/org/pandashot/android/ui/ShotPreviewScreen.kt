@@ -39,6 +39,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -53,6 +54,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import org.pandashot.android.R
 import org.pandashot.android.core.ExportFormat
+import org.pandashot.android.core.ShareHelper
+import org.pandashot.android.core.ShareTarget
 import org.pandashot.android.core.ShotItem
 import org.pandashot.android.core.UiMessage
 import org.pandashot.android.core.asString
@@ -62,21 +65,34 @@ data class PreviewOcrState(
     val running: Boolean = false,
     val searchable: Boolean = false,
     val wordCount: Int = 0,
+    val textChecked: Boolean = false,
     val noticeMessage: UiMessage? = null,
 )
+
+fun resolvePreviewStatusRes(state: PreviewOcrState): Int = when {
+    state.running -> R.string.status_reading_text
+    state.searchable && state.wordCount > 0 -> R.string.status_searchable
+    state.noticeMessage != null -> R.string.status_image_only
+    state.textChecked -> R.string.status_no_text_found
+    else -> R.string.status_image_only
+}
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun ShotPreviewScreen(
     shot: ShotItem,
     ocrState: PreviewOcrState,
+    extractedText: String,
     lastExportFormat: ExportFormat,
     canUseTrash: Boolean,
     pendingPermanentDelete: Boolean,
     bannerMessage: String?,
+    autoOpenShareSheet: Boolean = false,
+    onAutoOpenShareSheetConsumed: () -> Unit = {},
     onBack: () -> Unit,
     onOpen: () -> Unit,
-    onShare: () -> Unit,
+    onShareTarget: (ShareTarget, ExportFormat) -> Unit,
+    onCopyText: (String) -> Unit,
     onAreaShot: () -> Unit,
     onRequestSaveAs: (ExportFormat) -> Unit,
     onRename: (String) -> Unit,
@@ -99,6 +115,15 @@ fun ShotPreviewScreen(
     var showSaveAsDialog by remember { mutableStateOf(false) }
     var selectedFormat by remember(lastExportFormat) { mutableStateOf(lastExportFormat) }
     var showDeleteConfirm by remember { mutableStateOf(false) }
+    var showShareSheet by remember { mutableStateOf(false) }
+    LaunchedEffect(autoOpenShareSheet) {
+        if (autoOpenShareSheet) {
+            showShareSheet = true
+            onAutoOpenShareSheetConsumed()
+        }
+    }
+    val gmailInstalled = remember(showShareSheet) { ShareHelper.isGmailAvailable(context) }
+    val driveInstalled = remember(showShareSheet) { ShareHelper.isGoogleDriveAvailable(context) }
 
     val ocrNoticeText = ocrState.noticeMessage?.asString()
 
@@ -131,10 +156,11 @@ fun ShotPreviewScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            val statusLabel = when {
-                ocrState.running -> stringResource(R.string.status_reading_text)
-                ocrState.searchable -> stringResource(R.string.status_searchable, ocrState.wordCount)
-                else -> stringResource(R.string.status_image_only)
+            val statusRes = resolvePreviewStatusRes(ocrState)
+            val statusLabel = if (statusRes == R.string.status_searchable) {
+                stringResource(statusRes, ocrState.wordCount)
+            } else {
+                stringResource(statusRes)
             }
             AssistChip(
                 onClick = {},
@@ -208,7 +234,7 @@ fun ShotPreviewScreen(
                 Button(onClick = onOpen) {
                     Text(stringResource(R.string.action_open), maxLines = 1)
                 }
-                FilledTonalButton(onClick = onShare) {
+                FilledTonalButton(onClick = { showShareSheet = true }) {
                     Text(stringResource(R.string.action_share), maxLines = 1)
                 }
                 FilledTonalButton(onClick = onAreaShot) {
@@ -234,6 +260,23 @@ fun ShotPreviewScreen(
                 }
             }
         }
+    }
+
+    if (showShareSheet) {
+        ShareShotSheet(
+            displayName = shot.displayName,
+            ocrRunning = ocrState.running,
+            extractedWordCount = if (extractedText.isNotBlank()) {
+                ocrState.wordCount.coerceAtLeast(1)
+            } else {
+                0
+            },
+            gmailInstalled = gmailInstalled,
+            driveInstalled = driveInstalled,
+            onDismiss = { showShareSheet = false },
+            onShareTarget = { target, format -> onShareTarget(target, format) },
+            onCopyText = { onCopyText(extractedText) },
+        )
     }
 
     if (showRenameDialog) {

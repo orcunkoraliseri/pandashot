@@ -512,3 +512,86 @@ genuine multi-API bugs discovered and fixed during cross-version emulator testin
   `armeabi-v7a` 32-bit device runtime (compiled, 16 KB aligned, and audited with `llvm-readelf`
   only), Android tablets, Huawei tablets (HarmonyOS / EMUI), HEIC photos on a real phone, and real
   Windows compilation of `src-tauri/`.
+
+## Post-full-IMP progress & verification (2027-01-01 — paused before API 30 finish & API 29 sweep)
+
+Independent read-only audit `docs/plan/android-imp-full-result.md` returned **AMBER** (no P0, 3 P1,
+12 P2). Owner approved fixing Findings `#1`–`#13` and `#15` (deferring Finding `#14` demo video
+re-recording). Committed and pushed on `android-milestone` above `1088d09`; `index.html` is
+untouched (not merged to `main`).
+
+- **Implemented fixes (`#1`–`#13` + `#15`):**
+  - **P1 `#1` (widget layouts):** Added `res/layout/widget_pandashot_medium.xml`, tightened
+    `widget_pandashot_compact.xml` & `widget_pandashot.xml` (fixing real `250×150 dp` 4×2 clipping
+    caught by `AT10`), and updated `PandaShotWidgetProvider` to use `SizeF` size map on API 31+ and
+    dual landscape/portrait `RemoteViews` on API 29–30 (`< 125 dp` compact, `125–214 dp` medium with
+    Latest saved + Share, `>= 215 dp` full) plus `uiMode` + per-widget options in `lastRenderKey`.
+  - **P1 `#2` (Screenshots folder link):** `ScreenshotsFolderHelper` opens `DCIM/Screenshots` on
+    Samsung/Xiaomi/Redmi/POCO (`Pictures/Screenshots` elsewhere), EN/TR/FR dialogs name both folders,
+    and Settings warns immediately when a linked folder has no images yet.
+  - **P1 `#3` (permanent checks & mutations):** Added `checks/android_t09_share_sheet.py` (`AT09`)
+    and `checks/android_t10_widget.py` (`AT10`), wired both into `checks/run-android.sh`, and added
+    debug-only probes (`read_clipboard`, `share_sheet_probe`, `inspect_exports`, `widget_probe`,
+    `screenshots_probe`).
+  - **P2 `#4` (slow-OCR PDF share):** Added `AppRuntime.shareExecutor`, `ActiveShotRegistry` OCR
+    completion latches (`awaitOcrFinished`), waiting hint in `ShareSheet`, and waiting banner in
+    `MainViewModel.prepareShareFile`.
+  - **P2 `#5` (multi-window settings race):** Added `settingsLock` and atomic
+    `AppSettings.update` (reload-modify-fsync-rename) plus `reloadSettingsFromDisk()` on resume.
+  - **P2 `#6` (permission lifecycle):** Added `computeReleaseFlags` / `releaseUriPermissionIfUnused`
+    on Unlink, Change Folder, and Reset (keeping shared read permission if custom save folder uses
+    the same URI), and split `LatestScreenshotResult.Unavailable` into `PermissionLost` vs
+    `TransientError`.
+  - **P2 `#7` (clean shared titles):** Applied `ScreenshotsFolderHelper.cleanScreenshotTitle` to
+    `ACTION_SEND` `EXTRA_SUBJECT` and added support for `"Screenshot (date)"`, `"at"` timestamps,
+    Turkish `"Ekran görüntüsü"`, and French `"Capture d'écran"`.
+  - **P2 `#8` (0-word status):** Added `textChecked` and `resolvePreviewStatusRes` +
+    `MainViewModel.buildStage2PreviewState` so 0-word PDFs show `"No text found"` consistently
+    before and after reopening.
+  - **P2 `#9` (ShareSheet scroll):** Added `verticalScroll(rememberScrollState())` and `FlowRow`
+    format chips.
+  - **P2 `#10` (Convert Latest safety):** Persisted `pendingConvertAfterFolderLink` across
+    rotation, blocked repeat taps while `busySaving`, deduplicated unchanged screenshots via
+    `lastConvertedScreenshotKey`/`lastConvertedShotUri`, and called `cancelCrop()` before starting.
+  - **P2 `#11` (tall crop edge protection):** Added `CropMath.computeEdgeExclusionBands` and
+    4 corner `.systemGestureExclusion` bands (`<= 192 dp` per edge), verified on a `1080×1800`
+    tall selection under gesture navigation in `AT05`.
+  - **P2 `#12` (memory & broadcast bounds):** Converted `PdfTextExtractor` to seekable
+    `FileChannel` slicing with 4 MB compressed / 8 MB inflated / 24 MB fallback caps and moved
+    `PandaShotWidgetProvider` onto dedicated `AppRuntime.widgetExecutor`.
+  - **P2 `#13` (export retention):** Removed `"exports"` from blind startup deletion and added
+    `AppRuntime.pruneExpiredExportDirs` keeping exports `< 24h`.
+  - **P2 `#15` (docs):** Updated `docs/plan/android-owner-checklist.md`, this file, and
+    `Prompts/manager_prompt_RESUME.md`.
+- **Unit tests (final code):**
+  - `crates/pandashot-core`: `cargo test` **5/5 PASS**.
+  - `src-tauri`: `cargo test` **36/36 PASS**.
+  - `android`: `./gradlew --no-daemon testDebugUnitTest testReleaseUnitTest assembleDebug`
+    **BUILD SUCCESSFUL** (includes 110 MB sparse PDF extraction, 12 MB zlib bomb rejection, 24h
+    export retention, widget height tiers, 0-word preview status, OEM defaults, permission release
+    flags, and 4-corner exclusion math).
+- **Mutation proofs on API 35 (caught & restored):**
+  - `AT09` (bypass `cleanScreenshotTitle` on `ACTION_SEND` subject): caught
+    (`Finding #7 FAIL: ACTION_SEND subject was not cleaned: 'Screenshot (Jan 1, 2027 6-14-16 PM) 2027-01-01 22.20.pdf'`).
+  - `AT10` (return `compact` for `MEDIUM_MIN_HEIGHT_DP` in `buildSizeMapForTest`): caught
+    (`Finding #1 FAIL: Portrait widget hid Latest/Share: {'case': 'common_5x2_port', 'tier': 'COMPACT', 'latest_visible': False, 'share_visible': False}`).
+- **Multi-API emulator status (paused cleanly when owner closed session):**
+  - **Android 15 (`pandashot_api35`, API 35): 11/11 PASS** (`AT01`, `AT02`, `AT03a`, `AT03b`,
+    `AT04`, `AT05` incl. 4-corner tall gesture-nav check, `AT06`, `AT07`, `AT09`, `AT10` incl.
+    widget open/share & exact URI Unlink, `AT08`).
+  - **Android 11 (`pandashot_api30`, API 30): 9/11 PASS** (`AT01`–`AT07`, `AT09` PASS). `AT10`
+    passed widget responsive layout (8 cases), `widgetExecutor` (0 ms), concurrent settings,
+    `TransientError`/`PermissionLost`, and OEM URIs, and failed only in the `DocumentsUI` test
+    navigation helper looking for `Documents/PS_Empty_SS`. Helper hardened in
+    `checks/android_t10_widget.py`; `AT10` re-run & `AT08` paused for next session.
+  - **Android 10 (`pandashot_api29`, API 29): NOT YET RUN** on today's code.
+- **Latest signed release artifacts (from API 35 `AT08`, `index.html` untouched):**
+  - `dist-release/PandaShot-Android.apk`: `57,507,533` bytes, SHA-256
+    `fe06bf1ee3b633d147a74c169d91ca097ceba4c337f482c9edbe164a7d2b7dbd`
+  - `dist-release/PandaShot-Android.aab`: `20,970,221` bytes, SHA-256
+    `0bb6985007200f27b872c72816ccd85d1108e69a6e8690315f39b39182c8c0e4`
+- **NOT TESTED / PENDING:** API 30 `AT10` re-run + `AT08`, full API 29 `AT01`–`AT10` + `AT08`,
+  real physical Android phone (`docs/plan/android-owner-checklist.md`), live Gmail & Google Drive
+  apps on a phone, `armeabi-v7a` 32-bit device runtime, Android tablets, Huawei tablets, HEIC
+  photos on a real phone, Windows compilation of `src-tauri/`, and Finding `#14` demo video
+  re-recording.

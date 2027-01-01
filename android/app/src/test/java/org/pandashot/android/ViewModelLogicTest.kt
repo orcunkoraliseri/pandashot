@@ -8,6 +8,10 @@ import org.junit.Test
 import org.pandashot.android.core.MediaStoreSaver
 import org.pandashot.android.core.TransparentImageException
 import org.pandashot.android.core.UiMessage
+import org.pandashot.android.ui.PreviewOcrState
+import org.pandashot.android.ui.resolvePreviewStatusRes
+import org.pandashot.android.widget.PandaShotWidgetProvider
+import org.pandashot.android.widget.WidgetTier
 import java.io.IOException
 
 class ViewModelLogicTest {
@@ -142,5 +146,41 @@ class ViewModelLogicTest {
         } catch (_: SecurityException) {
             assertEquals(1, attempts)
         }
+    }
+
+    @Test
+    fun widgetTierSelectionMatchesPhoneHeights() {
+        assertEquals(WidgetTier.COMPACT, PandaShotWidgetProvider.selectTierForHeight(56f))
+        assertEquals(WidgetTier.COMPACT, PandaShotWidgetProvider.selectTierForHeight(117f))
+        assertEquals(WidgetTier.COMPACT, PandaShotWidgetProvider.selectTierForHeight(124f))
+        assertEquals(WidgetTier.MEDIUM, PandaShotWidgetProvider.selectTierForHeight(125f))
+        assertEquals(WidgetTier.MEDIUM, PandaShotWidgetProvider.selectTierForHeight(160f))
+        assertEquals(WidgetTier.MEDIUM, PandaShotWidgetProvider.selectTierForHeight(214f))
+        assertEquals(WidgetTier.FULL, PandaShotWidgetProvider.selectTierForHeight(215f))
+        assertEquals(WidgetTier.FULL, PandaShotWidgetProvider.selectTierForHeight(220f))
+    }
+
+    @Test
+    fun previewStatusNeverClaimsSearchableForZeroWords() {
+        val zeroWords = MainViewModel.buildStage2PreviewState(upgraded = true, wordCount = 0, noticeRes = null)
+        assertFalse(zeroWords.searchable)
+        assertEquals(0, zeroWords.wordCount)
+        assertEquals(R.string.status_no_text_found, resolvePreviewStatusRes(zeroWords))
+
+        val forcedZero = PreviewOcrState(running = false, searchable = true, wordCount = 0, textChecked = true)
+        assertEquals(R.string.status_no_text_found, resolvePreviewStatusRes(forcedZero))
+
+        val withWords = MainViewModel.buildStage2PreviewState(upgraded = true, wordCount = 12, noticeRes = null)
+        assertTrue(withWords.searchable)
+        assertEquals(12, withWords.wordCount)
+        assertEquals(R.string.status_searchable, resolvePreviewStatusRes(withWords))
+
+        val ocrFailed = MainViewModel.buildStage2PreviewState(
+            upgraded = false,
+            wordCount = 0,
+            noticeRes = R.string.notice_ocr_failed,
+        )
+        assertEquals(R.string.status_image_only, resolvePreviewStatusRes(ocrFailed))
+        assertEquals(R.string.status_reading_text, resolvePreviewStatusRes(PreviewOcrState(running = true)))
     }
 }

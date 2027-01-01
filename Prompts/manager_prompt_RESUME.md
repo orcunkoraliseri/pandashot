@@ -194,44 +194,32 @@ release keep all three file names, or the website buttons break. `gh` is not ins
   2. (done) The 12 px Shot Button limit is in the public Windows files and passed `WT12`.
   - Note: Unsigned Windows installer triggers Windows SmartScreen (**More info → Run anyway**).
 
-## Android version (built & emulator-verified on `android-milestone`, 2026-12-31 — not merged or public yet)
+## Android version (Share Shot + Home-Screen Widget + IMP fixes on `android-milestone`, 2027-01-01 — paused before API 30 finish & API 29 sweep)
 
-- **Branch & plan:** `android-milestone` (pushed to GitHub; `index.html` untouched; not merged to `main` or published yet). Full plan,
-  architecture, and verification log: `docs/plan/android-milestone.md`.
-- **Scope & design:** Android 10+ (`minSdk 29`, `targetSdk 35`, `arm64-v8a` + `armeabi-v7a`, 16 KB ELF aligned).
-  Integrates with Android's native screenshot flow (**Share → PandaShot**, in-app Photo Picker, Quick Settings tile;
-  supports normal & long scrolling screenshots; no floating button / `MediaProjection`). Zero runtime permissions,
-  zero `INTERNET` permission, zero Google Play Services. Shared Rust PDF core (`crates/pandashot-core`) + pinned
-  Tesseract 5.5.0 JNI (EN/TR/FR). Exact lossless searchable PDFs, Display P3 ICC validation, whole-pixel Area Shot
-  crop, Post-Shot preview (Open, Share, Area Shot, Save As PDF/PNG/JPEG, Rename, Delete -> MediaStore Trash on
-  Android 11+ / explicit confirmation on Android 10), Recent Shots, Settings, and `unsaved/` recovery. Saves to
-  `Documents/PandaShot` on Android 11+ and `Download/PandaShot` on Android 10 (API 30+ also lists prior Android 10
-  `Download/PandaShot` PDFs).
-- **Signed release artifacts (bit-identical across all 3 `AT08` builds):**
-  - `dist-release/PandaShot-Android.apk`: `57,331,452` bytes, SHA-256
-    `198601f25074c57f124698c91ce11e1e47a04228a6def89f664f4983419d33b3`
-  - `dist-release/PandaShot-Android.aab`: `20,897,513` bytes, SHA-256
-    `dc3740a3d639af2a2176bc7696da68bbc0247c09629f67819484927a2cf24a59`
+- **Branch & working tree:** `android-milestone` (committed & pushed on top of `1088d09`; `index.html` untouched; not merged to `main`). Full plan and verification log: `docs/plan/android-milestone.md`. Full Claude IMP audit: `docs/plan/android-imp-full-result.md` (verdict: **AMBER**).
+- **Scope & design:** Android 10+ (`minSdk 29`, `targetSdk 35`, `arm64-v8a` + `armeabi-v7a`, 16 KB ELF aligned). Integrates with Android's native screenshot flow (**Share → PandaShot**, in-app Photo Picker, Quick Settings tile, **Share Shot menu** with PDF/PNG/JPEG selector, Gmail/Email with prefilled subject & clean `FileProvider` filenames, Google Drive, More apps, and Copy recognized text, plus **Home-Screen Widget** `PandaShot Quick Actions` with responsive compact/medium/full layouts, 1-tap Convert Latest with dedup, Pick Shot, Latest saved open/share, and Settings widget controls). Zero runtime permissions, zero `INTERNET` permission, zero Google Play Services. Shared Rust PDF core (`crates/pandashot-core`) + pinned Tesseract 5.5.0 JNI (EN/TR/FR). Saves to `Documents/PandaShot` on Android 11+ and `Download/PandaShot` on Android 10 (API 30+ also lists prior Android 10 `Download/PandaShot` PDFs).
+- **Full IMP fixes implemented (2027-01-01, 14/15 findings addressed; Finding #14 demo videos deferred by owner):**
+  - **P1 #1 (widget sizing):** Added `widget_pandashot_medium.xml`, tightened `compact`/`medium`/`full` layouts (0 ellipsizing at `250×150 dp` 4×2 across EN/TR/FR), switched `PandaShotWidgetProvider` to `SizeF` map on API 31+ and dual landscape/portrait `RemoteViews` on API 29–30 (`< 125 dp` compact, `125–214 dp` medium with Latest saved + Share, `>= 215 dp` full).
+  - **P1 #2 (OEM Screenshots folder link):** Defaults picker to `DCIM/Screenshots` on Samsung/Xiaomi/Redmi/POCO (`Pictures/Screenshots` elsewhere), names both in EN/TR/FR dialogs, and warns when a linked folder has no images yet.
+  - **P1 #3 (permanent checks + mutation proofs):** Added `checks/android_t09_share_sheet.py` (`AT09`) and `checks/android_t10_widget.py` (`AT10`) wired into `checks/run-android.sh`, plus debug-only test modes (`read_clipboard`, `share_sheet_probe`, `inspect_exports`, `widget_probe`, `screenshots_probe`). Proved both catch real mutations on API 35 (`AT09` raw `ACTION_SEND` subject; `AT10` compact layout for medium portrait) and restored cleanly.
+  - **P2 #4–#13:** Slow-OCR wait on `AppRuntime.shareExecutor` with `ActiveShotRegistry.awaitOcrFinished` and UI waiting notice; locked atomic `AppSettings.update`; `releasePersistableUriPermission` on Unlink/Change/Reset (respecting shared save folder) and `TransientError` vs `PermissionLost` split; EN/TR/FR + `ACTION_SEND` title cleanup; `"No text found"` for 0-word PDFs before/after reopen; `ShareShotSheet` `verticalScroll` + `FlowRow`; saved `pendingConvertAfterFolderLink`, Convert Latest busy guard + dedup + `cancelCrop` cleanup; `CropMath.computeEdgeExclusionBands` protecting all 4 corners on tall selections (`<= 192 dp`/edge); `PdfTextExtractor` `FileChannel` streaming + 4 MB/8 MB/24 MB bounds + zlib-bomb cap + dedicated `AppRuntime.widgetExecutor`; 24-hour startup `exports/` retention.
+  - **P2 #15 (docs):** Updated `docs/plan/android-owner-checklist.md`, `docs/plan/android-milestone.md`, and this file.
+- **Latest signed release artifacts (from API 35 `AT08`, gitignored in `dist-release/`):**
+  - `dist-release/PandaShot-Android.apk`: `57,507,533` bytes, SHA-256 `fe06bf1ee3b633d147a74c169d91ca097ceba4c337f482c9edbe164a7d2b7dbd`
+  - `dist-release/PandaShot-Android.aab`: `20,970,221` bytes, SHA-256 `0bb6985007200f27b872c72816ccd85d1108e69a6e8690315f39b39182c8c0e4`
+  - Audits PASS: `apksigner` valid; manifest ONLY `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` (debug components absent); 2 DEX files zero-network/zero-Play-Services; 6 native libs 16 KB ELF aligned; `LICENSE` & `THIRD_PARTY.md` match; cleanliness & negative PDF self-test PASS; `src-tauri` `36/36` PASS; `index.html` untouched.
   - Local release signing keystore is stored outside git; back it up offline before public release.
-- **Verification (exact final code, 2026-12-31):**
-  - Completed two Claude IMP review/fix cycles (`docs/plan/android-imp-result-claude.md`,
-    `docs/plan/android-imp-recheck-result-claude.md`): fixed all 12 first-round findings, all 10 re-check findings
-    (3 P1, 7 P2), and 2 bonus multi-API bugs caught during sweeps (API 30 mid-drag crop gesture cancellation; API 29
-    Scoped Storage unowned-file collision retry), plus proved all 4 Finding 9 negative test mutations caught and
-    restored.
-  - Unit tests: `crates/pandashot-core` `5/5`, `src-tauri` `36/36`, Android `testDebugUnitTest` `BUILD SUCCESSFUL`.
-  - Full `AT01`–`AT08` (27/27 runs) PASS across Android 10 (`pandashot_api29`, API 29), Android 11
-    (`pandashot_api30`, API 30), and Android 15 (`pandashot_api35`, API 35), including Airplane-Mode signed release
-    APK, real DocumentsUI SAF grant, and real Delete flows.
-- **NOT TESTED:** real physical Android phone (pending `docs/plan/android-owner-checklist.md`), `armeabi-v7a` 32-bit
-  runtime (compiled + 16 KB ELF audited only), Android tablets, Huawei tablets (HarmonyOS / EMUI), HEIC photos on a
-  real phone, and real Windows compilation of `src-tauri/`.
-- **Next steps:**
-  1. Optional final IMP review on the final Android code, or test `dist-release/PandaShot-Android.apk` directly on
-     the spare Android phone using `docs/plan/android-owner-checklist.md`.
-  2. Back up the local Android signing keystore to a safe offline place.
-  3. Only after owner real-phone approval: merge `android-milestone` to `main`, publish
-     `PandaShot-Android.apk` on GitHub Releases, and add the Android download button to `index.html`.
+- **Verification status (exact final code, 2027-01-01; all emulators shut down cleanly):**
+  - Unit tests: `crates/pandashot-core` `5/5 PASS`, `src-tauri` `36/36 PASS`, Android `testDebugUnitTest` + `testReleaseUnitTest` + `assembleDebug` `BUILD SUCCESSFUL` (includes 110 MB sparse PDF extraction, 12 MB zlib bomb rejection, 24h retention, widget tiering, 0-word preview status, OEM defaults, permission flags, 4-corner exclusion math).
+  - Mutation proofs on API 35: `AT09` (`ACTION_SEND` raw subject) caught & restored; `AT10` (compact for medium portrait) caught & restored.
+  - **Android 15 (`pandashot_api35`, API 35): 11/11 PASS** (`AT01`–`AT10` incl. 4-corner tall gesture-nav check in `AT05`, widget open/share & exact URI Unlink in `AT10`, plus `AT08`).
+  - **Android 11 (`pandashot_api30`, API 30): 9/11 PASS** (`AT01`–`AT07` + `AT09` PASS; `AT10` passed widget/settings/permission/OEM probes and only failed in `grant_folder_via_documents_ui` — tapping `Documents` left `DocumentsUI` at root `visible=[..., ('Documents', ''), ...]`, likely needing click on the row container or checking `bounds`; `AT10` re-run & `AT08` paused for next session).
+  - **Android 10 (`pandashot_api29`, API 29): NOT YET RUN** on today's code.
+- **NOT TESTED:** Android 11 `AT10` (re-run after helper fix) & `AT08`, full Android 10 `AT01`–`AT10` + `AT08`, real physical Android phone (pending `docs/plan/android-owner-checklist.md`), Gmail & Google Drive apps live on a real phone, `armeabi-v7a` 32-bit device runtime (compiled + 16 KB ELF audited only), Android tablets, Huawei tablets (HarmonyOS / EMUI), HEIC photos on a real phone, Windows compilation of `src-tauri/`, and re-recording demo videos (Finding #14 deferred; existing 10 videos in `/Users/orcunkoraliseri/Desktop/PandaShot_Android_Demos/`).
+- **Resume here (next session):**
+  1. Run `AT10` + `AT08` on `pandashot_api30` (Android 11), and full `AT01`–`AT10` + `AT08` on `pandashot_api29` (Android 10); verify final APK/AAB SHA-256 values match.
+  2. Only with owner approval: update private Google Drive folder `PandaShot Android Test` (`1fkvf8eypcX-RgvxMFnykqfk7hcOO9PIC`, replacing file `1pc0NmHkFbf433k9EJAr78ohAa51QQbGZ`) with latest `dist-release/PandaShot-Android.apk` (`fe06bf1e...`) and test on a real Android phone using `docs/plan/android-owner-checklist.md`.
+  3. Decide on Finding #14 demo video re-recording, optional quick IMP re-check, and backing up the signing keystore offline. Do NOT touch `index.html` or merge to `main` before real-phone approval.
 
 ## Left to do on the Mac milestone
 
@@ -274,6 +262,14 @@ complete prompt that runs to the end, with owner steps collected at the end: the
 want many rounds between Claude and Gemini.
 
 ## 6. Session log (newest first)
+
+- **2027-01-01 (Mac, Android Share Shot + Home-Screen Widget + full IMP audit fixes paused before API 30 finish & API 29 sweep):**
+  Implemented all 14 owner-approved findings (`#1`–`#13` code/tests + `#15` docs; `#14` video re-recording deferred) from
+  `docs/plan/android-imp-full-result.md` (committed & pushed on `android-milestone`, `index.html` untouched). Unit tests PASS
+  (`pandashot-core` `5/5`, `src-tauri` `36/36`, Android debug + release unit tests), mutation proofs for `AT09` and `AT10`
+  PASS & restored, **API 35 `11/11` PASS** (`AT01`–`AT10` + `AT08`; APK `57,507,533 B`, SHA-256 `fe06bf1e...`; AAB
+  `20,970,221 B`, SHA-256 `0bb69850...`), **API 30 `9/11` PASS** (`AT01`–`AT07` + `AT09`; `AT10` helper hardened and
+  paused before re-run/`AT08`), **API 29 pending**. Emulators shut down cleanly for session close; committed & pushed to `android-milestone`.
 
 - **2027-01-01 (Mac, two GitHub Awesome-list PRs opened & verified):** forked & opened
   `https://github.com/jaywcjlove/awesome-mac/pull/7232` (122K stars; `README.md`, `README-zh.md`, `README-ja.md`,

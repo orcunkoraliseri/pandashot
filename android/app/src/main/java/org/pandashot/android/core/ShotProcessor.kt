@@ -9,6 +9,8 @@ import java.io.File
 import java.io.OutputStream
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.locks.ReentrantLock
 
 data class Stage1Result(
@@ -74,6 +76,7 @@ data class ActiveShotTarget(
 object ActiveShotRegistry {
     private val targets = ConcurrentHashMap<String, ActiveShotTarget>()
     private val locks = ConcurrentHashMap<String, ReentrantLock>()
+    private val ocrLatches = ConcurrentHashMap<String, CountDownLatch>()
 
     fun lockFor(shotId: String): ReentrantLock =
         locks.computeIfAbsent(shotId) { ReentrantLock() }
@@ -123,6 +126,11 @@ object ActiveShotRegistry {
 
     fun register(shotId: String, target: ActiveShotTarget) {
         targets[shotId] = target
+        if (target.ocrRunning) {
+            ocrLatches[shotId] = CountDownLatch(1)
+        } else {
+            ocrLatches.remove(shotId)?.countDown()
+        }
     }
 
     fun update(shotId: String, newUri: Uri, newLocalFile: File? = null, newDisplayName: String? = null) {
@@ -160,15 +168,23 @@ object ActiveShotRegistry {
     fun isOcrRunning(shotId: String?): Boolean =
         shotId != null && targets[shotId]?.let { !it.deleted && it.ocrRunning } == true
 
+    fun awaitOcrFinished(shotId: String?, timeoutMs: Long = 22_000L): Boolean {
+        if (shotId == null) return true
+        val latch = ocrLatches[shotId] ?: return true
+        return latch.await(timeoutMs, TimeUnit.MILLISECONDS)
+    }
+
     fun markDeleted(shotId: String?) {
         if (shotId == null) return
         targets.computeIfPresent(shotId) { _, cur -> cur.copy(deleted = true, ocrRunning = false) }
+        ocrLatches.remove(shotId)?.countDown()
     }
 
     fun current(shotId: String): ActiveShotTarget? = targets[shotId]
 
     fun unregister(shotId: String) {
         targets.remove(shotId)
+        ocrLatches.remove(shotId)?.countDown()
         val lock = locks[shotId]
         if (lock != null && !lock.isLocked && !lock.hasQueuedThreads()) {
             locks.remove(shotId, lock)

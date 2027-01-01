@@ -3,6 +3,7 @@ package org.pandashot.android.core
 import android.content.Context
 import android.net.Uri
 import org.pandashot.android.ui.PreviewOcrState
+import java.io.File
 import java.util.concurrent.CopyOnWriteArraySet
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.ExecutorService
@@ -16,9 +17,11 @@ typealias OcrCompletionListener = (shotId: String, finalUri: Uri?, state: Previe
  * Process-scoped runtime for the main PandaShot process.
  *
  * Guarantees:
- * 1. UI/file I/O ([ioExecutor]) and slow 20-second OCR ([ocrExecutor]) run on separate
+ * 1. UI/file I/O ([ioExecutor]), slow 20-second OCR ([ocrExecutor]), home-screen widget updates
+ *    ([widgetExecutor]), and PDF share waiting/staging ([shareExecutor]) run on separate
  *    single-thread FIFO queues shared across [MainViewModel] instances so leaving/reopening
- *    or opening a second task never cancels in-flight work or spawns concurrent Tesseract runs.
+ *    or opening a second task never cancels in-flight work, stalls widget broadcasts, or spawns
+ *    concurrent Tesseract runs.
  * 2. Startup stale-artifact cleanup and [MediaStoreSaver.recoverInterruptedUpgrades] run
  *    EXACTLY ONCE per process at the head of [ioExecutor], strictly before any other work
  *    starts (and never in the isolated `:ocr` service process).
@@ -33,6 +36,16 @@ object AppRuntime {
     val ocrExecutor: ExecutorService = Executors.newSingleThreadExecutor { runnable ->
         Thread(runnable, "pandashot-ocr").apply { isDaemon = true }
     }
+
+    val widgetExecutor: ExecutorService = Executors.newSingleThreadExecutor { runnable ->
+        Thread(runnable, "pandashot-widget").apply { isDaemon = true }
+    }
+
+    val shareExecutor: ExecutorService = Executors.newSingleThreadExecutor { runnable ->
+        Thread(runnable, "pandashot-share").apply { isDaemon = true }
+    }
+
+    internal const val EXPORT_RETENTION_MS = 24L * 60L * 60L * 1000L
 
     private val startupQueued = AtomicBoolean(false)
     private val startupDone = CountDownLatch(1)
@@ -93,6 +106,29 @@ object AppRuntime {
                 }
             }
         }
+        pruneExpiredExportDirs(File(context.cacheDir, "exports"))
         UnsavedRecovery.cleanTempFiles(context)
+    }
+
+    internal fun pruneExpiredExportDirs(
+        exportsDir: File,
+        nowMs: Long = System.currentTimeMillis(),
+        maxAgeMs: Long = EXPORT_RETENTION_MS,
+    ): Int {
+        if (!exportsDir.isDirectory) return 0
+        var deleted = 0
+        exportsDir.listFiles()?.forEach { child ->
+            val newestMod = if (child.isDirectory) {
+                val childMods = child.listFiles()?.map { it.lastModified() }.orEmpty()
+                (listOf(child.lastModified()) + childMods).maxOrNull() ?: child.lastModified()
+            } else {
+                child.lastModified()
+            }
+            if (nowMs - newestMod >= maxAgeMs) {
+                val ok = if (child.isDirectory) child.deleteRecursively() else child.delete()
+                if (ok) deleted++
+            }
+        }
+        return deleted
     }
 }

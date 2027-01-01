@@ -81,6 +81,20 @@ case "${TICKET}" in
       --with pillow \
       python3 "${ROOT_DIR}/checks/android_t08_release.py"
     ;;
+  AT09)
+    uv run --no-project --no-build \
+      --with pikepdf==8.15.1 \
+      --with pypdfium2==5.16.1 \
+      --with pillow \
+      python3 "${ROOT_DIR}/checks/android_t09_share_sheet.py"
+    ;;
+  AT10)
+    uv run --no-project --no-build \
+      --with pikepdf==8.15.1 \
+      --with pypdfium2==5.16.1 \
+      --with pillow \
+      python3 "${ROOT_DIR}/checks/android_t10_widget.py"
+    ;;
   *)
     echo "Unknown or unimplemented Android ticket: ${TICKET}" >&2
     exit 1

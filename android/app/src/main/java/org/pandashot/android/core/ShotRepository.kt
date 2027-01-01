@@ -1,6 +1,5 @@
 package org.pandashot.android.core
 
-import android.content.ClipData
 import android.content.ContentUris
 import android.content.ContentValues
 import android.content.Context
@@ -199,13 +198,12 @@ object ShotRepository {
     }
 
     fun buildShareIntent(uri: Uri, displayName: String): Intent {
-        return Intent(Intent.ACTION_SEND).apply {
-            type = "application/pdf"
-            putExtra(Intent.EXTRA_STREAM, uri)
-            putExtra(Intent.EXTRA_TITLE, displayName)
-            clipData = ClipData.newRawUri(displayName, uri)
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        }
+        return ShareHelper.buildShareIntent(
+            uri = uri,
+            fileName = displayName,
+            mimeType = "application/pdf",
+            subject = ShareHelper.shareSubject(displayName),
+        )
     }
 
     /**

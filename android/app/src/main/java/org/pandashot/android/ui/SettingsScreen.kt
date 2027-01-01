@@ -36,11 +36,15 @@ import org.pandashot.android.core.SettingsState
 @Composable
 fun SettingsScreen(
     settings: SettingsState,
+    widgetNotice: String? = null,
     onBack: () -> Unit,
     onLanguageSelected: (String) -> Unit,
     onCropFirstChanged: (Boolean) -> Unit,
     onChooseFolder: () -> Unit,
     onResetFolder: () -> Unit,
+    onLinkScreenshotsFolder: () -> Unit,
+    onUnlinkScreenshotsFolder: () -> Unit,
+    onAddHomeWidget: () -> Unit,
     onOpenLicenses: () -> Unit,
     onOpenDonate: () -> Unit,
 ) {
@@ -133,6 +137,57 @@ fun SettingsScreen(
                             Text(stringResource(R.string.settings_reset_folder), maxLines = 1)
                         }
                     }
+                }
+            }
+
+            HorizontalDivider()
+
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = stringResource(R.string.settings_widget_section),
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                Text(
+                    text = stringResource(R.string.settings_widget_desc),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(
+                    text = settings.screenshotsFolderLabel
+                        ?: stringResource(R.string.settings_screenshots_not_linked),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    OutlinedButton(onClick = onLinkScreenshotsFolder) {
+                        Text(
+                            text = stringResource(
+                                if (settings.screenshotsTreeUri == null) {
+                                    R.string.settings_link_screenshots
+                                } else {
+                                    R.string.settings_change_screenshots
+                                }
+                            ),
+                            maxLines = 1,
+                        )
+                    }
+                    if (settings.screenshotsTreeUri != null) {
+                        OutlinedButton(onClick = onUnlinkScreenshotsFolder) {
+                            Text(stringResource(R.string.settings_unlink_screenshots), maxLines = 1)
+                        }
+                    }
+                    OutlinedButton(onClick = onAddHomeWidget) {
+                        Text(stringResource(R.string.settings_add_widget), maxLines = 1)
+                    }
+                }
+                if (!widgetNotice.isNullOrBlank()) {
+                    Text(
+                        text = widgetNotice,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
                 }
             }
 

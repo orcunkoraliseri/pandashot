@@ -398,6 +398,57 @@ def main() -> int:
                     if d_gest1 is None or d_gest1[:2] == d_gest0[:2]:
                         raise RuntimeError(f"Left-edge drag did not update selection: before={d_gest0}, after={d_gest1}")
                     print(f"Gesture-nav left-edge exclusion PASS (Finding 5): Crop stayed open, sel={d_gest1[:2]}")
+
+                    # Finding 11: Tall full-width selection — all FOUR corner handles near screen edges must NOT trigger Back!
+                    tall_img = Image.new("RGB", (1080, 1800), (30, 80, 160))
+                    tall_p = tmp / "tall_edge.png"
+                    tall_img.save(tall_p, format="PNG")
+                    uri_tall = push_and_get_uri(adb, serial, tall_p, "ps_at05_tall_edge.png")
+                    adb_cmd(adb, serial, "shell", "am", "force-stop", PACKAGE_NAME)
+                    adb_cmd(
+                        adb, serial, "shell", "am", "start",
+                        "-n", f"{PACKAGE_NAME}/.MainActivity",
+                        "-a", "android.intent.action.SEND",
+                        "-d", uri_tall, "-t", "image/png",
+                        "--eu", "android.intent.extra.STREAM", uri_tall,
+                        "--grant-read-uri-permission",
+                    )
+                    time.sleep(2.5)
+                    w_tall0 = get_layout_windows(android_cli, serial)
+                    dt0 = parse_crop_hint_dims(w_tall0)
+                    if dt0 is None or dt0[2:] != (1080, 1800):
+                        raise RuntimeError(f"Tall edge test expected 1080x1800 CropOverlayScreen, got {dt0}")
+                    t_scale, t_off_x, t_off_y, t_top_y, t_bot_y = compute_crop_box_geometry(w_tall0, 1080, 1800)
+                    # Drag default selection (108..972, 270..1530) outward so all 4 corners sit on left/right edges
+                    # while staying vertically ~1260px (~480dp) apart (far wider than the 192dp per-edge cap).
+                    def_l = int(round(t_off_x + 108 * t_scale))
+                    def_t = int(round(t_off_y + 270 * t_scale))
+                    def_r = int(round(t_off_x + 972 * t_scale))
+                    def_b = int(round(t_off_y + 1530 * t_scale))
+                    adb_cmd(adb, serial, "shell", "input", "swipe", str(def_l), str(def_t), "16", str(def_t), "400")
+                    time.sleep(0.7)
+                    adb_cmd(adb, serial, "shell", "input", "swipe", str(def_r), str(def_b), "1064", str(def_b), "400")
+                    time.sleep(0.8)
+                    cur_t, cur_b = def_t, def_b
+                    for cname, sx, sy, ex, ey in [
+                        ("top_left", 16, cur_t, 120, cur_t + 60),
+                        ("top_right", 1064, cur_t + 60, 960, cur_t + 100),
+                        ("bottom_left", 16, cur_b, 120, cur_b - 60),
+                        ("bottom_right", 1064, cur_b - 60, 960, cur_b - 100),
+                    ]:
+                        # Expand corner back to edge cleanly before testing the right/bottom side? Actually
+                        # dragging left inward -> right corner is still at 1064; dragging top_left down -> top_right is at cur_t+60!
+                        w_before = get_layout_windows(android_cli, serial)
+                        d_before = parse_crop_hint_dims(w_before)
+                        adb_cmd(adb, serial, "shell", "input", "swipe", str(sx), str(sy), str(ex), str(ey), "450")
+                        time.sleep(0.8)
+                        w_after = get_layout_windows(android_cli, serial)
+                        if find_node_center(w_after, text="Save Area Shot") is None:
+                            raise RuntimeError(f"Finding 11 FAIL: {cname} corner edge drag triggered Back and closed Crop!")
+                        d_after = parse_crop_hint_dims(w_after)
+                        if d_after is None or d_before is None or d_after[:2] == d_before[:2]:
+                            raise RuntimeError(f"Finding 11 FAIL: {cname} corner drag did not update crop: {d_before} -> {d_after}")
+                    print("Gesture-nav 4-corner tall-selection exclusion PASS (Finding 11)")
                 finally:
                     adb_cmd(
                         adb, serial, "shell", "cmd", "overlay", "disable",

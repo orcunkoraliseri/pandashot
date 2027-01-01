@@ -16,17 +16,24 @@ import org.pandashot.android.core.CropRect
 import org.pandashot.android.core.DeletePolicy
 import org.pandashot.android.core.ExportFormat
 import org.pandashot.android.core.ImageMetadata
+import org.pandashot.android.core.LatestScreenshotResult
+import org.pandashot.android.core.MediaStoreSaver
 import org.pandashot.android.core.NativeCore
 import org.pandashot.android.core.OcrCompletionListener
+import org.pandashot.android.core.PdfTextExtractor
+import org.pandashot.android.core.ScreenshotsFolderHelper
 import org.pandashot.android.core.SettingsState
+import org.pandashot.android.core.ShareHelper
 import org.pandashot.android.core.ShotItem
 import org.pandashot.android.core.ShotProcessor
 import org.pandashot.android.core.ShotRepository
+import org.pandashot.android.core.StagedShareFile
 import org.pandashot.android.core.TransparentImageException
 import org.pandashot.android.core.UiMessage
 import org.pandashot.android.core.UnsavedRecovery
 import org.pandashot.android.ocr.OcrClient
 import org.pandashot.android.ui.PreviewOcrState
+import org.pandashot.android.widget.PandaShotWidgetProvider
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
@@ -69,6 +76,21 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             if (currentShotId != null && targetShotId != null && currentShotId == targetShotId) return true
             return false
         }
+
+        fun buildStage2PreviewState(
+            upgraded: Boolean,
+            wordCount: Int,
+            noticeRes: Int?,
+        ): PreviewOcrState {
+            val hasWords = upgraded && wordCount > 0
+            return PreviewOcrState(
+                running = false,
+                searchable = hasWords,
+                wordCount = if (hasWords) wordCount else 0,
+                textChecked = noticeRes == null,
+                noticeMessage = noticeRes?.let { UiMessage.Res(it) },
+            )
+        }
     }
 
     private val app: Application = application
@@ -83,8 +105,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     val activeShot = mutableStateOf<ShotItem?>(null)
     val activeOcrState = mutableStateOf(PreviewOcrState())
+    val activeExtractedText = mutableStateOf("")
     val previewBanner = mutableStateOf<UiMessage?>(null)
     val pendingPermanentDeleteShot = mutableStateOf<ShotItem?>(null)
+    val pendingAutoOpenShareSheet = mutableStateOf(false)
+    val showLinkScreenshotsPrompt = mutableStateOf(false)
 
     val pendingCropFile = mutableStateOf<File?>(null)
     val pendingCropTitle = mutableStateOf("Area")
@@ -106,6 +131,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 )
             ) {
                 activeOcrState.value = updatedState
+                if (updatedState.searchable && updatedState.wordCount > 0) {
+                    loadExtractedTextAsync(cur.copy(uri = finalUri ?: cur.uri))
+                }
             }
             refreshLibrary()
         }
@@ -135,26 +163,233 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         currentScreen.value = screen
     }
 
-    fun openShot(item: ShotItem) {
+    fun openShot(item: ShotItem, autoOpenShare: Boolean = false) {
         val resolvedId = ActiveShotRegistry.resolveShotId(item.shotId, item.uri, item.localFile)
         val normalized = if (resolvedId != null && item.shotId == null) {
             item.copy(shotId = resolvedId)
         } else {
             item
         }
+        val ocrRunning = ActiveShotRegistry.isOcrRunning(resolvedId)
         activeShot.value = normalized
         activeOcrState.value = PreviewOcrState(
-            running = ActiveShotRegistry.isOcrRunning(resolvedId),
+            running = ocrRunning,
             searchable = false,
         )
+        activeExtractedText.value = ""
         previewBanner.value = null
         pendingPermanentDeleteShot.value = null
+        pendingAutoOpenShareSheet.value = autoOpenShare
         currentScreen.value = AppScreen.PREVIEW
+        if (!ocrRunning) {
+            loadExtractedTextAsync(normalized)
+        }
+    }
+
+    fun consumeAutoOpenShareSheet() {
+        pendingAutoOpenShareSheet.value = false
+    }
+
+    fun dismissLinkScreenshotsPrompt() {
+        showLinkScreenshotsPrompt.value = false
+    }
+
+    fun openShotByUri(uriString: String, autoOpenShare: Boolean = false) {
+        AppRuntime.ioExecutor.execute {
+            val cfg = AppSettings.load(app)
+            val treeUri = cfg.customTreeUri?.let { runCatching { Uri.parse(it) }.getOrNull() }
+            val shots = ShotRepository.listRecentShots(app, treeUri)
+            val unsaved = UnsavedRecovery.listUnsaved(app).size
+            val match = shots.firstOrNull { it.uri.toString() == uriString }
+            PandaShotWidgetProvider.updateWithShots(app, shots, cfg)
+            mainHandler.post {
+                settingsState.value = cfg
+                recentShots.clear()
+                recentShots.addAll(shots)
+                unsavedCount.value = unsaved
+                if (match != null) {
+                    openShot(match, autoOpenShare = autoOpenShare)
+                } else {
+                    currentScreen.value = AppScreen.HOME
+                    homeBanner.value = UiMessage.Res(R.string.widget_shot_unavailable)
+                }
+            }
+        }
+    }
+
+    fun triggerConvertLatest(displayDensity: Double, openPickerFallback: () -> Unit) {
+        if (busySaving.value) return
+        if (currentScreen.value == AppScreen.CROP || pendingCropFile.value != null) {
+            cancelCrop()
+        }
+        val cfg = reloadSettingsFromDisk()
+        val rawTree = cfg.screenshotsTreeUri
+        val treeUri = rawTree?.let { runCatching { Uri.parse(it) }.getOrNull() }
+        if (treeUri == null) {
+            currentScreen.value = AppScreen.HOME
+            showLinkScreenshotsPrompt.value = true
+            return
+        }
+        busySaving.value = true
+        homeBanner.value = null
+        currentScreen.value = AppScreen.HOME
+        AppRuntime.ioExecutor.execute {
+            when (val res = ScreenshotsFolderHelper.findLatestScreenshot(app, treeUri)) {
+                is LatestScreenshotResult.Found -> {
+                    val freshCfg = AppSettings.load(app)
+                    val lastUri = freshCfg.lastConvertedShotUri
+                    if (!freshCfg.cropBeforeSaving &&
+                        freshCfg.lastConvertedScreenshotKey == res.fingerprint &&
+                        !lastUri.isNullOrBlank()
+                    ) {
+                        val customTree = freshCfg.customTreeUri?.let { runCatching { Uri.parse(it) }.getOrNull() }
+                        val existing = ShotRepository.listRecentShots(app, customTree)
+                            .firstOrNull { it.uri.toString() == lastUri }
+                        if (existing != null && MediaStoreSaver.exists(app, existing.uri)) {
+                            mainHandler.post {
+                                settingsState.value = freshCfg
+                                busySaving.value = false
+                                openShot(existing)
+                                previewBanner.value = UiMessage.Res(R.string.notice_already_converted)
+                            }
+                            return@execute
+                        }
+                    }
+                    mainHandler.post {
+                        ingestImageUri(
+                            uri = res.uri,
+                            rawTitle = res.title,
+                            displayDensity = displayDensity,
+                            sourceScreenshotFingerprint = res.fingerprint,
+                        )
+                    }
+                }
+                LatestScreenshotResult.Empty -> {
+                    mainHandler.post {
+                        busySaving.value = false
+                        homeBanner.value = UiMessage.Res(R.string.widget_no_screenshots_found)
+                    }
+                }
+                LatestScreenshotResult.PermissionLost -> {
+                    val updated = AppSettings.update(app) {
+                        it.copy(screenshotsTreeUri = null, screenshotsFolderLabel = null)
+                    }
+                    ScreenshotsFolderHelper.releaseUriPermissionIfUnused(
+                        context = app,
+                        oldUriStr = rawTree,
+                        keptOtherUriStr = updated.customTreeUri,
+                        releasingFlags = android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION,
+                        keptOtherNeedsRead = true,
+                    )
+                    PandaShotWidgetProvider.requestUpdate(app)
+                    mainHandler.post {
+                        settingsState.value = updated
+                        busySaving.value = false
+                        homeBanner.value = UiMessage.Res(R.string.widget_screenshots_folder_unavailable)
+                        openPickerFallback()
+                    }
+                }
+                LatestScreenshotResult.TransientError -> {
+                    mainHandler.post {
+                        busySaving.value = false
+                        homeBanner.value = UiMessage.Res(R.string.widget_screenshots_folder_temp_error)
+                    }
+                }
+            }
+        }
+    }
+
+    fun checkLinkedScreenshotsFolderNotEmpty(
+        treeUri: Uri,
+        label: String,
+        onResult: (UiMessage) -> Unit,
+    ) {
+        AppRuntime.ioExecutor.execute {
+            val res = ScreenshotsFolderHelper.findLatestScreenshot(app, treeUri)
+            val msg = when (res) {
+                LatestScreenshotResult.Empty -> {
+                    UiMessage.Res(R.string.notice_screenshots_linked_empty, listOf(label))
+                }
+                else -> {
+                    UiMessage.Res(R.string.notice_screenshots_linked, listOf(label))
+                }
+            }
+            mainHandler.post { onResult(msg) }
+        }
+    }
+
+    private fun loadExtractedTextAsync(shot: ShotItem) {
+        AppRuntime.ioExecutor.execute {
+            val extracted = PdfTextExtractor.extractFromUri(app, shot.uri, shot.shotId)
+            mainHandler.post {
+                val cur = activeShot.value ?: return@post
+                if (!matchesShotIdentity(
+                        cur.uri.toString(),
+                        cur.shotId,
+                        shot.uri.toString(),
+                        shot.shotId,
+                    )
+                ) {
+                    return@post
+                }
+                activeExtractedText.value = extracted.text
+                if (!activeOcrState.value.running) {
+                    activeOcrState.value = activeOcrState.value.copy(
+                        searchable = extracted.hasText,
+                        wordCount = if (extracted.hasText) extracted.wordCount else 0,
+                        textChecked = true,
+                    )
+                }
+            }
+        }
+    }
+
+    fun prepareShareFile(
+        shot: ShotItem,
+        format: ExportFormat,
+        onReady: (StagedShareFile) -> Unit,
+    ) {
+        val effectiveId = ActiveShotRegistry.resolveShotId(shot.shotId, shot.uri, shot.localFile)
+        val shouldWaitForOcr = format == ExportFormat.PDF && ActiveShotRegistry.isOcrRunning(effectiveId)
+        val waitBanner = UiMessage.Res(R.string.notice_share_waiting_ocr)
+        if (shouldWaitForOcr) {
+            previewBanner.value = waitBanner
+        }
+        AppRuntime.shareExecutor.execute {
+            try {
+                if (format == ExportFormat.PDF && effectiveId != null) {
+                    ActiveShotRegistry.awaitOcrFinished(effectiveId, 22_000L)
+                }
+                val regUri = effectiveId?.let { ActiveShotRegistry.current(it)?.uri }
+                val latestShot = (activeShot.value?.takeIf {
+                    matchesShotIdentity(
+                        it.uri.toString(),
+                        it.shotId,
+                        shot.uri.toString(),
+                        shot.shotId,
+                    )
+                } ?: shot).let { base ->
+                    if (regUri != null && regUri != base.uri) base.copy(uri = regUri) else base
+                }
+                val staged = ShareHelper.stageShareFile(app, latestShot, format)
+                mainHandler.post {
+                    if (previewBanner.value == waitBanner) {
+                        previewBanner.value = null
+                    }
+                    onReady(staged)
+                }
+            } catch (_: Throwable) {
+                mainHandler.post {
+                    previewBanner.value = UiMessage.Res(R.string.error_share_failed)
+                }
+            }
+        }
     }
 
     fun closePreview() {
         activeShot.value = null
         activeOcrState.value = PreviewOcrState()
+        activeExtractedText.value = ""
         pendingPermanentDeleteShot.value = null
         previewBanner.value = null
         currentScreen.value = AppScreen.HOME
@@ -182,9 +417,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun updateSettings(transform: (SettingsState) -> SettingsState): SettingsState {
-        val updated = transform(settingsState.value)
-        AppSettings.save(app, updated)
+        val updated = AppSettings.update(app, transform)
         settingsState.value = updated
+        PandaShotWidgetProvider.requestUpdate(app)
         return updated
     }
 
@@ -199,17 +434,25 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private fun refreshLibrarySync() {
-        val treeUri = settingsState.value.customTreeUri?.let { runCatching { Uri.parse(it) }.getOrNull() }
+        val cfg = AppSettings.load(app)
+        val treeUri = cfg.customTreeUri?.let { runCatching { Uri.parse(it) }.getOrNull() }
         val shots = ShotRepository.listRecentShots(app, treeUri)
         val unsaved = UnsavedRecovery.listUnsaved(app).size
+        PandaShotWidgetProvider.updateWithShots(app, shots, cfg)
         mainHandler.post {
+            settingsState.value = cfg
             recentShots.clear()
             recentShots.addAll(shots)
             unsavedCount.value = unsaved
         }
     }
 
-    fun ingestImageUri(uri: Uri, rawTitle: String, displayDensity: Double) {
+    fun ingestImageUri(
+        uri: Uri,
+        rawTitle: String,
+        displayDensity: Double,
+        sourceScreenshotFingerprint: String? = null,
+    ) {
         busySaving.value = true
         homeBanner.value = null
         AppRuntime.ioExecutor.execute {
@@ -229,7 +472,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     return@execute
                 }
 
-                if (settingsState.value.cropBeforeSaving) {
+                if (AppSettings.load(app).cropBeforeSaving) {
                     val uprightPng = File(app.cacheDir, "crop_ready_${System.nanoTime()}.png")
                     val tmpRgb = File(app.cacheDir, "crop_rgb_${System.nanoTime()}.rgb")
                     try {
@@ -255,6 +498,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                             rawTitle = rawTitle,
                             fallbackTitle = "Screen",
                             displayDensity = displayDensity,
+                            sourceScreenshotFingerprint = sourceScreenshotFingerprint,
                         )
                     } finally {
                         staged.delete()
@@ -284,9 +528,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         rawTitle: String,
         fallbackTitle: String,
         displayDensity: Double,
+        sourceScreenshotFingerprint: String? = null,
     ) {
         val scale = displayDensity.coerceIn(1.0, 4.0)
-        val cfg = settingsState.value
+        val cfg = AppSettings.load(app)
         val langSpec = OcrClient.langSpecForAppLanguage(cfg.language)
         val treeUri = cfg.customTreeUri?.let { runCatching { Uri.parse(it) }.getOrNull() }
 
@@ -310,10 +555,22 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             treeUri = stage1.savedRef.treeUri,
             shotId = stage1.shotId,
         )
+        val updatedCfg = if (sourceScreenshotFingerprint != null) {
+            AppSettings.update(app) {
+                it.copy(
+                    lastConvertedScreenshotKey = sourceScreenshotFingerprint,
+                    lastConvertedShotUri = shot.uri.toString(),
+                )
+            }
+        } else {
+            cfg
+        }
         mainHandler.post {
+            settingsState.value = updatedCfg
             busySaving.value = false
             activeShot.value = shot
             activeOcrState.value = PreviewOcrState(running = true)
+            activeExtractedText.value = ""
             pendingPermanentDeleteShot.value = null
             previewBanner.value = if (stage1.savedRef.isUnsavedFallback) {
                 UiMessage.Res(R.string.notice_unsaved_fallback)
@@ -326,28 +583,25 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
         // Dispatch Stage-2 OCR onto the dedicated process-wide OCR queue so UI/file actions stay instant.
         AppRuntime.ocrExecutor.execute {
-            var finalState = PreviewOcrState(
-                running = false,
-                searchable = false,
+            var finalState = buildStage2PreviewState(
+                upgraded = false,
                 wordCount = 0,
-                noticeMessage = UiMessage.Res(R.string.notice_ocr_failed),
+                noticeRes = R.string.notice_ocr_failed,
             )
             var finalUri: Uri? = stage1.savedRef.uri
             try {
                 val s2 = ShotProcessor.runStage2(app, handle.stage2Job)
                 finalUri = s2.finalUri ?: stage1.savedRef.uri
-                finalState = PreviewOcrState(
-                    running = false,
-                    searchable = s2.upgraded,
+                finalState = buildStage2PreviewState(
+                    upgraded = s2.upgraded,
                     wordCount = s2.wordCount,
-                    noticeMessage = s2.noticeRes?.let { UiMessage.Res(it) },
+                    noticeRes = s2.noticeRes,
                 )
             } catch (_: Throwable) {
-                finalState = PreviewOcrState(
-                    running = false,
-                    searchable = false,
+                finalState = buildStage2PreviewState(
+                    upgraded = false,
                     wordCount = 0,
-                    noticeMessage = UiMessage.Res(R.string.notice_ocr_failed),
+                    noticeRes = R.string.notice_ocr_failed,
                 )
             } finally {
                 AppRuntime.notifyOcrFinished(stage1.shotId, finalUri, finalState)
@@ -448,7 +702,17 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun renameShot(shot: ShotItem, newRawName: String) {
         AppRuntime.ioExecutor.execute {
             val res = ShotRepository.renamePdfNoOverwrite(app, shot, newRawName)
+            val updatedCfg = if (res.ok && res.newUri != null && res.newUri != shot.uri &&
+                AppSettings.load(app).lastConvertedShotUri == shot.uri.toString()
+            ) {
+                AppSettings.update(app) { it.copy(lastConvertedShotUri = res.newUri.toString()) }
+            } else {
+                null
+            }
             mainHandler.post {
+                if (updatedCfg != null) {
+                    settingsState.value = updatedCfg
+                }
                 if (res.ok && res.newDisplayName != null) {
                     val updated = shot.copy(
                         uri = res.newUri ?: shot.uri,

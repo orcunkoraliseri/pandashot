@@ -1,6 +1,9 @@
 package org.pandashot.android
 
 import android.content.ActivityNotFoundException
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -25,6 +28,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -35,8 +39,10 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -47,6 +53,9 @@ import androidx.lifecycle.ViewModelProvider
 import org.pandashot.android.core.AppSettings
 import org.pandashot.android.core.DeletePolicy
 import org.pandashot.android.core.ExportFormat
+import org.pandashot.android.core.ScreenshotsFolderHelper
+import org.pandashot.android.core.ShareHelper
+import org.pandashot.android.core.ShareTarget
 import org.pandashot.android.core.ShotItem
 import org.pandashot.android.core.ShotRepository
 import org.pandashot.android.core.UiMessage
@@ -56,13 +65,22 @@ import org.pandashot.android.ui.LicensesScreen
 import org.pandashot.android.ui.PandaShotTheme
 import org.pandashot.android.ui.SettingsScreen
 import org.pandashot.android.ui.ShotPreviewScreen
+import org.pandashot.android.widget.PandaShotWidgetProvider
 
 class MainActivity : AppCompatActivity() {
 
     companion object {
         const val EXTRA_OPEN_PICKER = "extra_open_picker"
+        const val EXTRA_WIDGET_ACTION = "extra_widget_action"
+        const val WIDGET_ACTION_CONVERT_LATEST = "convert_latest"
+        const val EXTRA_OPEN_SHOT_URI = "extra_open_shot_uri"
+        const val EXTRA_OPEN_SHOT_SHARE = "extra_open_shot_share"
         private const val EXTRA_INTENT_CONSUMED = "org.pandashot.android.extra_intent_consumed"
+        private const val STATE_PENDING_CONVERT_AFTER_LINK = "state_pending_convert_after_link"
     }
+
+    private var pendingConvertAfterFolderLink = false
+    private val settingsWidgetNotice = mutableStateOf<UiMessage?>(null)
 
     private val viewModel: MainViewModel by lazy {
         ViewModelProvider(this)[MainViewModel::class.java]
@@ -92,12 +110,22 @@ class MainActivity : AppCompatActivity() {
         ActivityResultContracts.OpenDocumentTree()
     ) { treeUri ->
         if (treeUri != null) {
+            val oldCustomUri = viewModel.settingsState.value.customTreeUri
             val flags = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
             runCatching { contentResolver.takePersistableUriPermission(treeUri, flags) }
-            viewModel.updateSettings {
+            val updated = viewModel.updateSettings {
                 it.copy(
                     customTreeUri = treeUri.toString(),
                     customFolderLabel = treeUri.lastPathSegment ?: treeUri.toString(),
+                )
+            }
+            if (!oldCustomUri.isNullOrBlank() && oldCustomUri != treeUri.toString()) {
+                ScreenshotsFolderHelper.releaseUriPermissionIfUnused(
+                    context = this,
+                    oldUriStr = oldCustomUri,
+                    keptOtherUriStr = updated.screenshotsTreeUri,
+                    releasingFlags = flags,
+                    keptOtherNeedsRead = true,
                 )
             }
             if (viewModel.unsavedCount.value > 0) {
@@ -108,9 +136,53 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private val screenshotsFolderPickerLauncher = registerForActivityResult(
+        ActivityResultContracts.OpenDocumentTree()
+    ) { treeUri ->
+        val shouldConvertNow = pendingConvertAfterFolderLink
+        pendingConvertAfterFolderLink = false
+        if (treeUri != null) {
+            val oldScreenshotsUri = viewModel.settingsState.value.screenshotsTreeUri
+            val flags = Intent.FLAG_GRANT_READ_URI_PERMISSION
+            runCatching { contentResolver.takePersistableUriPermission(treeUri, flags) }
+            val label = ScreenshotsFolderHelper.formatFolderLabel(treeUri.lastPathSegment)
+                .ifBlank { treeUri.toString() }
+            val updated = viewModel.updateSettings {
+                it.copy(
+                    screenshotsTreeUri = treeUri.toString(),
+                    screenshotsFolderLabel = label,
+                )
+            }
+            if (!oldScreenshotsUri.isNullOrBlank() && oldScreenshotsUri != treeUri.toString()) {
+                ScreenshotsFolderHelper.releaseUriPermissionIfUnused(
+                    context = this,
+                    oldUriStr = oldScreenshotsUri,
+                    keptOtherUriStr = updated.customTreeUri,
+                    releasingFlags = flags,
+                    keptOtherNeedsRead = true,
+                )
+            }
+            settingsWidgetNotice.value = UiMessage.Res(R.string.notice_screenshots_linked, listOf(label))
+            if (shouldConvertNow) {
+                viewModel.triggerConvertLatest(
+                    displayDensity = resources.displayMetrics.density.toDouble(),
+                    openPickerFallback = { launchPhotoPicker() },
+                )
+            } else {
+                viewModel.checkLinkedScreenshotsFolderNotEmpty(treeUri, label) { notice ->
+                    settingsWidgetNotice.value = notice
+                }
+            }
+        } else if (shouldConvertNow) {
+            viewModel.setHomeBanner(UiMessage.Res(R.string.notice_screenshots_link_cancelled))
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        pendingConvertAfterFolderLink =
+            savedInstanceState?.getBoolean(STATE_PENDING_CONVERT_AFTER_LINK, false) ?: false
 
         val loaded = viewModel.reloadSettingsFromDisk()
         applyAppLocaleIfNeeded(loaded.language)
@@ -142,13 +214,17 @@ class MainActivity : AppCompatActivity() {
                             ShotPreviewScreen(
                                 shot = shot,
                                 ocrState = viewModel.activeOcrState.value,
+                                extractedText = viewModel.activeExtractedText.value,
                                 lastExportFormat = viewModel.settingsState.value.lastExportFormat,
                                 canUseTrash = canTrash,
                                 pendingPermanentDelete = viewModel.pendingPermanentDeleteShot.value?.uri == shot.uri,
                                 bannerMessage = viewModel.previewBanner.value?.asString(),
+                                autoOpenShareSheet = viewModel.pendingAutoOpenShareSheet.value,
+                                onAutoOpenShareSheetConsumed = { viewModel.consumeAutoOpenShareSheet() },
                                 onBack = { viewModel.closePreview() },
                                 onOpen = { openShotExternally(shot) },
-                                onShare = { shareShot(shot) },
+                                onShareTarget = { target, format -> shareShot(shot, target, format) },
+                                onCopyText = { text -> copyShotText(text) },
                                 onAreaShot = { viewModel.startCropFromShot(shot) },
                                 onRequestSaveAs = { fmt -> launchSaveAs(shot, fmt) },
                                 onRename = { newName -> viewModel.renameShot(shot, newName) },
@@ -180,21 +256,53 @@ class MainActivity : AppCompatActivity() {
                         }
                     }
                     AppScreen.SETTINGS -> {
-                        BackHandler { viewModel.navigateTo(AppScreen.HOME) }
+                        BackHandler {
+                            settingsWidgetNotice.value = null
+                            viewModel.navigateTo(AppScreen.HOME)
+                        }
                         SettingsScreen(
                             settings = viewModel.settingsState.value,
-                            onBack = { viewModel.navigateTo(AppScreen.HOME) },
+                            widgetNotice = settingsWidgetNotice.value?.asString(),
+                            onBack = {
+                                settingsWidgetNotice.value = null
+                                viewModel.navigateTo(AppScreen.HOME)
+                            },
                             onLanguageSelected = { code -> switchLanguage(code) },
                             onCropFirstChanged = { enabled ->
                                 viewModel.updateSettings { it.copy(cropBeforeSaving = enabled) }
                             },
                             onChooseFolder = { folderPickerLauncher.launch(null) },
                             onResetFolder = {
-                                viewModel.updateSettings {
+                                val prevCustomUri = viewModel.settingsState.value.customTreeUri
+                                val updated = viewModel.updateSettings {
                                     it.copy(customTreeUri = null, customFolderLabel = null)
                                 }
+                                ScreenshotsFolderHelper.releaseUriPermissionIfUnused(
+                                    context = this,
+                                    oldUriStr = prevCustomUri,
+                                    keptOtherUriStr = updated.screenshotsTreeUri,
+                                    releasingFlags = Intent.FLAG_GRANT_READ_URI_PERMISSION or
+                                        Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
+                                    keptOtherNeedsRead = true,
+                                )
                                 viewModel.refreshLibrary()
                             },
+                            onLinkScreenshotsFolder = { launchScreenshotsFolderPicker(convertAfter = false) },
+                            onUnlinkScreenshotsFolder = {
+                                val prevScreenshotsUri = viewModel.settingsState.value.screenshotsTreeUri
+                                val updated = viewModel.updateSettings {
+                                    it.copy(screenshotsTreeUri = null, screenshotsFolderLabel = null)
+                                }
+                                ScreenshotsFolderHelper.releaseUriPermissionIfUnused(
+                                    context = this,
+                                    oldUriStr = prevScreenshotsUri,
+                                    keptOtherUriStr = updated.customTreeUri,
+                                    releasingFlags = Intent.FLAG_GRANT_READ_URI_PERMISSION,
+                                    keptOtherNeedsRead = true,
+                                )
+                                settingsWidgetNotice.value = UiMessage.Res(R.string.notice_screenshots_unlinked)
+                            },
+                            onAddHomeWidget = { requestPinHomeWidget() },
                             onOpenLicenses = { viewModel.openLicensesScreen() },
                             onOpenDonate = {
                                 val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://pandashot.app"))
@@ -210,6 +318,34 @@ class MainActivity : AppCompatActivity() {
                         )
                     }
                 }
+
+                if (viewModel.showLinkScreenshotsPrompt.value) {
+                    AlertDialog(
+                        onDismissRequest = { viewModel.dismissLinkScreenshotsPrompt() },
+                        title = { Text(stringResource(R.string.widget_link_dialog_title)) },
+                        text = { Text(stringResource(R.string.widget_link_dialog_body)) },
+                        confirmButton = {
+                            Button(
+                                onClick = {
+                                    viewModel.dismissLinkScreenshotsPrompt()
+                                    launchScreenshotsFolderPicker(convertAfter = true)
+                                }
+                            ) {
+                                Text(stringResource(R.string.widget_link_dialog_confirm))
+                            }
+                        },
+                        dismissButton = {
+                            TextButton(
+                                onClick = {
+                                    viewModel.dismissLinkScreenshotsPrompt()
+                                    launchPhotoPicker()
+                                }
+                            ) {
+                                Text(stringResource(R.string.widget_link_dialog_pick_instead))
+                            }
+                        },
+                    )
+                }
             }
         }
 
@@ -221,8 +357,14 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean(STATE_PENDING_CONVERT_AFTER_LINK, pendingConvertAfterFolderLink)
+    }
+
     override fun onResume() {
         super.onResume()
+        viewModel.reloadSettingsFromDisk()
         viewModel.refreshLibrary()
     }
 
@@ -236,6 +378,23 @@ class MainActivity : AppCompatActivity() {
 
     private fun handleIncomingIntent(intent: Intent?) {
         if (intent == null) return
+        val widgetAction = intent.getStringExtra(EXTRA_WIDGET_ACTION)
+        if (widgetAction == WIDGET_ACTION_CONVERT_LATEST) {
+            intent.removeExtra(EXTRA_WIDGET_ACTION)
+            viewModel.triggerConvertLatest(
+                displayDensity = resources.displayMetrics.density.toDouble(),
+                openPickerFallback = { launchPhotoPicker() },
+            )
+            return
+        }
+        val openShotUri = intent.getStringExtra(EXTRA_OPEN_SHOT_URI)
+        if (!openShotUri.isNullOrBlank()) {
+            val openShare = intent.getBooleanExtra(EXTRA_OPEN_SHOT_SHARE, false)
+            intent.removeExtra(EXTRA_OPEN_SHOT_URI)
+            intent.removeExtra(EXTRA_OPEN_SHOT_SHARE)
+            viewModel.openShotByUri(openShotUri, autoOpenShare = openShare)
+            return
+        }
         if (intent.getBooleanExtra(EXTRA_OPEN_PICKER, false)) {
             intent.removeExtra(EXTRA_OPEN_PICKER)
             launchPhotoPicker()
@@ -252,9 +411,13 @@ class MainActivity : AppCompatActivity() {
                 viewModel.setHomeBanner(UiMessage.Res(R.string.error_invalid_image))
                 return
             }
-            val title = intent.getStringExtra(Intent.EXTRA_SUBJECT)
+            val rawSubject = intent.getStringExtra(Intent.EXTRA_SUBJECT)
                 ?.takeIf { it.isNotBlank() }
-                ?: "Screen"
+            val title = if (rawSubject != null) {
+                ScreenshotsFolderHelper.cleanScreenshotTitle(rawSubject)
+            } else {
+                "Screen"
+            }
             viewModel.ingestImageUri(
                 uri = streamUri,
                 rawTitle = title,
@@ -269,6 +432,31 @@ class MainActivity : AppCompatActivity() {
         )
     }
 
+    private fun launchScreenshotsFolderPicker(convertAfter: Boolean) {
+        pendingConvertAfterFolderLink = convertAfter
+        val initialUri = ScreenshotsFolderHelper.defaultScreenshotsInitialUri()
+        try {
+            screenshotsFolderPickerLauncher.launch(initialUri)
+        } catch (_: ActivityNotFoundException) {
+            pendingConvertAfterFolderLink = false
+            viewModel.setHomeBanner(UiMessage.Res(R.string.widget_screenshots_folder_unavailable))
+            settingsWidgetNotice.value = UiMessage.Res(R.string.widget_screenshots_folder_unavailable)
+            if (convertAfter) {
+                launchPhotoPicker()
+            }
+        }
+    }
+
+    private fun requestPinHomeWidget() {
+        if (PandaShotWidgetProvider.canRequestPin(this) &&
+            PandaShotWidgetProvider.requestPinWidget(this)
+        ) {
+            settingsWidgetNotice.value = UiMessage.Res(R.string.notice_widget_pin_requested)
+        } else {
+            settingsWidgetNotice.value = UiMessage.Res(R.string.notice_widget_manual_hint)
+        }
+    }
+
     private fun openShotExternally(shot: ShotItem) {
         try {
             startActivity(ShotRepository.buildOpenIntent(shot.uri))
@@ -277,9 +465,47 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun shareShot(shot: ShotItem) {
-        val intent = ShotRepository.buildShareIntent(shot.uri, shot.displayName)
-        startActivity(Intent.createChooser(intent, getString(R.string.action_share)))
+    private fun shareShot(shot: ShotItem, target: ShareTarget, format: ExportFormat) {
+        viewModel.prepareShareFile(shot, format) { staged ->
+            val launchIntent = ShareHelper.buildLaunchIntent(
+                context = this,
+                staged = staged,
+                target = target,
+                chooserTitle = getString(R.string.action_share),
+                emailChooserTitle = getString(R.string.share_action_email),
+            )
+            if (launchIntent == null) {
+                val msgRes = when (target) {
+                    ShareTarget.GMAIL_OR_EMAIL -> R.string.error_no_email_app
+                    ShareTarget.GOOGLE_DRIVE -> R.string.error_no_google_drive
+                    ShareTarget.SYSTEM_CHOOSER -> R.string.error_share_failed
+                }
+                viewModel.setPreviewBanner(UiMessage.Res(msgRes))
+                return@prepareShareFile
+            }
+            try {
+                startActivity(launchIntent)
+            } catch (_: ActivityNotFoundException) {
+                val msgRes = when (target) {
+                    ShareTarget.GMAIL_OR_EMAIL -> R.string.error_no_email_app
+                    ShareTarget.GOOGLE_DRIVE -> R.string.error_no_google_drive
+                    ShareTarget.SYSTEM_CHOOSER -> R.string.error_share_failed
+                }
+                viewModel.setPreviewBanner(UiMessage.Res(msgRes))
+            }
+        }
+    }
+
+    private fun copyShotText(text: String) {
+        if (text.isBlank()) {
+            viewModel.setPreviewBanner(UiMessage.Res(R.string.share_action_copy_text_empty))
+            return
+        }
+        val cm = getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+        if (cm != null) {
+            cm.setPrimaryClip(ClipData.newPlainText(getString(R.string.app_name), text))
+            viewModel.setPreviewBanner(UiMessage.Res(R.string.notice_text_copied))
+        }
     }
 
     private fun launchSaveAs(shot: ShotItem, format: ExportFormat) {
@@ -299,6 +525,7 @@ class MainActivity : AppCompatActivity() {
     private fun switchLanguage(code: String) {
         viewModel.updateSettings { it.copy(language = code) }
         AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(code))
+        PandaShotWidgetProvider.requestUpdate(this)
     }
 
     private fun applyAppLocaleIfNeeded(code: String) {

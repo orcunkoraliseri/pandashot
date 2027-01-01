@@ -22,6 +22,13 @@ data class CropRect(
     val bottom: Int get() = top + height
 }
 
+data class ExclusionBandPx(
+    val top: Float,
+    val bottom: Float,
+) {
+    val height: Float get() = bottom - top
+}
+
 object CropMath {
 
     /**
@@ -101,4 +108,48 @@ object CropMath {
             CropCorner.BOTTOM_LEFT -> rect.right.toFloat() to rect.top.toFloat()
             CropCorner.BOTTOM_RIGHT -> rect.left.toFloat() to rect.top.toFloat()
         }
+
+    /**
+     * Computes vertical gesture-exclusion bands along a screen edge while keeping total excluded
+     * height per edge strictly <= [maxTotalPerEdgePx] (Android enforces a 200 dp cap per edge).
+     *
+     * Short selections merge into a single band covering both corners and the midpoint; tall
+     * selections split into two separate bands centered on the top and bottom corners so edge
+     * drags on any corner handle never trigger system Back.
+     */
+    fun computeEdgeExclusionBands(
+        selTopPx: Float,
+        selBottomPx: Float,
+        boxHeightPx: Float,
+        maxTotalPerEdgePx: Float,
+        cornerHalfPx: Float,
+        mergeMarginPx: Float,
+    ): List<ExclusionBandPx> {
+        if (boxHeightPx <= 0f || maxTotalPerEdgePx <= 0f) return emptyList()
+        val maxTotal = min(boxHeightPx, maxTotalPerEdgePx)
+        val topClamped = selTopPx.coerceIn(0f, boxHeightPx)
+        val bottomClamped = selBottomPx.coerceIn(topClamped, boxHeightPx)
+        val span = bottomClamped - topClamped
+
+        if (span + 2f * mergeMarginPx <= maxTotal) {
+            val desiredH = max(span + 2f * mergeMarginPx, min(maxTotal, 2f * cornerHalfPx))
+                .coerceAtMost(maxTotal)
+            val midY = (topClamped + bottomClamped) * 0.5f
+            val t = (midY - desiredH * 0.5f).coerceIn(0f, (boxHeightPx - desiredH).coerceAtLeast(0f))
+            return listOf(ExclusionBandPx(t, t + desiredH))
+        }
+
+        val bandH = min(2f * cornerHalfPx, maxTotal * 0.5f).coerceAtMost(boxHeightPx)
+        val t1 = (topClamped - bandH * 0.5f).coerceIn(0f, (boxHeightPx - bandH).coerceAtLeast(0f))
+        val b1 = t1 + bandH
+        val rawT2 = (bottomClamped - bandH * 0.5f).coerceIn(0f, (boxHeightPx - bandH).coerceAtLeast(0f))
+        if (rawT2 < b1) {
+            val mergedH = (max(b1, rawT2 + bandH) - t1).coerceAtMost(maxTotal)
+            return listOf(ExclusionBandPx(t1, t1 + mergedH))
+        }
+        return listOf(
+            ExclusionBandPx(t1, b1),
+            ExclusionBandPx(rawT2, rawT2 + bandH),
+        )
+    }
 }

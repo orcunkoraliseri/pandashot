@@ -162,7 +162,10 @@ fun CropOverlayScreen(
             val offsetX = (boxW - dispW) / 2f
             val offsetY = (boxH - dispH) / 2f
             val handleHitRadiusPx = with(density) { 28.dp.toPx() }
-            val maxExclusionHeightPx = with(density) { 196.dp.toPx() }
+            val maxExclusionHeightPx = with(density) { 192.dp.toPx() }
+            val cornerHalfPx = with(density) { 48.dp.toPx() }
+            val mergeMarginPx = with(density) { 16.dp.toPx() }
+            val edgeStripWidthPx = with(density) { 64.dp.toPx() }
             val latestFitScale by rememberUpdatedState(fitScale)
             val latestOffsetX by rememberUpdatedState(offsetX)
             val latestOffsetY by rememberUpdatedState(offsetY)
@@ -183,10 +186,58 @@ fun CropOverlayScreen(
                     .systemGestureExclusion { coords ->
                         val h = coords.size.height.toFloat()
                         val w = coords.size.width.toFloat()
-                        val bandH = min(h, maxExclusionHeightPx)
-                        val selMidY = offsetY + (activeSelection.top + activeSelection.bottom) * 0.5f * fitScale
-                        val top = (selMidY - bandH * 0.5f).coerceIn(0f, (h - bandH).coerceAtLeast(0f))
-                        Rect(0f, top, w, top + bandH)
+                        val bands = CropMath.computeEdgeExclusionBands(
+                            selTopPx = offsetY + activeSelection.top * fitScale,
+                            selBottomPx = offsetY + activeSelection.bottom * fitScale,
+                            boxHeightPx = h,
+                            maxTotalPerEdgePx = maxExclusionHeightPx,
+                            cornerHalfPx = cornerHalfPx,
+                            mergeMarginPx = mergeMarginPx,
+                        )
+                        val b = bands.getOrNull(0) ?: return@systemGestureExclusion Rect.Zero
+                        Rect(0f, b.top, min(w * 0.5f, edgeStripWidthPx), b.bottom)
+                    }
+                    .systemGestureExclusion { coords ->
+                        val h = coords.size.height.toFloat()
+                        val w = coords.size.width.toFloat()
+                        val bands = CropMath.computeEdgeExclusionBands(
+                            selTopPx = offsetY + activeSelection.top * fitScale,
+                            selBottomPx = offsetY + activeSelection.bottom * fitScale,
+                            boxHeightPx = h,
+                            maxTotalPerEdgePx = maxExclusionHeightPx,
+                            cornerHalfPx = cornerHalfPx,
+                            mergeMarginPx = mergeMarginPx,
+                        )
+                        val b = bands.getOrNull(1) ?: return@systemGestureExclusion Rect.Zero
+                        Rect(0f, b.top, min(w * 0.5f, edgeStripWidthPx), b.bottom)
+                    }
+                    .systemGestureExclusion { coords ->
+                        val h = coords.size.height.toFloat()
+                        val w = coords.size.width.toFloat()
+                        val bands = CropMath.computeEdgeExclusionBands(
+                            selTopPx = offsetY + activeSelection.top * fitScale,
+                            selBottomPx = offsetY + activeSelection.bottom * fitScale,
+                            boxHeightPx = h,
+                            maxTotalPerEdgePx = maxExclusionHeightPx,
+                            cornerHalfPx = cornerHalfPx,
+                            mergeMarginPx = mergeMarginPx,
+                        )
+                        val b = bands.getOrNull(0) ?: return@systemGestureExclusion Rect.Zero
+                        Rect((w - min(w * 0.5f, edgeStripWidthPx)).coerceAtLeast(0f), b.top, w, b.bottom)
+                    }
+                    .systemGestureExclusion { coords ->
+                        val h = coords.size.height.toFloat()
+                        val w = coords.size.width.toFloat()
+                        val bands = CropMath.computeEdgeExclusionBands(
+                            selTopPx = offsetY + activeSelection.top * fitScale,
+                            selBottomPx = offsetY + activeSelection.bottom * fitScale,
+                            boxHeightPx = h,
+                            maxTotalPerEdgePx = maxExclusionHeightPx,
+                            cornerHalfPx = cornerHalfPx,
+                            mergeMarginPx = mergeMarginPx,
+                        )
+                        val b = bands.getOrNull(1) ?: return@systemGestureExclusion Rect.Zero
+                        Rect((w - min(w * 0.5f, edgeStripWidthPx)).coerceAtLeast(0f), b.top, w, b.bottom)
                     }
                     .pointerInput(fullW, fullH) {
                         awaitEachGesture {

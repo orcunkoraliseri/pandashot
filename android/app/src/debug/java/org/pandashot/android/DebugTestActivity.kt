@@ -1,7 +1,10 @@
 package org.pandashot.android
 
 import android.app.Activity
+import android.appwidget.AppWidgetManager
+import android.content.ClipboardManager
 import android.content.ContentValues
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -11,6 +14,10 @@ import android.os.Process
 import android.os.SystemClock
 import android.provider.DocumentsContract
 import android.provider.MediaStore
+import android.view.ContextThemeWrapper
+import android.view.View
+import android.widget.FrameLayout
+import android.widget.TextView
 import org.json.JSONArray
 import org.json.JSONObject
 import org.pandashot.android.core.ActiveShotRegistry
@@ -20,15 +27,22 @@ import org.pandashot.android.core.CropMath
 import org.pandashot.android.core.DeletePolicy
 import org.pandashot.android.core.ExportFormat
 import org.pandashot.android.core.ImageMetadata
+import org.pandashot.android.core.LatestScreenshotResult
 import org.pandashot.android.core.MediaStoreSaver
 import org.pandashot.android.core.NamingHelper
 import org.pandashot.android.core.NativeCore
+import org.pandashot.android.core.PdfTextExtractor
+import org.pandashot.android.core.ScreenshotsFolderHelper
+import org.pandashot.android.core.SettingsState
+import org.pandashot.android.core.ShareHelper
 import org.pandashot.android.core.ShotItem
 import org.pandashot.android.core.ShotProcessor
 import org.pandashot.android.core.ShotRepository
 import org.pandashot.android.core.ShotSource
 import org.pandashot.android.core.UnsavedRecovery
 import org.pandashot.android.ocr.OcrClient
+import org.pandashot.android.widget.PandaShotWidgetProvider
+import org.pandashot.android.widget.WidgetTier
 import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
@@ -37,7 +51,9 @@ import java.io.OutputStream
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
+import kotlin.math.roundToInt
 
 /**
  * Debug-only test harness activity (excluded from release builds).
@@ -46,6 +62,8 @@ import java.util.concurrent.atomic.AtomicReference
 class DebugTestActivity : Activity() {
 
     private val worker = Executors.newSingleThreadExecutor()
+    private var pendingClipboardRunId: String? = null
+    private val clipboardDone = AtomicBoolean(false)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -58,6 +76,29 @@ class DebugTestActivity : Activity() {
         handleIntent(intent)
     }
 
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) {
+            val runId = pendingClipboardRunId ?: return
+            flushClipboardResult(runId)
+        }
+    }
+
+    private fun flushClipboardResult(runId: String) {
+        if (!clipboardDone.compareAndSet(false, true)) return
+        pendingClipboardRunId = null
+        val cm = getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+        val clipText = runCatching {
+            cm?.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(this)?.toString().orEmpty()
+        }.getOrDefault("")
+        val res = JSONObject()
+            .put("ok", true)
+            .put("has_focus", hasWindowFocus())
+            .put("clipboard_text", clipText)
+            .put("main_pid", Process.myPid())
+        worker.execute { writeResult(runId, res) }
+    }
+
     private fun handleIntent(intent: Intent?) {
         if (intent == null) return
         val mode = intent.getStringExtra("mode") ?: return
@@ -68,6 +109,18 @@ class DebugTestActivity : Activity() {
         } else {
             @Suppress("DEPRECATION")
             intent.getParcelableExtra(Intent.EXTRA_STREAM)
+        }
+
+        if (mode == "read_clipboard") {
+            pendingClipboardRunId = runId
+            clipboardDone.set(false)
+            window?.decorView?.post {
+                if (hasWindowFocus()) {
+                    flushClipboardResult(runId)
+                }
+            }
+            window?.decorView?.postDelayed({ flushClipboardResult(runId) }, 2500L)
+            return
         }
 
         worker.execute {
@@ -92,6 +145,10 @@ class DebugTestActivity : Activity() {
                     "inspect_storage_state" -> runInspectStorageStateMode()
                     "seed_stale_artifacts" -> runSeedStaleArtifactsMode()
                     "configure_debug_saf_fault" -> runConfigureDebugSafFaultMode(extras)
+                    "share_sheet_probe" -> runShareSheetProbeMode(runId, dataUri, extras)
+                    "inspect_exports" -> runInspectExportsMode()
+                    "widget_probe" -> runWidgetProbeMode()
+                    "screenshots_probe" -> runScreenshotsProbeMode(extras)
                     "launch_main_in_this_task" -> {
                         val launchIntent = Intent(this, MainActivity::class.java)
                         runOnUiThread { startActivity(launchIntent) }
@@ -1200,10 +1257,388 @@ class DebugTestActivity : Activity() {
             )
         } else {
             marker.delete()
+            ScreenshotsFolderHelper.releaseUriPermissionIfUnused(
+                context = this,
+                oldUriStr = cfg.customTreeUri,
+                keptOtherUriStr = cfg.screenshotsTreeUri,
+                releasingFlags = Intent.FLAG_GRANT_READ_URI_PERMISSION or
+                    Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
+                keptOtherNeedsRead = true,
+            )
             AppSettings.save(this, cfg.copy(customTreeUri = null, customFolderLabel = null))
             safRoot.deleteRecursively()
         }
         return JSONObject().put("ok", true).put("enabled", enable)
+    }
+
+    private fun runShareSheetProbeMode(runId: String, uri: Uri?, extras: Bundle): JSONObject {
+        val inputFile = copyInputUri(uri, runId)
+        try {
+            val scale = extras.getString("scale")?.toDoubleOrNull() ?: 2.0
+            val (s1, s2) = ShotProcessor.processFileTwoStage(
+                context = this,
+                inputFile = inputFile,
+                rawTitle = "ShareProbe",
+                requestedScale = scale,
+                langSpec = "eng+tur+fra",
+            )
+            val shot = ShotItem(
+                uri = s1.savedRef.uri,
+                displayName = s1.savedRef.displayName,
+                sizeBytes = 1L,
+                dateModifiedSec = System.currentTimeMillis() / 1000L,
+                source = s1.savedRef.source,
+                localFile = s1.savedRef.localFile,
+                treeUri = s1.savedRef.treeUri,
+                shotId = s1.shotId,
+            )
+
+            val extracted = PdfTextExtractor.extractFromUri(this, shot.uri, shot.shotId)
+            val formatsArr = JSONArray()
+            for (fmt in listOf(ExportFormat.PDF, ExportFormat.PNG, ExportFormat.JPEG)) {
+                val staged = ShareHelper.stageShareFile(this, shot, fmt)
+                val outCopy = File(filesDir, "staged_${runId}.${fmt.ext}")
+                contentResolver.openInputStream(staged.uri)?.use { inp ->
+                    FileOutputStream(outCopy).use { out -> inp.copyTo(out) }
+                } ?: throw IllegalStateException("Cannot read staged ${fmt.id}")
+                val shareIntent = ShareHelper.buildShareIntent(
+                    uri = staged.uri,
+                    fileName = staged.fileName,
+                    mimeType = staged.mimeType,
+                    subject = staged.subject,
+                )
+                formatsArr.put(
+                    JSONObject()
+                        .put("format", fmt.id)
+                        .put("file_name", staged.fileName)
+                        .put("mime", staged.mimeType)
+                        .put("subject", staged.subject)
+                        .put("uri", staged.uri.toString())
+                        .put("bytes", outCopy.length())
+                        .put("copy_name", outCopy.name)
+                        .put("has_read_grant", (shareIntent.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION) != 0)
+                        .put("clip_matches", shareIntent.clipData?.getItemAt(0)?.uri == staged.uri)
+                )
+            }
+
+            // Finding #4: verify PDF share waits for slow OCR and delivers searchable text (3 Tr).
+            val slowHandle = ShotProcessor.runStage1(
+                context = this,
+                inputFile = inputFile,
+                rawTitle = "SlowShareShot",
+                requestedScale = scale,
+                langSpec = "eng+tur+fra",
+                forceHangMs = 2500L,
+            )
+            val slowShot = ShotItem(
+                uri = slowHandle.stage1.savedRef.uri,
+                displayName = slowHandle.stage1.savedRef.displayName,
+                sizeBytes = 1L,
+                dateModifiedSec = System.currentTimeMillis() / 1000L,
+                source = slowHandle.stage1.savedRef.source,
+                localFile = slowHandle.stage1.savedRef.localFile,
+                treeUri = slowHandle.stage1.savedRef.treeUri,
+                shotId = slowHandle.stage1.shotId,
+            )
+            val ocrStarted = CountDownLatch(1)
+            val ocrFinished = CountDownLatch(1)
+            AppRuntime.ocrExecutor.execute {
+                ocrStarted.countDown()
+                ShotProcessor.runStage2(this, slowHandle.stage2Job)
+                ocrFinished.countDown()
+            }
+            ocrStarted.await(2, TimeUnit.SECONDS)
+            val tWait0 = SystemClock.elapsedRealtime()
+            val waitedRef = AtomicReference<File?>()
+            val shareDone = CountDownLatch(1)
+            AppRuntime.shareExecutor.execute {
+                try {
+                    ActiveShotRegistry.awaitOcrFinished(slowShot.shotId, 22_000L)
+                    val stagedSlow = ShareHelper.stageShareFile(this, slowShot, ExportFormat.PDF)
+                    val copy = File(filesDir, "slow_ocr_share_$runId.pdf")
+                    contentResolver.openInputStream(stagedSlow.uri)?.use { inp ->
+                        FileOutputStream(copy).use { out -> inp.copyTo(out) }
+                    }
+                    waitedRef.set(copy)
+                } finally {
+                    shareDone.countDown()
+                }
+            }
+            shareDone.await(30, TimeUnit.SECONDS)
+            val slowWaitMs = SystemClock.elapsedRealtime() - tWait0
+            ocrFinished.await(5, TimeUnit.SECONDS)
+
+            // Seed fresh (1h) + expired (25h) export directories for startup retention check (Finding #13).
+            if (extras.getBoolean("seed_exports", false)) {
+                val root = ShareHelper.exportsRoot(this)
+                val now = System.currentTimeMillis()
+                val fresh = File(root, "s_fresh_keep").apply { deleteRecursively(); mkdirs() }
+                val freshFile = File(fresh, "keep.pdf").apply { writeBytes(ByteArray(32) { 1 }) }
+                fresh.setLastModified(now - 60L * 60L * 1000L)
+                freshFile.setLastModified(now - 60L * 60L * 1000L)
+                val old = File(root, "s_old_drop").apply { deleteRecursively(); mkdirs() }
+                val oldFile = File(old, "drop.pdf").apply { writeBytes(ByteArray(32) { 2 }) }
+                old.setLastModified(now - 25L * 60L * 60L * 1000L)
+                oldFile.setLastModified(now - 25L * 60L * 60L * 1000L)
+            }
+
+            return JSONObject()
+                .put("ok", true)
+                .put("upgraded", s2.upgraded)
+                .put("ocr_words", s2.wordCount)
+                .put("extracted_words", extracted.wordCount)
+                .put("extracted_preview", extracted.text.take(120))
+                .put("formats", formatsArr)
+                .put("slow_share_wait_ms", slowWaitMs)
+                .put("slow_share_copy_name", waitedRef.get()?.name ?: "")
+                .put("slow_share_bytes", waitedRef.get()?.length() ?: 0L)
+        } finally {
+            inputFile.delete()
+        }
+    }
+
+    private fun runInspectExportsMode(): JSONObject {
+        AppRuntime.ensureProcessStartup(this)
+        AppRuntime.awaitStartup(10_000L)
+        val root = File(cacheDir, "exports")
+        val names = root.listFiles()?.map { it.name }?.sorted() ?: emptyList()
+        return JSONObject()
+            .put("ok", true)
+            .put("exports_dirs", JSONArray(names))
+    }
+
+    private fun runWidgetProbeMode(): JSONObject {
+        val density = resources.displayMetrics.density
+        fun dpToPx(dp: Int): Int = (dp * density).roundToInt()
+
+        val sampleShot = ShotItem(
+            uri = Uri.parse("content://media/external/file/1"),
+            displayName = "Receipt 2027-01-01 19.00.pdf",
+            sizeBytes = 1024L,
+            dateModifiedSec = System.currentTimeMillis() / 1000L,
+        )
+
+        val cases = listOf(
+            // (label, isPortrait, wDp, hDp, minW, minH, maxW, maxH)
+            arrayOf<Any>("pixel4_5x2_port", true, 306, 220, 306, 117, 510, 220),
+            arrayOf<Any>("pixel4_5x2_land", false, 510, 117, 306, 117, 510, 220),
+            arrayOf<Any>("common_5x2_port", true, 306, 160, 306, 100, 420, 160),
+            arrayOf<Any>("common_5x2_land", false, 420, 100, 306, 100, 420, 160),
+            arrayOf<Any>("compact_4x2_port", true, 250, 150, 250, 100, 250, 150),
+            arrayOf<Any>("compact_4x2_land", false, 250, 100, 250, 100, 250, 150),
+        )
+
+        val layoutResults = JSONArray()
+        val latch = CountDownLatch(1)
+        val errRef = AtomicReference<Throwable?>()
+        runOnUiThread {
+            try {
+                val themed = ContextThemeWrapper(this, R.style.Theme_PandaShot)
+
+                for (lang in listOf("en", "tr", "fr")) {
+                    val settings = SettingsState(language = lang, screenshotsTreeUri = "content://test/ss")
+                    for (spec in cases) {
+                        val label = spec[0] as String
+                        val isPort = spec[1] as Boolean
+                        val wDp = spec[2] as Int
+                        val hDp = spec[3] as Int
+                        val minW = spec[4] as Int
+                        val minH = spec[5] as Int
+                        val maxW = spec[6] as Int
+                        val maxH = spec[7] as Int
+                        if (lang != "en" && label != "compact_4x2_port") continue
+
+                        val opts = Bundle().apply {
+                            putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, minW)
+                            putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, minH)
+                            putInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, maxW)
+                            putInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, maxH)
+                        }
+
+                        val (inflateCtx, views) = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                            val sizeMap = PandaShotWidgetProvider.buildSizeMapForTest(themed, sampleShot, settings)
+                            // Also exercise the real buildRemoteViews path to ensure no exception.
+                            PandaShotWidgetProvider.buildRemoteViewsForTest(themed, sampleShot, settings, opts)
+                            val chosen = sizeMap.entries
+                                .filter { it.key.first <= wDp.toFloat() && it.key.second <= hDp.toFloat() }
+                                .maxByOrNull { it.key.first * 1000f + it.key.second }
+                                ?.value
+                                ?: sizeMap.values.first()
+                            themed to chosen
+                        } else {
+                            val orientCfg = android.content.res.Configuration(themed.resources.configuration).apply {
+                                orientation = if (isPort) {
+                                    android.content.res.Configuration.ORIENTATION_PORTRAIT
+                                } else {
+                                    android.content.res.Configuration.ORIENTATION_LANDSCAPE
+                                }
+                            }
+                            val orientCtx = ContextThemeWrapper(
+                                createConfigurationContext(orientCfg),
+                                R.style.Theme_PandaShot,
+                            )
+                            orientCtx to PandaShotWidgetProvider.buildRemoteViewsForTest(
+                                themed,
+                                sampleShot,
+                                settings,
+                                opts,
+                            )
+                        }
+
+                        val host = FrameLayout(inflateCtx)
+                        val inflated = views.apply(inflateCtx, host)
+                        val wPx = dpToPx(wDp)
+                        val hPx = dpToPx(hDp)
+                        inflated.measure(
+                            View.MeasureSpec.makeMeasureSpec(wPx, View.MeasureSpec.EXACTLY),
+                            View.MeasureSpec.makeMeasureSpec(hPx, View.MeasureSpec.EXACTLY),
+                        )
+                        inflated.layout(0, 0, wPx, hPx)
+
+                        val detectedTier = when {
+                            inflated.findViewById<View>(R.id.widget_btn_convert_sub) != null -> WidgetTier.FULL.name
+                            inflated.findViewById<View>(R.id.widget_latest_row) != null -> WidgetTier.MEDIUM.name
+                            else -> WidgetTier.COMPACT.name
+                        }
+                        val convertLbl = inflated.findViewById<TextView>(R.id.widget_btn_convert_label)
+                        val pickLbl = inflated.findViewById<TextView>(R.id.widget_btn_pick_label)
+                        val latestRow = inflated.findViewById<View>(R.id.widget_latest_row)
+                        val shareBtn = inflated.findViewById<View>(R.id.widget_latest_share)
+                        val convertEllipsized = (convertLbl?.layout?.getEllipsisCount(0) ?: 0) > 0
+                        val pickEllipsized = (pickLbl?.layout?.getEllipsisCount(0) ?: 0) > 0
+                        layoutResults.put(
+                            JSONObject()
+                                .put("lang", lang)
+                                .put("case", label)
+                                .put("tier", detectedTier)
+                                .put("w_dp", wDp)
+                                .put("h_dp", hDp)
+                                .put("convert_text", convertLbl?.text?.toString() ?: "")
+                                .put("pick_text", pickLbl?.text?.toString() ?: "")
+                                .put("convert_ellipsized", convertEllipsized)
+                                .put("pick_ellipsized", pickEllipsized)
+                                .put("latest_visible", latestRow?.visibility == View.VISIBLE)
+                                .put("share_visible", shareBtn?.visibility == View.VISIBLE)
+                                .put("share_w", shareBtn?.width ?: 0)
+                                .put("share_h", shareBtn?.height ?: 0)
+                        )
+                    }
+                }
+            } catch (t: Throwable) {
+                errRef.set(t)
+            } finally {
+                latch.countDown()
+            }
+        }
+        latch.await(15, TimeUnit.SECONDS)
+        errRef.get()?.let { throw it }
+
+        // Test widgetExecutor independence from a blocked ioExecutor (Finding #12).
+        val ioBlocked = CountDownLatch(1)
+        val ioRelease = CountDownLatch(1)
+        AppRuntime.ioExecutor.execute {
+            ioBlocked.countDown()
+            ioRelease.await(5, TimeUnit.SECONDS)
+        }
+        ioBlocked.await(2, TimeUnit.SECONDS)
+        val t0 = SystemClock.elapsedRealtime()
+        val wDone = CountDownLatch(1)
+        AppRuntime.widgetExecutor.execute { wDone.countDown() }
+        val widgetFinishedFast = wDone.await(2, TimeUnit.SECONDS)
+        val widgetWaitMs = SystemClock.elapsedRealtime() - t0
+        ioRelease.countDown()
+
+        return JSONObject()
+            .put("ok", true)
+            .put("sdk_int", Build.VERSION.SDK_INT)
+            .put("layouts", layoutResults)
+            .put("widget_exec_ok", widgetFinishedFast)
+            .put("widget_exec_wait_ms", widgetWaitMs)
+    }
+
+    private fun runScreenshotsProbeMode(extras: Bundle): JSONObject {
+        return when (val op = extras.getString("op") ?: "") {
+            "concurrent_settings_update" -> {
+                val prev = AppSettings.load(this)
+                try {
+                    val startGate = CountDownLatch(1)
+                    val done = CountDownLatch(2)
+                    val t1 = Thread {
+                        startGate.await()
+                        AppSettings.update(this) {
+                            it.copy(
+                                screenshotsTreeUri = "content://test/screenshots_race",
+                                screenshotsFolderLabel = "ScreenshotsRace",
+                            )
+                        }
+                        done.countDown()
+                    }
+                    val t2 = Thread {
+                        startGate.await()
+                        AppSettings.update(this) {
+                            it.copy(lastExportFormat = ExportFormat.JPEG)
+                        }
+                        done.countDown()
+                    }
+                    t1.start()
+                    t2.start()
+                    startGate.countDown()
+                    done.await(5, TimeUnit.SECONDS)
+                    val finalCfg = AppSettings.load(this)
+                    JSONObject()
+                        .put("ok", true)
+                        .put("screenshots_tree_uri", finalCfg.screenshotsTreeUri ?: "")
+                        .put("last_export_format", finalCfg.lastExportFormat.id)
+                } finally {
+                    AppSettings.save(this, prev)
+                }
+            }
+            "transient_vs_perm_lost" -> {
+                val safRoot = File(filesDir, "debug_saf_root").apply { mkdirs() }
+                val ioMarker = File(filesDir, TestSafDocumentsProvider.MARKER_THROW_IO)
+                val secMarker = File(filesDir, TestSafDocumentsProvider.MARKER_THROW_SECURITY)
+                val treeUri = DocumentsContract.buildTreeDocumentUri(
+                    "$packageName.debugsaf",
+                    TestSafDocumentsProvider.ROOT_DOC_ID,
+                )
+                try {
+                    secMarker.delete()
+                    ioMarker.writeText("1")
+                    val rTransient = ScreenshotsFolderHelper.findLatestScreenshot(this, treeUri)
+                    ioMarker.delete()
+                    secMarker.writeText("1")
+                    val rPerm = ScreenshotsFolderHelper.findLatestScreenshot(this, treeUri)
+                    JSONObject()
+                        .put("ok", true)
+                        .put("transient_result", rTransient.javaClass.simpleName)
+                        .put("permission_result", rPerm.javaClass.simpleName)
+                        .put("transient_is_expected", rTransient is LatestScreenshotResult.TransientError)
+                        .put("permission_is_expected", rPerm is LatestScreenshotResult.PermissionLost)
+                } finally {
+                    ioMarker.delete()
+                    secMarker.delete()
+                    safRoot.deleteRecursively()
+                }
+            }
+            "persisted_uris" -> {
+                val arr = JSONArray()
+                for (p in contentResolver.persistedUriPermissions) {
+                    arr.put(
+                        JSONObject()
+                            .put("uri", p.uri.toString())
+                            .put("read", p.isReadPermission)
+                            .put("write", p.isWritePermission)
+                    )
+                }
+                JSONObject()
+                    .put("ok", true)
+                    .put("persisted", arr)
+                    .put("samsung_uri", ScreenshotsFolderHelper.defaultScreenshotsInitialUriString("samsung", "samsung"))
+                    .put("xiaomi_uri", ScreenshotsFolderHelper.defaultScreenshotsInitialUriString("Xiaomi", "Redmi"))
+                    .put("pixel_uri", ScreenshotsFolderHelper.defaultScreenshotsInitialUriString("Google", "google"))
+            }
+            else -> JSONObject().put("ok", false).put("error", "Unknown screenshots_probe op: $op")
+        }
     }
 
     private fun runInspectStorageStateMode(): JSONObject {

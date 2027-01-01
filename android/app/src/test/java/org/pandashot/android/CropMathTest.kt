@@ -2,6 +2,7 @@ package org.pandashot.android
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.pandashot.android.core.CropCorner
 import org.pandashot.android.core.CropMath
@@ -81,5 +82,37 @@ class CropMathTest {
             CropRect(100, 200, 350, 430),
             CropMath.normalizeAndClamp(ax, ay, 432f + grabOffX, 612f + grabOffY, 1080, 2400),
         )
+    }
+
+    @Test
+    fun edgeExclusionBandsProtectAllCornersWithinCap() {
+        // Tall full-height selection: 2 separate bands covering top & bottom corners, total <= 192px (1dp=1px).
+        val tallBands = CropMath.computeEdgeExclusionBands(
+            selTopPx = 100f,
+            selBottomPx = 1800f,
+            boxHeightPx = 1900f,
+            maxTotalPerEdgePx = 192f,
+            cornerHalfPx = 48f,
+            mergeMarginPx = 16f,
+        )
+        assertEquals(2, tallBands.size)
+        assertTrue(tallBands[0].top <= 100f && tallBands[0].bottom >= 100f)
+        assertTrue(tallBands[1].top <= 1800f && tallBands[1].bottom >= 1800f)
+        assertTrue(tallBands.sumOf { it.height.toDouble() } <= 192.01)
+
+        // Compact wide selection: merged single band covering both corners AND midpoint!
+        val shortBands = CropMath.computeEdgeExclusionBands(
+            selTopPx = 500f,
+            selBottomPx = 620f,
+            boxHeightPx = 1900f,
+            maxTotalPerEdgePx = 192f,
+            cornerHalfPx = 48f,
+            mergeMarginPx = 16f,
+        )
+        assertEquals(1, shortBands.size)
+        val b = shortBands[0]
+        assertTrue(b.top <= 500f && b.bottom >= 620f)
+        assertTrue(b.top <= 560f && b.bottom >= 560f)
+        assertTrue(b.height <= 192.01f)
     }
 }
