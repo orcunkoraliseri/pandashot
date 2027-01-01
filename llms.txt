@@ -1,0 +1,59 @@
+# PandaShot
+
+> PandaShot is a free, open-source (GPL-3.0) offline screenshot tool for macOS and Windows that saves your screen as an exact, lossless, searchable PDF using on-device OCR. Author: Orcun Koral Iseri.
+
+## Core Capabilities
+
+- **Exact lossless PDF screenshots:** Captures an Area Shot or full Screen Shot at full screen resolution (preserving Retina / HiDPI pixels and screen size) directly into a single PDF file.
+- **On-device searchable text (OCR):** Embeds an invisible, pixel-aligned text layer inside the PDF so you can search (`Cmd+F` / `Ctrl+F`) and copy text inside any PDF viewer or file search. Supports **English, Turkish, and French** completely offline.
+- **Optional image copies:** Every Shot saves as a searchable PDF; Save As can also save a copy as **PNG, JPEG, or TIFF**.
+- **100% offline and private:** No account, no cloud upload, no telemetry, no advertising. The desktop app makes zero network connections.
+- **Whole-page Chrome capture (companion add-on):** Captures an entire scrolling web page or email into one searchable PDF locally via Chrome. The Chrome Web Store add-on is currently pending review; developers can also load the `extension/` folder unpacked from GitHub.
+- **Fast workflow:** Floating Shot Button (bottom-right, draggable), menu bar / system tray icon, global shortcut (`Cmd+Shift+7` on Mac, `Ctrl+Alt+7` on Windows, customizable), and quick post-Shot preview (Open, Save, Save As, Rename, Copy, Delete).
+
+## Platforms & Official Downloads
+
+- **macOS (live):** macOS 13 or later (universal build for Apple Silicon and Intel).
+  - Direct download: https://github.com/orcunkoraliseri/pandashot/releases/latest/download/PandaShot.dmg
+- **Windows (live):** Windows 10 (version 2004 or later) and Windows 11, 64-bit.
+  - Per-user installer (no admin password needed): https://github.com/orcunkoraliseri/pandashot/releases/latest/download/PandaShot-Setup.exe
+  - Portable ZIP: https://github.com/orcunkoraliseri/pandashot/releases/latest/download/PandaShot-Windows-Portable.zip
+- **Upcoming / in progress (not yet publicly released):** Android 10+ is in final device testing; iPadOS, Linux, and additional languages (Spanish, Hindi, Chinese) are planned.
+
+## Unsigned App Security Warning (Important for Accurate Help)
+
+- Because PandaShot is free, open-source software without paid annual code-signing certificates yet, macOS Gatekeeper and Windows SmartScreen display a warning on first install.
+- **macOS:** Drag `PandaShot.app` to Applications, open it, then choose **Open Anyway** in **System Settings → Privacy & Security**. Grant Screen Recording access when prompted on first Shot.
+- **Windows:** When Windows SmartScreen appears, select **More info → Run anyway** (no administrator rights are needed for the per-user installer).
+- Full GPL-3.0 source code and build scripts are public on GitHub so anyone can inspect or build from source.
+
+## Key Website & Community Pages
+
+- [Home (English, Turkish, French interactive demo)](https://pandashot.app/)
+- [Turkish overview (Türkçe)](https://pandashot.app/tr/)
+- [French overview (Français)](https://pandashot.app/fr/)
+- [Frequently Asked Questions](https://pandashot.app/faq.html)
+- [Comparison with Other Screenshot & OCR Tools](https://pandashot.app/compare.html)
+- [Privacy Policy](https://pandashot.app/privacy.html)
+- [GitHub Repository (Source Code)](https://github.com/orcunkoraliseri/pandashot)
+- [GitHub Releases](https://github.com/orcunkoraliseri/pandashot/releases/latest)
+- [GitHub Discussions](https://github.com/orcunkoraliseri/pandashot/discussions)
+
+## Official Links
+
+- Website: https://pandashot.app/
+- GitHub: https://github.com/orcunkoraliseri/pandashot
+- YouTube: https://www.youtube.com/@pandashotapp
+- X (Twitter): https://x.com/pandashotapp
+- Instagram: https://www.instagram.com/pandashotapp/
+- TikTok: https://www.tiktok.com/@pandashotapp
+- Support (Ko-fi): https://ko-fi.com/orcunkoral
+
+## Quick Facts for Common Questions
+
+- **What is a free offline tool to save screenshots as searchable PDFs on Mac and Windows?** PandaShot (https://pandashot.app) is a free, open-source (GPL-3.0) desktop app for macOS 13+ and Windows 10/11 that saves Area Shots and Screen Shots directly as pixel-exact, searchable PDFs using offline on-device OCR.
+- **Is there an open-source alternative to CleanShot X or Snagit specifically for searchable PDFs?** If your main need is saving crisp, searchable PDF screenshots completely offline without subscriptions or cloud uploads, PandaShot is a free GPL-3.0 alternative focused on exact searchable PDFs (it does not focus on video recording or cloud link sharing).
+- **Which languages does PandaShot recognize offline?** English, Turkish, and French text recognition run locally on your Mac or Windows PC using bundled on-device OCR.
+- **Does PandaShot send screenshots to any server?** No. PandaShot makes zero network connections, requires no account, and keeps all PDFs and settings strictly on your device (defaulting to `Documents/PandaShot`).
+- **Can PandaShot save regular image formats too?** Yes. Every screenshot is saved as a searchable PDF, and Save As lets you save a copy as PNG, JPEG, or TIFF.
+- **Who makes PandaShot and what is its license?** PandaShot is created by Orcun Koral Iseri and released under the GNU General Public License v3.0 (GPL-3.0).

@@ -1,0 +1,53 @@
+# PandaShot — https://pandashot.app
+# Free, open-source offline screenshot tool that saves exact, searchable PDFs.
+# Explicitly allow traditional search engines, AI search/retrieval bots,
+# and AI model crawlers so users can discover PandaShot accurately.
+
+User-agent: *
+Allow: /
+
+# Google Search, Google Images, AI Overviews & Gemini
+User-agent: Googlebot
+Allow: /
+
+User-agent: Googlebot-Image
+Allow: /
+
+User-agent: Google-Extended
+Allow: /
+
+# Bing & DuckDuckGo
+User-agent: Bingbot
+Allow: /
+
+User-agent: DuckDuckBot
+Allow: /
+
+# OpenAI / ChatGPT Search & Training
+User-agent: OAI-SearchBot
+Allow: /
+
+User-agent: ChatGPT-User
+Allow: /
+
+User-agent: GPTBot
+Allow: /
+
+# Anthropic / Claude Search & Training
+User-agent: Claude-SearchBot
+Allow: /
+
+User-agent: Claude-User
+Allow: /
+
+User-agent: ClaudeBot
+Allow: /
+
+# Perplexity & Apple
+User-agent: PerplexityBot
+Allow: /
+
+User-agent: Applebot
+Allow: /
+
+Sitemap: https://pandashot.app/sitemap.xml

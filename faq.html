@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="Answers to common questions about PandaShot: offline searchable PDF screenshots, OCR languages, privacy, macOS and Windows install warnings, and Chrome whole-page capture.">
+<title>FAQ — PandaShot Searchable PDF Screenshot Tool</title>
+<link rel="canonical" href="https://pandashot.app/faq.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="PandaShot">
+<meta property="og:title" content="FAQ — PandaShot Searchable PDF Screenshot Tool">
+<meta property="og:description" content="How PandaShot saves pixel-exact, searchable PDF screenshots offline on Mac and Windows with zero tracking.">
+<meta property="og:url" content="https://pandashot.app/faq.html">
+<meta property="og:image" content="https://pandashot.app/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@pandashotapp">
+<meta name="twitter:title" content="FAQ — PandaShot Searchable PDF Screenshot Tool">
+<meta name="twitter:description" content="How PandaShot saves pixel-exact, searchable PDF screenshots offline on Mac and Windows with zero tracking.">
+<meta name="twitter:image" content="https://pandashot.app/og-image.png">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "What is PandaShot?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "PandaShot is a free, open-source (GPL-3.0) desktop screenshot tool for macOS and Windows. Instead of saving a plain image you cannot search, it saves every Area Shot or Screen Shot as a pixel-exact, lossless, searchable PDF."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "How does PandaShot make screenshots searchable?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "PandaShot runs optical character recognition (OCR) directly on your Mac or Windows PC and places an invisible, aligned text layer inside the PDF. The image looks identical to your screen while allowing you to find and copy any word with Cmd+F, Ctrl+F, or system search."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Does PandaShot upload my screenshots or require an account?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. PandaShot works 100% offline with no account, no cloud upload, no telemetry, and no advertising. The desktop app makes zero network connections."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Which languages are supported for searchable text (OCR)?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "PandaShot currently recognizes English, Turkish, and French text offline on both macOS and Windows. Spanish, Hindi, and Chinese support are planned next."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Which operating systems does PandaShot support?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Public downloads are live for macOS 13 or later (Apple Silicon and Intel) and Windows 10 (version 2004 or later) or Windows 11 (64-bit). An Android 10+ version is in final device testing, and iPadOS and Linux versions are planned."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Why do macOS or Windows show a security warning when I open PandaShot?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "PandaShot is free, open-source software and does not yet use paid annual signing certificates, so macOS Gatekeeper and Windows SmartScreen warn on first launch. On macOS, open System Settings, go to Privacy & Security, and choose Open Anyway. On Windows, click More info and then Run anyway (no administrator password is needed)."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Can I also save screenshots as PNG, JPEG, or TIFF?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Yes. Every screenshot is saved first as a searchable PDF, and the post-Shot preview includes Save As so you can also write a copy in PNG, JPEG, or TIFF format."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Can PandaShot capture a full scrolling web page in Chrome?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Yes. A companion Chrome add-on captures an entire scrolling web page or email locally and passes it to the PandaShot desktop app to save as one searchable PDF. The add-on is currently pending Chrome Web Store review and can also be loaded unpacked from the GitHub repository."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Where are my screenshots saved, and what happens if the folder is unavailable?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "By default, PDFs are saved to Documents/PandaShot on both macOS and Windows, and you can choose any folder in Settings. If your chosen folder is temporarily unavailable, PandaShot keeps your PDFs safely in a local unsaved recovery folder until it can move them."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Is PandaShot completely free and open source?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Yes. PandaShot is released under the GNU General Public License v3.0 (GPL-3.0) by Orcun Koral Iseri. All features are free with no paywalls, and optional donations help support development."
+      }
+    }
+  ]
+}
+</script>
+<style>
+:root { color-scheme:light dark; --bg:#fff; --ink:#15171a; --soft:#575d66; --line:#dfe2e6; --panel:#f2f4f6; --mark:#ffd43b; }
+@media (prefers-color-scheme:dark) { :root { --bg:#15171a; --ink:#f3f4f5; --soft:#a9b0b9; --line:#343941; --panel:#1f2328; } }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--ink); font:17px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; }
+.wrap { max-width:780px; margin:0 auto; padding:0 24px; }
+header .wrap { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; padding-top:18px; padding-bottom:18px; border-bottom:1px solid var(--line); }
+.brand { display:inline-flex; align-items:center; gap:10px; text-decoration:none; color:inherit; font-weight:700; font-size:19px; min-block-size:32px; }
+nav { display:flex; flex-wrap:wrap; gap:6px 16px; font-size:15px; }
+nav a { color:var(--soft); text-decoration:none; padding:6px 0; min-block-size:28px; display:inline-flex; align-items:center; }
+nav a:hover, nav a[aria-current="page"] { color:var(--ink); text-decoration:underline; text-underline-offset:4px; }
+:focus-visible { outline:3px solid #2f7de1; outline-offset:2px; }
+main { padding:36px 0 56px; }
+h1 { font-size:clamp(30px,4.5vw,40px); line-height:1.15; letter-spacing:-.02em; margin:0 0 12px; }
+.lead { color:var(--soft); font-size:18px; margin:0 0 24px; }
+.actions { display:flex; flex-wrap:wrap; gap:10px; margin-bottom:36px; }
+.btn { display:inline-flex; align-items:center; padding:10px 18px; border-radius:10px; text-decoration:none; font-weight:600; font-size:15px; min-block-size:40px; }
+.btn.primary { background:var(--mark); color:#15171a; }
+.btn.secondary { background:var(--panel); color:var(--ink); border:1px solid var(--line); }
+.qa { border-top:1px solid var(--line); padding:22px 0; }
+.qa h2 { font-size:20px; line-height:1.3; margin:0 0 8px; }
+.qa p { margin:0; color:var(--soft); }
+.qa a { color:var(--ink); }
+footer .wrap { border-top:1px solid var(--line); padding-top:20px; padding-bottom:40px; color:var(--soft); font-size:15px; display:flex; flex-wrap:wrap; gap:8px 16px; }
+footer a { color:inherit; }
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <a class="brand" href="./"><img src="icon.svg" alt="" width="32" height="32">PandaShot</a>
+  <nav aria-label="Primary">
+    <a href="./">Home</a>
+    <a href="faq.html" aria-current="page">FAQ</a>
+    <a href="compare.html">Compare</a>
+    <a href="privacy.html">Privacy</a>
+    <a href="tr/" lang="tr">Türkçe</a>
+    <a href="fr/" lang="fr">Français</a>
+    <a href="https://github.com/orcunkoraliseri/pandashot">GitHub</a>
+  </nav>
+</div></header>
+<main class="wrap">
+  <h1>Frequently asked questions</h1>
+  <p class="lead">Straight answers about how PandaShot saves searchable PDF screenshots offline on Mac and Windows.</p>
+  <div class="actions">
+    <a class="btn primary" href="https://github.com/orcunkoraliseri/pandashot/releases/latest/download/PandaShot.dmg">Download for Mac</a>
+    <a class="btn secondary" href="https://github.com/orcunkoraliseri/pandashot/releases/latest/download/PandaShot-Setup.exe">Download for Windows</a>
+    <a class="btn secondary" href="./">Try live search demo</a>
+  </div>
+
+  <section class="qa">
+    <h2>What is PandaShot?</h2>
+    <p>PandaShot is a free, open-source (GPL-3.0) desktop screenshot tool for macOS and Windows. Instead of saving a plain image you cannot search, it saves every Area Shot or Screen Shot as a pixel-exact, lossless, searchable PDF.</p>
+  </section>
+
+  <section class="qa">
+    <h2>How does PandaShot make screenshots searchable?</h2>
+    <p>PandaShot runs optical character recognition (OCR) directly on your Mac or Windows PC and places an invisible, aligned text layer inside the PDF. The image looks identical to your screen while allowing you to find and copy any word with Cmd+F, Ctrl+F, or system search.</p>
+  </section>
+
+  <section class="qa">
+    <h2>Does PandaShot upload my screenshots or require an account?</h2>
+    <p>No. PandaShot works 100% offline with no account, no cloud upload, no telemetry, and no advertising. The desktop app makes zero network connections.</p>
+  </section>
+
+  <section class="qa">
+    <h2>Which languages are supported for searchable text (OCR)?</h2>
+    <p>PandaShot currently recognizes English, Turkish, and French text offline on both macOS and Windows. Spanish, Hindi, and Chinese support are planned next.</p>
+  </section>
+
+  <section class="qa">
+    <h2>Which operating systems does PandaShot support?</h2>
+    <p>Public downloads are live for macOS 13 or later (Apple Silicon and Intel) and Windows 10 (version 2004 or later) or Windows 11 (64-bit). An Android 10+ version is in final device testing, and iPadOS and Linux versions are planned.</p>
+  </section>
+
+  <section class="qa">
+    <h2>Why do macOS or Windows show a security warning when I open PandaShot?</h2>
+    <p>PandaShot is free, open-source software and does not yet use paid annual signing certificates, so macOS Gatekeeper and Windows SmartScreen warn on first launch. On macOS, open System Settings, go to Privacy &amp; Security, and choose Open Anyway. On Windows, click More info and then Run anyway (no administrator password is needed).</p>
+  </section>
+
+  <section class="qa">
+    <h2>Can I also save screenshots as PNG, JPEG, or TIFF?</h2>
+    <p>Yes. Every screenshot is saved first as a searchable PDF, and the post-Shot preview includes Save As so you can also write a copy in PNG, JPEG, or TIFF format.</p>
+  </section>
+
+  <section class="qa">
+    <h2>Can PandaShot capture a full scrolling web page in Chrome?</h2>
+    <p>Yes. A companion Chrome add-on captures an entire scrolling web page or email locally and passes it to the PandaShot desktop app to save as one searchable PDF. The add-on is currently pending Chrome Web Store review and can also be loaded unpacked from the GitHub repository.</p>
+  </section>
+
+  <section class="qa">
+    <h2>Where are my screenshots saved, and what happens if the folder is unavailable?</h2>
+    <p>By default, PDFs are saved to Documents/PandaShot on both macOS and Windows, and you can choose any folder in Settings. If your chosen folder is temporarily unavailable, PandaShot keeps your PDFs safely in a local unsaved recovery folder until it can move them.</p>
+  </section>
+
+  <section class="qa">
+    <h2>Is PandaShot completely free and open source?</h2>
+    <p>Yes. PandaShot is released under the GNU General Public License v3.0 (GPL-3.0) by Orcun Koral Iseri. All features are free with no paywalls, and optional donations help support development.</p>
+  </section>
+</main>
+<footer><div class="wrap">
+  <a href="./">Home</a>
+  <a href="compare.html">Compare</a>
+  <a href="privacy.html">Privacy</a>
+  <a href="llms.txt">AI summary (llms.txt)</a>
+  <a href="https://github.com/orcunkoraliseri/pandashot/discussions">Discussions</a>
+  <a href="https://github.com/orcunkoraliseri/pandashot">Source code</a>
+  <span>© 2026–2027 Orcun Koral Iseri</span>
+</div></footer>
+</body>
+</html>

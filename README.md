@@ -1,7 +1,36 @@
 # PandaShot
 
-A macOS, Windows, and Android screenshot tool whose output is an accurate, searchable PDF instead of an image.
-Licensed under the GNU General Public License v3.0 (`LICENSE`).
+![PandaShot — Screenshots you can search](og-image.png)
+
+**Screenshots you can search.** A free, open-source (**GPL-3.0**) offline screenshot tool that saves your screen as a pixel-exact, lossless, **searchable PDF** instead of a plain image.
+
+[Website](https://pandashot.app) · [Download Latest Release](https://github.com/orcunkoraliseri/pandashot/releases/latest) · [FAQ](https://pandashot.app/faq.html) · [Compare](https://pandashot.app/compare.html) · [Discussions](https://github.com/orcunkoraliseri/pandashot/discussions) · [Türkçe](https://pandashot.app/tr/) · [Français](https://pandashot.app/fr/)
+
+## Why PandaShot?
+
+- **Exact lossless picture:** Full screen resolution (Retina / HiDPI preserved) at the exact size shown on screen.
+- **Offline searchable text (OCR):** On-device **English, Turkish, and French** text recognition embeds an invisible, aligned text layer inside every PDF so `Cmd+F` / `Ctrl+F` works in any PDF viewer.
+- **PDF + Image copies:** Every Shot saves as a searchable PDF; **Save As** also writes PNG, JPEG, or TIFF copies.
+- **100% private & offline:** No account, no cloud upload, no telemetry, no ads. Zero network connections.
+- **Free software (GPL-3.0):** Full source code and build scripts in this repository. Created by Orcun Koral Iseri.
+
+## Public Downloads
+
+| Platform | Requirements | Download |
+|---|---|---|
+| **macOS** | macOS 13+ (Apple Silicon & Intel) | [`PandaShot.dmg`](https://github.com/orcunkoraliseri/pandashot/releases/latest/download/PandaShot.dmg) |
+| **Windows** | Windows 10 (2004+) / Windows 11, 64-bit | [`PandaShot-Setup.exe`](https://github.com/orcunkoraliseri/pandashot/releases/latest/download/PandaShot-Setup.exe) (no admin needed) · [`Portable ZIP`](https://github.com/orcunkoraliseri/pandashot/releases/latest/download/PandaShot-Windows-Portable.zip) |
+| **Android** | Android 10+ (in final device testing on `android-milestone`) | Upcoming public release |
+
+> **First-launch note:** Because PandaShot is free open-source software without paid code-signing certificates yet, macOS Gatekeeper (**System Settings → Privacy & Security → Open Anyway**) and Windows SmartScreen (**More info → Run anyway**) show a one-time warning. See the [FAQ](https://pandashot.app/faq.html) for details.
+
+## Community, Demos & Support
+
+- **Share & ask questions:** [GitHub Discussions](https://github.com/orcunkoraliseri/pandashot/discussions) (Announcements, Show & Tell, Q&A, Ideas)
+- **Short video demos:** [YouTube](https://www.youtube.com/@pandashotapp) · [X](https://x.com/pandashotapp) · [Instagram](https://www.instagram.com/pandashotapp/) · [TikTok](https://www.tiktok.com/@pandashotapp)
+- **Support the project:** [Ko-fi](https://ko-fi.com/orcunkoral)
+
+---
 
 ## Status & Platform Notes
 

@@ -4,11 +4,88 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<meta name="description" content="A free, open-source screenshot tool for Mac and Windows that saves your screen as an exact, searchable PDF.">
-<title>PandaShot</title>
+<meta name="description" content="Free, open-source offline screenshot tool for Mac and Windows. Saves pixel-exact, searchable PDFs with on-device OCR in English, Turkish, and French. No account, no upload.">
+<title>PandaShot — Free Searchable PDF Screenshot Tool for Mac &amp; Windows</title>
+<link rel="canonical" href="https://pandashot.app/">
+<link rel="alternate" hreflang="en" href="https://pandashot.app/">
+<link rel="alternate" hreflang="tr" href="https://pandashot.app/tr/">
+<link rel="alternate" hreflang="fr" href="https://pandashot.app/fr/">
+<link rel="alternate" hreflang="x-default" href="https://pandashot.app/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="PandaShot">
+<meta property="og:title" content="PandaShot — Free Searchable PDF Screenshot Tool for Mac &amp; Windows">
+<meta property="og:description" content="Save your screen as a pixel-exact, searchable PDF with offline OCR in English, Turkish, and French. Free, open source, no account, no upload.">
+<meta property="og:url" content="https://pandashot.app/">
+<meta property="og:image" content="https://pandashot.app/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="PandaShot — Screenshots you can search. Exact lossless PDFs with offline OCR for Mac and Windows.">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="tr_TR">
+<meta property="og:locale:alternate" content="fr_FR">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@pandashotapp">
+<meta name="twitter:title" content="PandaShot — Free Searchable PDF Screenshot Tool for Mac &amp; Windows">
+<meta name="twitter:description" content="Save your screen as a pixel-exact, searchable PDF with offline OCR in English, Turkish, and French. Free, open source, no account, no upload.">
+<meta name="twitter:image" content="https://pandashot.app/og-image.png">
+<meta name="twitter:image:alt" content="PandaShot — Screenshots you can search. Exact lossless PDFs with offline OCR for Mac and Windows.">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "@id": "https://pandashot.app/#website",
+      "name": "PandaShot",
+      "url": "https://pandashot.app/",
+      "inLanguage": ["en", "tr", "fr"],
+      "description": "Free, open-source offline screenshot tool that saves pixel-exact, searchable PDFs for Mac and Windows."
+    },
+    {
+      "@type": ["SoftwareApplication", "SoftwareSourceCode"],
+      "@id": "https://pandashot.app/#software",
+      "name": "PandaShot",
+      "url": "https://pandashot.app/",
+      "description": "A free, open-source offline screenshot tool for Mac and Windows that saves your screen as an exact, lossless, searchable PDF using on-device OCR in English, Turkish, and French.",
+      "applicationCategory": "UtilitiesApplication",
+      "operatingSystem": "macOS 13+, Windows 10 (2004+), Windows 11 (64-bit)",
+      "softwareVersion": "0.1.0",
+      "isAccessibleForFree": true,
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "USD"
+      },
+      "license": "https://www.gnu.org/licenses/gpl-3.0.html",
+      "codeRepository": "https://github.com/orcunkoraliseri/pandashot",
+      "downloadUrl": "https://github.com/orcunkoraliseri/pandashot/releases/latest",
+      "image": "https://pandashot.app/og-image.png",
+      "featureList": [
+        "Pixel-exact lossless PDF screenshots at full screen resolution",
+        "Offline on-device searchable OCR text layer in English, Turkish, and French",
+        "Optional Save As copy in PNG, JPEG, or TIFF",
+        "100% offline with zero network connections, no account, and no tracking",
+        "Free and open source under GPL-3.0"
+      ],
+      "author": {
+        "@type": "Person",
+        "name": "Orcun Koral Iseri"
+      },
+      "sameAs": [
+        "https://github.com/orcunkoraliseri/pandashot",
+        "https://www.youtube.com/@pandashotapp",
+        "https://x.com/pandashotapp",
+        "https://www.instagram.com/pandashotapp/",
+        "https://www.tiktok.com/@pandashotapp",
+        "https://ko-fi.com/orcunkoral"
+      ]
+    }
+  ]
+}
+</script>
 <style>
-:root { --bg:#fff; --ink:#15171a; --soft:#575d66; --line:#dfe2e6; --panel:#f2f4f6; --mark:#ffd43b; }
+:root { color-scheme:light dark; --bg:#fff; --ink:#15171a; --soft:#575d66; --line:#dfe2e6; --panel:#f2f4f6; --mark:#ffd43b; }
 @media (prefers-color-scheme:dark) { :root { --bg:#15171a; --ink:#f3f4f5; --soft:#a9b0b9; --line:#343941; --panel:#1f2328; } }
 * { box-sizing:border-box; min-width:0; }
 body { margin:0; background:var(--bg); color:var(--ink); font:17px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; }
@@ -109,7 +186,7 @@ footer .wrap { display:flex; flex-wrap:wrap; gap:4px 16px; }
 </head>
 <body>
 <header><div class="wrap">
-  <img src="icon.svg" alt=""><strong data-name>PandaShot</strong>
+  <img src="icon.svg" alt="" width="40" height="40"><strong data-name>PandaShot</strong>
   <div class="langs" role="group" aria-label="Language"><button type="button" data-lang="en" lang="en" aria-label="English">EN</button><button type="button" data-lang="tr" lang="tr" aria-label="Türkçe">TR</button><button type="button" data-lang="fr" lang="fr" aria-label="Français">FR</button></div>
 </div></header>
 <main>
@@ -151,7 +228,7 @@ footer .wrap { display:flex; flex-wrap:wrap; gap:4px 16px; }
 <dialog id="soon" aria-labelledby="soon-t"><h2 id="soon-t"><span class="en">Download opens soon</span><span class="tr">İndirme yakında açılıyor</span><span class="fr">Téléchargement bientôt disponible</span></h2><p><span class="mac"><span class="en">The Mac app is ready and in final testing.</span><span class="tr">Mac uygulaması hazır, son testleri yapılıyor.</span><span class="fr">L’application Mac est prête et en phase de test final.</span></span><span class="win"><span class="en">The Windows app is ready and in final testing.</span><span class="tr">Windows uygulaması hazır, son testleri yapılıyor.</span><span class="fr">L’application Windows est prête et en phase de test final.</span></span></p><form method="dialog"><button class="close"><span class="en">Close</span><span class="tr">Kapat</span><span class="fr">Fermer</span></button></form></dialog>
 <dialog id="donate" aria-labelledby="don-t"><h2 id="don-t"><span class="en">Support the project</span><span class="tr">Projeyi destekleyin</span><span class="fr">Soutenir le projet</span></h2><p><span class="en">The app is free. A donation helps keep it going.</span><span class="tr">Uygulama ücretsizdir. Bağışınız devam etmesine yardımcı olur.</span><span class="fr">L’application est gratuite. Un don l’aide à continuer.</span></p><ul class="ways"><li data-way="money"><b><span class="en">Card</span><span class="tr">Kart</span><span class="fr">Carte</span></b><i><span class="en">Available soon</span><span class="tr">Yakında</span><span class="fr">Bientôt disponible</span></i></li><li data-way="btc"><b>Bitcoin (BTC)<small><span class="en">Bitcoin network only</span><span class="tr">Yalnızca Bitcoin ağı</span><span class="fr">Réseau Bitcoin uniquement</span></small></b><i><span class="en">Available soon</span><span class="tr">Yakında</span><span class="fr">Bientôt disponible</span></i></li><li data-way="eth"><b>Ethereum (ETH)<small><span class="en">Ethereum network only</span><span class="tr">Yalnızca Ethereum ağı</span><span class="fr">Réseau Ethereum uniquement</span></small></b><i><span class="en">Available soon</span><span class="tr">Yakında</span><span class="fr">Bientôt disponible</span></i></li><li data-way="sol"><b>Solana (SOL)<small><span class="en">Solana network only</span><span class="tr">Yalnızca Solana ağı</span><span class="fr">Réseau Solana uniquement</span></small></b><i><span class="en">Available soon</span><span class="tr">Yakında</span><span class="fr">Bientôt disponible</span></i></li><li data-way="usdt"><b>Tether (USDT)<small><span class="en">Ethereum network only</span><span class="tr">Yalnızca Ethereum ağı</span><span class="fr">Réseau Ethereum uniquement</span></small></b><i><span class="en">Available soon</span><span class="tr">Yakında</span><span class="fr">Bientôt disponible</span></i></li></ul><p class="warn"><span class="en">Crypto payments cannot be reversed. Please check the network first.</span><span class="tr">Kripto ödemeler geri alınamaz. Lütfen önce ağı kontrol edin.</span><span class="fr">Les paiements en crypto sont irréversibles. Vérifiez d’abord le réseau.</span></p><form method="dialog"><button class="close"><span class="en">Close</span><span class="tr">Kapat</span><span class="fr">Fermer</span></button></form></dialog>
 </main>
-<footer><div class="wrap"><span data-live><a id="repo"><span class="en">Source code</span><span class="tr">Kaynak kodu</span><span class="fr">Code source</span></a> · </span><span class="en">Free software, GPL-3.0</span><span class="tr">Özgür yazılım, GPL-3.0</span><span class="fr">Logiciel libre, GPL-3.0</span><span class="copy">© 2026 Orcun Koral Iseri</span></div></footer>
+<footer><div class="wrap"><a href="faq.html"><span class="en">FAQ</span><span class="tr">SSS</span><span class="fr">FAQ</span></a> · <a href="compare.html"><span class="en">Compare</span><span class="tr">Karşılaştır</span><span class="fr">Comparer</span></a> · <a href="privacy.html"><span class="en">Privacy</span><span class="tr">Gizlilik</span><span class="fr">Confidentialité</span></a> · <span data-live><a id="repo"><span class="en">Source code</span><span class="tr">Kaynak kodu</span><span class="fr">Code source</span></a> · </span><span class="en">Free software, GPL-3.0</span><span class="tr">Özgür yazılım, GPL-3.0</span><span class="fr">Logiciel libre, GPL-3.0</span><span class="copy">© 2026–2027 Orcun Koral Iseri</span></div></footer>
 <script>
 // The only place to change the name, the links and whether the download is live.
 const NAME = "PandaShot";
@@ -162,7 +239,11 @@ const FILES = { mac: { name: "PandaShot.dmg", live: true }, win: { name: "PandaS
 const DONATE = { money: "https://ko-fi.com/orcunkoral", btc: "3BMhDDrNKfWsNW1wu6nMchBLpjrsDkKXdD", eth: "0x783323dADAaBF3073811b5CD9E3042BD31dB5294", sol: "7L3chx8YPzippV8ArduQ9WS5CFs1gfeEX3EknE1MfeJU", usdt: "0x7C95ff62C757621D69c9ad4db6d9EA333A8d0af0" }; // money: Ko-fi link; the rest: public receiving addresses
 
 const $ = id => document.getElementById(id), root = document.documentElement;
-document.title = NAME;
+const TITLES = {
+  en: "PandaShot — Free Searchable PDF Screenshot Tool for Mac & Windows",
+  tr: "PandaShot — Mac ve Windows için Ücretsiz Aranabilir PDF Ekran Görüntüsü",
+  fr: "PandaShot — Capture d’écran en PDF recherchable gratuit pour Mac et Windows"
+};
 document.querySelectorAll("[data-name]").forEach(e => e.textContent = NAME);
 document.querySelectorAll("[data-live]").forEach(e => e.hidden = !Object.values(FILES).some(f => f.live));
 $("repo").href = REPO;
@@ -201,14 +282,16 @@ function search() {
 }
 function show(lang) {
   root.lang = lang;
+  document.title = TITLES[lang] || TITLES.en;
   document.querySelectorAll("[data-lang]").forEach(b => b.setAttribute("aria-pressed", b.dataset.lang === lang));
   $("q").value = lang === "tr" ? "tren" : "train";
   search();
 }
 $("q").oninput = search;
 document.querySelectorAll("[data-lang]").forEach(b => b.onclick = () => show(b.dataset.lang));
-const wanted = (navigator.language || "").slice(0, 2);
-show(["tr", "fr"].includes(wanted) ? wanted : "en");
+const paramLang = new URLSearchParams(location.search).get("lang");
+const wanted = paramLang || (navigator.language || "").slice(0, 2);
+show(["en", "tr", "fr"].includes(wanted) ? wanted : "en");
 </script>
 </body>
 </html>

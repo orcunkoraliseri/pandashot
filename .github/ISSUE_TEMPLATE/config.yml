@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Questions & Help (GitHub Discussions)
+    url: https://github.com/orcunkoraliseri/pandashot/discussions
+    about: Ask how to install, use shortcuts, or open PandaShot past macOS/Windows warnings.
+  - name: Show & Tell / Share How You Use PandaShot
+    url: https://github.com/orcunkoraliseri/pandashot/discussions
+    about: Share your workflows, use cases, and ideas with the community.
