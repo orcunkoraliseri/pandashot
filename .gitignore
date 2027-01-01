@@ -1,6 +1,7 @@
 # Private sample captures: never publish
 /*.pdf
 /*.png
+!/og-image.png
 /samples-private/
 
 # Local tool state

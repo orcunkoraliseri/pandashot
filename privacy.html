@@ -4,17 +4,36 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<title>PandaShot privacy policy</title>
+<meta name="description" content="Privacy policy for the PandaShot app and Chrome add-on: zero data collection, no account, no tracking, and no uploads.">
+<title>Privacy Policy — PandaShot</title>
+<link rel="canonical" href="https://pandashot.app/privacy.html">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <style>
-:root { --bg:#fff; --ink:#15171a; --soft:#575d66; }
-@media (prefers-color-scheme:dark) { :root { --bg:#15171a; --ink:#f3f4f5; --soft:#a9b0b9; } }
-body { margin:0 auto; max-width:680px; padding:32px 24px 64px; background:var(--bg); color:var(--ink); font:17px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; }
-h1 { font-size:32px; line-height:1.2; margin:24px 0 4px; } h2 { font-size:20px; margin:32px 0 6px; } p { margin:0 0 12px; } a { color:inherit; } .soft { color:var(--soft); font-size:15px; }
+:root { color-scheme:light dark; --bg:#fff; --ink:#15171a; --soft:#575d66; --line:#dfe2e6; }
+@media (prefers-color-scheme:dark) { :root { --bg:#15171a; --ink:#f3f4f5; --soft:#a9b0b9; --line:#343941; } }
+body { margin:0 auto; max-width:720px; padding:24px 24px 64px; background:var(--bg); color:var(--ink); font:17px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; }
+header { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; padding-bottom:16px; border-bottom:1px solid var(--line); }
+.brand { display:inline-flex; align-items:center; gap:10px; text-decoration:none; color:inherit; font-weight:700; font-size:19px; }
+nav { display:flex; flex-wrap:wrap; gap:14px; font-size:15px; }
+nav a { color:var(--soft); text-decoration:none; padding:4px 0; }
+nav a:hover, nav a[aria-current="page"] { color:var(--ink); text-decoration:underline; }
+:focus-visible { outline:3px solid #2f7de1; outline-offset:2px; }
+h1 { font-size:32px; line-height:1.2; margin:28px 0 6px; } h2 { font-size:20px; margin:32px 0 6px; } p { margin:0 0 12px; } a { color:inherit; } .soft { color:var(--soft); font-size:15px; }
+footer { margin-top:48px; padding-top:16px; border-top:1px solid var(--line); color:var(--soft); font-size:15px; display:flex; flex-wrap:wrap; gap:8px 16px; }
 </style>
 </head>
 <body>
-<a href="./">PandaShot</a>
+<header>
+  <a class="brand" href="./"><img src="icon.svg" alt="" width="32" height="32">PandaShot</a>
+  <nav aria-label="Primary">
+    <a href="./">Home</a>
+    <a href="faq.html">FAQ</a>
+    <a href="compare.html">Compare</a>
+    <a href="privacy.html" aria-current="page">Privacy</a>
+    <a href="https://github.com/orcunkoraliseri/pandashot">GitHub</a>
+  </nav>
+</header>
+<main>
 <h1>Privacy policy</h1>
 <p class="soft">For the PandaShot app and the PandaShot add-on for Chrome. Last updated: 29 December 2026.</p>
 <p>PandaShot does not collect, sell or share your data. It has no account, no tracking and no advertising.</p>
@@ -31,5 +50,13 @@ h1 { font-size:32px; line-height:1.2; margin:24px 0 4px; } h2 { font-size:20px; 
 <p>The use of information received from Chrome follows the <a href="https://developer.chrome.com/docs/webstore/program-policies/">Chrome Web Store User Data Policy</a>, including the Limited Use requirements.</p>
 <h2>Questions</h2>
 <p>Write to us on the <a href="https://github.com/orcunkoraliseri/pandashot/issues">project page</a>. Please do not post private information there, because it is public. The source code is on the same site, so anyone can check these statements.</p>
+</main>
+<footer>
+  <a href="./">Home</a>
+  <a href="faq.html">FAQ</a>
+  <a href="compare.html">Compare</a>
+  <a href="https://github.com/orcunkoraliseri/pandashot">Source code</a>
+  <span>© 2026–2027 Orcun Koral Iseri</span>
+</footer>
 </body>
 </html>
