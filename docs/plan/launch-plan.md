@@ -45,12 +45,12 @@ Live checks on `https://pandashot.app` and `https://github.com/orcunkoraliseri/p
   - `<title>` is only `PandaShot` with no descriptive keywords.
   - Missing `<link rel="canonical">`, Open Graph (`og:*`) / Twitter Card metadata, social preview image (`og-image.png`), and `Schema.org` JSON-LD structured data.
   - The homepage is intentionally minimal and one-screen, leaving very little crawlable explanatory text (no FAQ or comparison pages), and Turkish/French copy is CSS/JS-hidden on a single URL rather than crawlable localized URLs.
-- **GitHub (`orcunkoraliseri/pandashot`):**
-  - Live repository description currently says `"PandaShot website"`.
-  - Repository `homepage` URL is empty (`None`).
-  - Repository `topics` list is empty (`[]`).
-  - **GitHub Discussions** is disabled (`false`).
-  - `README.md` is developer/build-oriented rather than a scannable user overview and AI-quotable reference.
+- **GitHub (`orcunkoraliseri/pandashot`) — baseline audit before 2027-01-01 fixes (now resolved):**
+  - Description previously said `"PandaShot website"` (updated 2027-01-01).
+  - Repository `homepage` URL was empty (now `https://pandashot.app`).
+  - Repository `topics` list was empty (now 14 topics live).
+  - **GitHub Discussions** was disabled (enabled & seeded with 3 starter threads on 2027-01-01).
+  - `README.md` was developer/build-oriented (showcase header published on `main` 2027-01-01).
 - **Third-party authority:**
   - 0 stars/forks and no listings yet on AlternativeTo, GitHub Awesome lists, Reddit, Hacker News, or package managers.
   - **Why this matters for AI search:** Gemini, Claude, and ChatGPT cross-check official websites against GitHub repositories, software directories, YouTube, and authentic Reddit/community discussions before recommending a tool. All three layers (website, GitHub, community) need to reinforce each other with consistent facts.
@@ -61,8 +61,8 @@ Live checks on `https://pandashot.app` and `https://github.com/orcunkoraliseri/p
 
 ### Phase 0 — Immediate & Triggered Social / Release Tasks (Ongoing)
 
-1. **Today (2027-01-01) — Finish YouTube Shorts Weeks 10–15:**
-   - Run `scratch/live_demo/yt_schedule_batch.py 10` to schedule Mar 8 – Apr 12, then remove `& YouTube` from the Weeks 10–15 Google Calendar reminders.
+1. **Finish YouTube Shorts Weeks 10–15 — Done (2027-01-01):**
+   - Scheduled Mar 8 – Apr 12 (`_Fi4Sorb2OY`, `hk1JjA2wy-Q`, `X0r8UaZCH8o`, `PYyiOBCQcO0`, `yi20mozByUc`, `__xBDmUorn0`), verified all 15 Mondays (`Jan 4`–`Apr 12`) live as Scheduled in YouTube Studio, and updated all 6 Google Calendar reminders to `Instagram & TikTok` with their YouTube URLs.
 2. **Weekly Mondays (2027-01-04 to 2027-04-12):**
    - Publish each week's live screen demo to Instagram and TikTok from the Google Calendar reminders (X and YouTube post automatically).
 3. **When Chrome Web Store approves v0.1.1:**
@@ -73,7 +73,7 @@ Live checks on `https://pandashot.app` and `https://github.com/orcunkoraliseri/p
 
 ### Phase 1 — Google Search (SEO) & AI Search Optimization (GEO/AEO) on `pandashot.app`
 
-*Status (2027-01-01):* **Published live on `main` (2027-01-01)** (`robots.txt`, `sitemap.xml`, `llms.txt`, `og-image.png`, updated `index.html` and `privacy.html`, plus new `faq.html`, `compare.html`, `tr/index.html`, and `fr/index.html`). Remaining live steps: Google Search Console and Bing Webmaster Tools registration.
+*Status (2027-01-01):* **Complete (2027-01-01)** — website SEO/GEO files published live on `main` (`robots.txt`, `sitemap.xml`, `llms.txt`, `og-image.png`, updated `index.html` and `privacy.html`, plus new `faq.html`, `compare.html`, `tr/index.html`, and `fr/index.html`), **Google Search Console** verified via Porkbun DNS TXT (`sitemap.xml` submitted, 7 pages discovered, all 5 main URLs requested indexing), and **Bing Webmaster Tools** imported from Google Search Console (`sitemap.xml` submitted, processing).
 
 *Branch & design guardrails:* Execute on `main` (or after `android-milestone` merges — never publish unapproved Android claims early). Keep the desktop homepage (`index.html`) clean and fitting one screen; place detailed crawlable copy on linked lightweight subpages.
 
@@ -96,22 +96,22 @@ Live checks on `https://pandashot.app` and `https://github.com/orcunkoraliseri/p
    - **`/faq.html`:** Direct 2–3 sentence factual answers to high-intent questions (searchable PDF screenshots, offline privacy verification, EN/TR/FR OCR, safely opening unsigned Mac/Windows builds, Chrome whole-page capture, output formats), paired with matching `FAQPage` JSON-LD.
    - **`/compare.html`:** Fair, factual comparison table (PandaShot vs. macOS Screenshot, Windows Snipping Tool, paid tools like CleanShot X / Snagit, and cloud OCR tools). Clean comparison tables are heavily cited by ChatGPT, Claude, and Gemini.
    - **`/tr/index.html` and `/fr/index.html`:** Lightweight static Turkish and French entry pages with proper `<html lang="tr">` / `<html lang="fr">`, localized titles, meta descriptions, and key Q&A, plus bidirectional `<link rel="alternate" hreflang="en|tr|fr|x-default">` tags so Turkish and French Google and AI searches index PandaShot directly.
-5. **Search Engine Webmaster Registration (Free, Zero Website Tracking):**
-   - **Google Search Console:** Verify `pandashot.app` via DNS TXT record on Porkbun and submit `sitemap.xml` (feeds **Google Search & Gemini / AI Overviews**).
-   - **Bing Webmaster Tools:** Import from Google Search Console in one click and submit `sitemap.xml` (feeds **Bing & ChatGPT Search**).
+5. **Search Engine Webmaster Registration — Done (2027-01-01, Free, Zero Website Tracking):**
+   - **Google Search Console:** Verified `pandashot.app` via Porkbun DNS TXT record (`google-site-verification=drVZMQCZE-rDby5hQnPIN_J7FaC8Gt2htLDbBJq3t38`, verified live via `dig`), submitted `https://pandashot.app/sitemap.xml` (Success, 7 discovered pages), and requested indexing for `/`, `/faq.html`, `/compare.html`, `/tr/`, and `/fr/` (5/5 added to priority crawl queue).
+   - **Bing Webmaster Tools:** Imported `https://pandashot.app/` from Google Search Console and submitted `https://pandashot.app/sitemap.xml` (Status: `Processing`, 0 errors/warnings).
    - Verify clean public crawlability for **Claude Search** (`Claude-SearchBot` / Brave index).
 
 ### Phase 2 — GitHub Optimization, Shareable Community Sections & Directories
 
-*Status (2027-01-01):* **Repo files published on `main` (2027-01-01)** (upgraded `README.md` showcase, `.github/ISSUE_TEMPLATE/` bug/idea/Discussions config, plus copy-paste live setup & community drafts saved locally in gitignored `PandaShot archive/marketing-drafts.md`). Remaining live steps: update GitHub repo description/homepage/topics, enable & seed Discussions, and submit directory listings.
+*Status (2027-01-01):* **Repo files, live GitHub setup, AlternativeTo, LibHunt, SaaSHub & 2 Awesome-list PRs done (2027-01-01)** — upgraded `README.md` showcase and `.github/ISSUE_TEMPLATE/` published on `main`; live GitHub About description, homepage (`https://pandashot.app`), 14 topics, and Discussions (with 3 starter posts, #1 pinned: Announcements, Show and tell, Q&A) verified live via the GitHub API and web pages. **LibHunt** is live immediately (`https://www.libhunt.com/r/pandashot`, auto-approved; 12 extra topics pending review). **AlternativeTo** submitted in the free normal queue with zero missing items (icon, screenshot, short + full description, 3 languages, 4 socials, 6 linked alternatives). **SaaSHub** submitted free (`https://www.saashub.com/pandashot`, pending approval; 6 competitors + 8 categories). **Awesome-list PRs opened:** `jaywcjlove/awesome-mac#7232` (122K stars, 5 languages synced) and `serhii-londar/open-source-mac-os-apps#3456` (52.7K stars, `applications.json`). **OpenAlternative** and `0PandaDEV/awesome-windows` deferred until repo meets 50+ stars (250+ for OpenAlternative if < 6 months old). Copy-paste directory & Reddit drafts saved locally in gitignored `PandaShot archive/marketing-drafts.md`. Remaining: Reddit karma warmup (Wave 1 paused after new-account filters), later package managers/Show HN/Product Hunt, and monthly AI checks.
 
-1. **Fix Repository Metadata (2 minutes, high impact):**
+1. **Fix Repository Metadata — Done (2027-01-01):**
    - Description: `"Free, open-source offline screenshot tool that saves exact, searchable PDFs (OCR) for Mac and Windows"` (add Android once public).
    - Homepage URL: `https://pandashot.app`.
    - Topics: `screenshot`, `pdf`, `ocr`, `searchable-pdf`, `tesseract`, `offline`, `privacy`, `open-source`, `macos`, `windows`, `tauri`, `rust`, `chrome-extension`, `screenshot-tool` (add `android` once public).
-2. **Upgrade `README.md` for Humans & AI Assistants:**
+2. **Upgrade `README.md` for Humans & AI Assistants — Done (2027-01-01):**
    - Add a clear top showcase section (short tagline, visual demo GIF/screenshot showing Shot → Cmd+F search inside the PDF, direct download links to `pandashot.app` and Releases, feature bullets, quick FAQ, and links to Discussions & socials), keeping all build, install, and testing notes neatly below.
-3. **Enable & Seed GitHub Discussions (Sections to Share With People):**
+3. **Enable & Seed GitHub Discussions — Done (2027-01-01):**
    - Turn on **GitHub Discussions** with four categories:
      - **Announcements:** Clean release and milestone links easy to share anywhere.
      - **Show & Tell / Use Cases:** Seed 2–3 starter workflows (receipts/expenses, study notes, invoices/records) so visitors can share their own.
@@ -120,8 +120,8 @@ Live checks on `https://pandashot.app` and `https://github.com/orcunkoraliseri/p
    - Add `.github/ISSUE_TEMPLATE/` (`bug_report.md`, `feature_request.md`) and a pinned Welcome Discussion.
 4. **Release Notes, Curated Lists & Software Directories:**
    - Write clear, human-readable GitHub Release notes (features, checksums, `pandashot.app` link) on every release.
-   - Create factual, consistent profiles on **AlternativeTo**, **OpenAlternative / LibHunt / SaaSHub**, and later launch on **Hacker News (`Show HN`)** and **Product Hunt** once Phase 1 & Phase 2 polish are live.
-   - Submit respectful PRs to matching GitHub **Awesome lists** (e.g., `awesome-mac`, `awesome-windows`, `awesome-open-source`, `awesome-privacy`, `awesome-pdf`), following each list's guidelines.
+   - Create factual, consistent profiles on **AlternativeTo** (submitted 2027-01-01, free normal queue — awaiting review, `https://alternativeto.net/software/pandashot/`), **LibHunt** (live & auto-approved 2027-01-01, `https://www.libhunt.com/r/pandashot`), **SaaSHub** (submitted free 2027-01-01 — pending approval, `https://www.saashub.com/pandashot`), **OpenAlternative** (deferred until GitHub stars reach 50+ / 250+ if < 6 months old), and later launch on **Hacker News (`Show HN`)** and **Product Hunt**.
+   - Submit respectful PRs to matching GitHub **Awesome lists** — **Opened 2027-01-01:** `https://github.com/jaywcjlove/awesome-mac/pull/7232` (all 5 READMEs) and `https://github.com/serhii-londar/open-source-mac-os-apps/pull/3456` (`applications.json`). Deferred `0PandaDEV/awesome-windows` (requires 50+ stars); skipped `awesome-tauri` (no end-user Apps section).
    - Evaluate **Homebrew Cask** (macOS) and **Winget / Scoop** (Windows) once release cadence settles — package registries are strong signals for LLM recommendations.
 5. **GitHub Comment Etiquette (Zero-Spam Rule):**
    - Only comment in open, directly relevant GitHub Discussions or Issues when someone asks for an offline searchable-PDF screenshot tool. Always disclose authorship clearly, be genuinely helpful first, and never drop unsolicited links on unrelated repos.
@@ -134,7 +134,7 @@ Live checks on `https://pandashot.app` and `https://github.com/orcunkoraliseri/p
    - Space launch posts out (1–2 per week, written specifically for each community). Never cross-post spam in one day, and never use multiple accounts or vote manipulation.
    - Answer every comment promptly — active Q&A threads rank high in Google and are cited frequently by Gemini, Claude, and ChatGPT.
 2. **Phased Subreddit Rollout (Owner Reviews Drafts & Posts Directly):**
-   - **Wave 1 (Mac + Windows ready, right after Phase 1 & 2 polish):** `r/opensource`, `r/macapps`, `r/windowsapps`, `r/software`, `r/SideProject` / `r/indieapps`, and `r/privacy` (where rules allow).
+   - **Wave 1 (Mac + Windows ready, right after Phase 1 & 2 polish):** `r/opensource` (**blocked until ~2027-10**: AutoModerator requires 1-year-old account; `u/No_Friend8992` is 3 months old with 1 karma on 2027-01-01), `r/coolgithubprojects` (post `1yyz2ui` caught by Reddit's site-wide filters on 2027-01-01 due to 1 karma + 2 link posts 12 min apart — **pause new Reddit posts**, politely ask `r/coolgithubprojects` mods to approve or warm up account with normal helpful comments first), `r/DigitalEscapeTools` (saved for later once account has karma; uses `Stop AI` app + requires flair), `r/macapps`, `r/windowsapps`, `r/software`, `r/SideProject` / `r/indieapps`, and `r/privacy` (where account-age/karma rules allow).
    - **Wave 2 (Turkish, French & use-case communities):** Turkish tech communities (e.g., Technopat Sosyal), French open-source communities (e.g., LinuxFr.org), and helpful answers in student, research, and productivity threads when directly relevant.
    - **Wave 3 (Post-release triggers):** `r/androidapps` and `r/fossdroid` once Android ships; `r/chrome` / `r/chrome_extensions` once Chrome Web Store approves v0.1.1.
 3. **Ongoing Helpful Reddit Comment Routine (15 min/week):**
