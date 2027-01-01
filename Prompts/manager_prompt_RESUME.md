@@ -1,6 +1,6 @@
 # PandaShot Manager Prompt - session handover
 
-**Last updated:** 2026-12-31. Edit in place; never fork copies. Keep it short: details belong in
+**Last updated:** 2027-01-01. Edit in place; never fork copies. Keep it short: details belong in
 the plan. Old log entries move to `Prompts/archive/` when the log passes about 15 entries.
 
 > **START HERE (new session)**
@@ -50,7 +50,7 @@ the plan. Old log entries move to `Prompts/archive/` when the log passes about 1
 > 3 (done) Windows version; 4 (done) the website offers both Mac and Windows; 5 the open
 > items in "Left to do" and in the Windows "Next steps".
 >
-> **Now (2026-12-31, on the Mac; branch `android-milestone` pushed, not merged to `main`).** In this order:
+> **Now (2027-01-01, on the Mac; branch `android-milestone` pushed, not merged to `main`).** In this order:
 > 1. (done) **Windows update:** public since 2026-12-29, see the Windows section. Only hand checks are left there.
 > 2. **Instagram: done 2026-12-30** (https://www.instagram.com/pandashotapp/): picture, bio and Shorts 1 to 4, 7 and 8.
 >    Short 4 is now the corrected copy ("For Mac and Windows") on all four platforms: YouTube
@@ -82,6 +82,15 @@ the plan. Old log entries move to `Prompts/archive/` when the log passes about 1
 >    - **Google Calendar (owner's personal calendar):** all 15 Monday-noon London reminders added with exact file paths
 >      and copy-paste Instagram/TikTok captions (plus YouTube captions on Weeks 10–15). Real screen recordings — do NOT
 >      enable "AI-generated content" on TikTok.
+>    - **Updated Marketing & Search Implementation Plan (`docs/plan/launch-plan.md`, 2027-01-01):** full record of what
+>      is done so far plus the next 4 phases: Phase 0 finish Weeks 10–15 YouTube Shorts today and post Monday demos;
+>      Phase 1 Google SEO + AI search optimization (Gemini, Claude, ChatGPT) on `pandashot.app` (`robots.txt`,
+>      `sitemap.xml`, `llms.txt`, JSON-LD, `/faq.html`, `/compare.html`, `/tr/`, `/fr/`, Search Console & Bing);
+>      Phase 2 GitHub repo metadata/README/Discussions + directories; Phase 3 Reddit posts & helpful comments; Phase 4
+>      monthly privacy-free AI visibility check. Phase 1 (`pandashot.app` SEO/AI search pages) and Phase 2 (README
+>      showcase & issue templates) published cleanly to `main` on 2027-01-01 (Mac & Windows only; Android real-phone
+>      tests later). Next: GitHub repo settings & Discussions, Google Search Console/Bing, Weeks 10–15 YouTube Shorts,
+>      then directories & Reddit.
 > 6. **Android app (built & emulator-verified across Android 10/11/15 on branch `android-milestone`, not merged to `main`):**
 >    all automated checks (`AT01`–`AT08`, 27/27 runs) and unit tests passed on exact final code after two Claude IMP
 >    review/fix cycles + 2 multi-API bug fixes; signed `dist-release/PandaShot-Android.apk` (55 MiB) and
@@ -96,7 +105,7 @@ the plan. Old log entries move to `Prompts/archive/` when the log passes about 1
 >
 > **How to reach people:** Instagram and TikTok are decided (2026-12-29), see "Now" item 2. Facebook is still
 > undecided: do not create an account or post there until the owner decides. Shorts 1 to 4, 7 and 8 are in
-> `~/Desktop/PandaShot/PandaShot archive/PandaShot video vertical/` (Mac only, not on GitHub), with captions, titles and links. Earlier ideas are in `docs/plan/launch-plan.md`.
+> `~/Desktop/PandaShot/PandaShot archive/PandaShot video vertical/` (Mac only, not on GitHub), with captions, titles and links. Full marketing & search plan (done so far + AI search, Google SEO, GitHub, Reddit): `docs/plan/launch-plan.md`.
 > Owner's rule: promotion texts never say Mac-only; Windows and Linux are "planned".
 > Use the project's help Gmail for new accounts; the owner has it.
 >
@@ -114,7 +123,7 @@ the plan. Old log entries move to `Prompts/archive/` when the log passes about 1
 > **Website:** on the website, always write the owner's name as "Orcun Koral Iseri" (plain letters, all languages).
 > https://pandashot.app (one screen, EN/TR/FR, owner approved). `FILES` in the page says which downloads are live.
 > The domain is bought (Porkbun); keep the `CNAME` file in the repository root. Still to check: trademark registers and the App Store.
-> Then the owner tests below and `docs/plan/launch-plan.md` (draft, to discuss).
+> Then the owner tests below and the marketing/search rollout in `docs/plan/launch-plan.md`.
 
 ## Windows version (built, public and merged into `main`, 2026-12-29)
 
@@ -262,6 +271,16 @@ complete prompt that runs to the end, with owner steps collected at the end: the
 want many rounds between Claude and Gemini.
 
 ## 6. Session log (newest first)
+
+- **2027-01-01 (Mac, marketing & AI/Google search plan updated + Phase 1 & 2 published live on `main`):** audited live discovery gaps (`pandashot.app` missing
+  `robots.txt`/`sitemap.xml`/`llms.txt`/structured data/crawlable TR & FR pages; GitHub repo description still says
+  `"PandaShot website"` with empty homepage, empty topics, and Discussions disabled). Replaced the Dec 27 draft in
+  `docs/plan/launch-plan.md` with the full marketing & search implementation plan (done so far + Phases 0–4), updated
+  `docs/plan/timeline.html` (Step 10) and `Prompts/manager_prompt_RESUME.md`, and published all Phase 1 & 2 files
+  cleanly onto `main` (`robots.txt`, `sitemap.xml`, `llms.txt`, `og-image.png`, updated `index.html`/`privacy.html`/`README.md`,
+  `faq.html`, `compare.html`, `tr/index.html`, `fr/index.html`, `.github/ISSUE_TEMPLATE/*`, plus local gitignored
+  `PandaShot archive/marketing-drafts.md`), verified live on `pandashot.app`, and saved/synced `android-milestone` notes
+  with `main` while keeping Android code separate until real-phone testing.
 
 - **2026-12-31 (Mac, Android milestone built, two IMP fix rounds & multi-API verified):** built the Android 10+ app on
   branch `android-milestone` (pushed, not merged to `main`; `index.html` untouched) with shared Rust PDF core (`crates/pandashot-core`),
