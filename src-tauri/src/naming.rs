@@ -3,110 +3,9 @@ use std::io::{self, ErrorKind, Write};
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use unicode_normalization::UnicodeNormalization;
-
-pub const MAX_TITLE_CHARS: usize = 120;
-pub const MAX_TITLE_BYTES: usize = 200;
-
-/// Returns true if the base stem (before any `.`) is a Windows reserved device name.
-fn is_windows_reserved_name(s: &str) -> bool {
-    let base = s.split('.').next().unwrap_or(s);
-    matches!(
-        base.to_ascii_uppercase().as_str(),
-        "CON"
-            | "PRN"
-            | "AUX"
-            | "NUL"
-            | "COM1"
-            | "COM2"
-            | "COM3"
-            | "COM4"
-            | "COM5"
-            | "COM6"
-            | "COM7"
-            | "COM8"
-            | "COM9"
-            | "LPT1"
-            | "LPT2"
-            | "LPT3"
-            | "LPT4"
-            | "LPT5"
-            | "LPT6"
-            | "LPT7"
-            | "LPT8"
-            | "LPT9"
-    )
-}
-
-/// Sanitizes a Shot title according to PandaShot naming defaults (safe on macOS and Windows).
-///
-/// Applies Unicode NFC normalization, replaces `/`, `:`, `\`, `<`, `>`, `"`, `|`, `?`, `*`,
-/// NUL, and control characters with `-`, strips leading/trailing dots and outer whitespace,
-/// guards Windows reserved device names, and truncates to at most 120 characters and 200 UTF-8
-/// bytes without splitting a character. Falls back to `fallback` if nothing remains.
-pub fn sanitize_title(raw: &str, fallback: &str) -> String {
-    let normalized: String = raw.nfc().collect();
-    let replaced: String = normalized
-        .chars()
-        .map(|ch| {
-            if matches!(ch, '/' | ':' | '\\' | '<' | '>' | '"' | '|' | '?' | '*' | '\0')
-                || ch.is_control()
-            {
-                '-'
-            } else {
-                ch
-            }
-        })
-        .collect();
-
-    let mut cleaned = replaced.as_str();
-    loop {
-        let trimmed = cleaned.trim().trim_matches('.');
-        if trimmed.len() == cleaned.len() {
-            break;
-        }
-        cleaned = trimmed;
-    }
-
-    let mut out = String::new();
-    let mut char_count = 0usize;
-    let mut byte_count = 0usize;
-    for ch in cleaned.chars() {
-        let ch_bytes = ch.len_utf8();
-        if char_count + 1 > MAX_TITLE_CHARS || byte_count + ch_bytes > MAX_TITLE_BYTES {
-            break;
-        }
-        out.push(ch);
-        char_count += 1;
-        byte_count += ch_bytes;
-    }
-
-    let mut final_trimmed = out.as_str();
-    loop {
-        let t = final_trimmed.trim().trim_matches('.');
-        if t.len() == final_trimmed.len() {
-            break;
-        }
-        final_trimmed = t;
-    }
-
-    if final_trimmed.is_empty() {
-        let fb = fallback.trim();
-        if fb.is_empty() {
-            "Shot".to_string()
-        } else {
-            fb.to_string()
-        }
-    } else if is_windows_reserved_name(final_trimmed) {
-        if let Some((head, rest)) = final_trimmed.split_once('.') {
-            format!("{head}_.{rest}")
-        } else {
-            format!("{final_trimmed}_")
-        }
-    } else {
-        final_trimmed.to_string()
-    }
-}
+pub use pandashot_core::naming::{
+    build_pdf_filename, sanitize_title, MAX_TITLE_BYTES, MAX_TITLE_CHARS,
+};
 
 /// Formats the current local wall-clock time as `YYYY-MM-DD HH.MM`.
 pub fn format_timestamp_local() -> String {
@@ -136,15 +35,6 @@ pub fn format_timestamp_local() -> String {
             "{:04}-{:02}-{:02} {:02}.{:02}",
             st.wYear, st.wMonth, st.wDay, st.wHour, st.wMinute
         )
-    }
-}
-
-/// Builds a candidate filename stem+extension, adding ` N` suffix when `suffix >= 2`.
-pub fn build_pdf_filename(sanitized_title: &str, timestamp: &str, suffix: u32) -> String {
-    if suffix <= 1 {
-        format!("{sanitized_title} {timestamp}.pdf")
-    } else {
-        format!("{sanitized_title} {timestamp} {suffix}.pdf")
     }
 }
 
@@ -654,6 +544,7 @@ fn write_raw_name_no_overwrite(dir: &Path, safe_stem: &str, bytes: &[u8]) -> io:
 #[cfg(test)]
 mod tests {
     use super::*;
+    use unicode_normalization::UnicodeNormalization;
 
     /// Set PANDASHOT_TEST_DIR to a folder on another disk (such as exFAT) to test it there.
     #[test]

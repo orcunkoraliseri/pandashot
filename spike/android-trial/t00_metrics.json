@@ -1,0 +1,159 @@
+{
+  "sdk": "/Users/orcunkoraliseri/Library/Android/sdk",
+  "manifest_and_elf": {
+    "declared_permissions": [
+      "org.pandashot.trial.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+    ],
+    "elf": {
+      "arm64-v8a/libpandashot_core.so": {
+        "size_bytes": 558576,
+        "min_align": 16384,
+        "needed": [
+          "libdl.so",
+          "libc.so"
+        ]
+      },
+      "arm64-v8a/libpandashot_ocr.so": {
+        "size_bytes": 5022880,
+        "min_align": 16384,
+        "needed": [
+          "liblog.so",
+          "libandroid.so",
+          "libm.so",
+          "libdl.so",
+          "libc.so"
+        ]
+      },
+      "armeabi-v7a/libpandashot_core.so": {
+        "size_bytes": 409092,
+        "min_align": 16384,
+        "needed": [
+          "libdl.so",
+          "libc.so"
+        ]
+      },
+      "armeabi-v7a/libpandashot_ocr.so": {
+        "size_bytes": 3492068,
+        "min_align": 16384,
+        "needed": [
+          "liblog.so",
+          "libandroid.so",
+          "libm.so",
+          "libdl.so",
+          "libc.so"
+        ]
+      }
+    }
+  },
+  "emulator": {
+    "serial": "emulator-5554",
+    "model": "Android SDK built for arm64",
+    "api": "35",
+    "abi": "arm64-v8a",
+    "initial_pid": "3211"
+  },
+  "ocr_cases": [
+    {
+      "name": "en_light",
+      "size": "1080x2400",
+      "dark": false,
+      "lang_spec": "eng+tur+fra",
+      "expected_words": 136,
+      "matched_words": 136,
+      "accuracy_pct": 100.0,
+      "ocr_elapsed_ms": 529,
+      "wall_s": 1.03,
+      "inverted": false,
+      "missing_chars": []
+    },
+    {
+      "name": "en_dark",
+      "size": "1080x2400",
+      "dark": true,
+      "lang_spec": "eng+tur+fra",
+      "expected_words": 136,
+      "matched_words": 136,
+      "accuracy_pct": 100.0,
+      "ocr_elapsed_ms": 483,
+      "wall_s": 0.7,
+      "inverted": true,
+      "missing_chars": []
+    },
+    {
+      "name": "tr_light",
+      "size": "1080x2400",
+      "dark": false,
+      "lang_spec": "eng+tur+fra",
+      "expected_words": 120,
+      "matched_words": 120,
+      "accuracy_pct": 100.0,
+      "ocr_elapsed_ms": 421,
+      "wall_s": 0.68,
+      "inverted": false,
+      "missing_chars": []
+    },
+    {
+      "name": "tr_dark",
+      "size": "1080x2400",
+      "dark": true,
+      "lang_spec": "eng+tur+fra",
+      "expected_words": 120,
+      "matched_words": 120,
+      "accuracy_pct": 100.0,
+      "ocr_elapsed_ms": 425,
+      "wall_s": 0.69,
+      "inverted": true,
+      "missing_chars": []
+    },
+    {
+      "name": "fr_light",
+      "size": "1080x2400",
+      "dark": false,
+      "lang_spec": "fra+eng+tur",
+      "expected_words": 124,
+      "matched_words": 124,
+      "accuracy_pct": 100.0,
+      "ocr_elapsed_ms": 420,
+      "wall_s": 0.72,
+      "inverted": false,
+      "missing_chars": []
+    },
+    {
+      "name": "fr_dark",
+      "size": "1080x2400",
+      "dark": true,
+      "lang_spec": "fra+eng+tur",
+      "expected_words": 124,
+      "matched_words": 122,
+      "accuracy_pct": 98.39,
+      "ocr_elapsed_ms": 450,
+      "wall_s": 0.69,
+      "inverted": true,
+      "missing_chars": []
+    },
+    {
+      "name": "scroll_1080x5000",
+      "size": "1080x5000",
+      "dark": false,
+      "lang_spec": "eng+tur+fra",
+      "expected_words": 180,
+      "matched_words": 170,
+      "accuracy_pct": 94.44,
+      "ocr_elapsed_ms": 781,
+      "wall_s": 1.02,
+      "inverted": false,
+      "missing_chars": []
+    }
+  ],
+  "pattern_p3": {
+    "icc_bytes": 536,
+    "wall_s": 0.373,
+    "display_name": "PandaShot_Trial_pattern_p3.pdf"
+  },
+  "timeout_kill": {
+    "timed_out": true,
+    "wall_s": 20.27,
+    "killed_ocr_pid": "3312",
+    "main_pid_unchanged": "3211"
+  }
+}

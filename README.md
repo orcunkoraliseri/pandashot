@@ -1,22 +1,24 @@
 # PandaShot
 
-A macOS and Windows screenshot tool whose output is an accurate, searchable PDF instead of an image.
+A macOS, Windows, and Android screenshot tool whose output is an accurate, searchable PDF instead of an image.
 Licensed under the GNU General Public License v3.0 (`LICENSE`).
 
 ## Status & Platform Notes
 
 - **macOS exact capture testing note:** Exact pixel and colour-profile capture was tested **only on macOS 13.5.2** (Apple Silicon, built-in Retina display). Real Intel hardware: NOT TESTED (Intel slice verified under Rosetta 2).
 - **Windows exact capture testing note:** Exact pixel and colour-profile capture was tested **only on Windows 11 Build 26200** (64-bit, single 1920 × 1200 SDR display at 150% scaling). Targets Windows 10 (version 2004 / build 19041 or newer) and Windows 11, 64-bit.
+- **Android testing note:** Automated checks (including Airplane Mode, zero permissions, exact lossless PDFs, Display P3 ICC, normal & scrolling screenshots, Area Shot crop, actions, EN/TR/FR switching, and `unsaved/` recovery) passed across Android 10 (API 29), Android 11 (API 30), and Android 15 (API 35) `arm64-v8a` emulators. Targets Android 10 (API 29) and newer (`targetSdk 35`). Real Android phone hand check: pending owner verification (`docs/plan/android-owner-checklist.md`). **`armeabi-v7a` 32-bit runtime, real-phone HEIC photos, Android tablets, and Huawei tablets (HarmonyOS / EMUI): NOT TESTED** on real hardware.
 - **Second monitor:** NOT TESTED on real hardware (multi-monitor and mixed-scaling logic covered by unit tests).
 - **HDR display:** NOT TESTED on real hardware.
 
 ## Product Name & Identifier (Single Place)
 
-Both the product name and the bundle identifier are configured in **one place**:
+Both the product name and the bundle identifier are configured in **one place** per platform:
 
-- `src-tauri/tauri.conf.json` → `productName` (`"PandaShot"`) and `identifier` (`"org.pandashot.desktop"`).
+- Desktop: `src-tauri/tauri.conf.json` → `productName` (`"PandaShot"`) and `identifier` (`"org.pandashot.desktop"`).
+- Android: `android/branding.properties` → `appName` (`PandaShot`), `applicationId` (`org.pandashot.android`), and `folderName` (`PandaShot`).
 
-`src-tauri/build.rs` reads those values at compile time and `src-tauri/build-signed.sh` reads them when signing the built `.app` bundle. Changing only those two fields rebrands the built app, its `Info.plist`, and its code-signing identifier.
+`src-tauri/build.rs` and `src-tauri/build-signed.sh` read the desktop values; `android/app/build.gradle.kts` reads `android/branding.properties`. Changing only those fields rebrands the built app.
 
 ## Build (macOS 13+, universal arm64 + x86_64)
 
@@ -34,6 +36,14 @@ powershell -ExecutionPolicy Bypass -File scripts\package-windows.ps1
 
 This produces `dist-release/PandaShot-Setup.exe` (per-user installer, no admin required) and `dist-release/PandaShot-Windows-Portable.zip`.
 
+## Build (Android 10+ / API 29+, `arm64-v8a` and `armeabi-v7a`)
+
+```bash
+./scripts/package-android.sh
+```
+
+This creates a local signing keystore outside git (if missing), compiles the shared Rust PDF core and pinned Tesseract 5.5.0 JNI libraries with 16 KB ELF alignment, and produces `dist-release/PandaShot-Android.apk` (direct download, zero Google Play Services, zero internet permission) plus Play-ready `dist-release/PandaShot-Android.aab`.
+
 ## Install
 
 ### macOS (Disk Image)
@@ -46,6 +56,12 @@ This produces `dist-release/PandaShot-Setup.exe` (per-user installer, no admin r
 
 1. Run `dist-release/PandaShot-Setup.exe` (asks for **English**, **Türkçe**, or **Français** at setup and installs for the current user with no administrator password needed; because the installer is currently unsigned, Windows SmartScreen will show a warning — choose **More info → Run anyway**), or unzip `dist-release/PandaShot-Windows-Portable.zip` and run `pandashot.exe`.
 2. PandaShot starts in the Windows taskbar system tray in your chosen language with no main window.
+
+### Android (Direct APK Download)
+
+1. Copy or download `dist-release/PandaShot-Android.apk` onto your Android 10+ phone and tap it to install (allow installing from your browser or Files app once when Android asks).
+2. Take any normal or scrolling phone screenshot and tap **Share → PandaShot**, or open PandaShot (or its Quick Settings tile) and tap **New Shot**.
+3. PandaShot requires **zero runtime permissions** and has **no internet permission**. Exact searchable PDFs save automatically to `Documents/PandaShot` (`Download/PandaShot` on Android 10) (or a custom folder in Settings, with automatic `unsaved/` recovery).
 
 ## Usage
 

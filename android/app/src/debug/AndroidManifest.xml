@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <application>
+        <activity
+            android:name=".DebugTestActivity"
+            android:exported="true"
+            android:launchMode="singleTop"
+            android:taskAffinity="org.pandashot.android.debugtask" />
+
+        <provider
+            android:name=".TestSafDocumentsProvider"
+            android:authorities="${applicationId}.debugsaf"
+            android:exported="false"
+            android:grantUriPermissions="true" />
+    </application>
+
+</manifest>

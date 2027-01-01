@@ -1,6 +1,6 @@
 # PandaShot Manager Prompt - session handover
 
-**Last updated:** 2026-12-30. Edit in place; never fork copies. Keep it short: details belong in
+**Last updated:** 2026-12-31. Edit in place; never fork copies. Keep it short: details belong in
 the plan. Old log entries move to `Prompts/archive/` when the log passes about 15 entries.
 
 > **START HERE (new session)**
@@ -50,14 +50,16 @@ the plan. Old log entries move to `Prompts/archive/` when the log passes about 1
 > 3 (done) Windows version; 4 (done) the website offers both Mac and Windows; 5 the open
 > items in "Left to do" and in the Windows "Next steps".
 >
-> **Now (2026-12-30, on the Mac; `main` is pulled).** In this order:
+> **Now (2026-12-31, on the Mac; branch `android-milestone` pushed, not merged to `main`).** In this order:
 > 1. (done) **Windows update:** public since 2026-12-29, see the Windows section. Only hand checks are left there.
 > 2. **Instagram: done 2026-12-30** (https://www.instagram.com/pandashotapp/): picture, bio and Shorts 1 to 4, 7 and 8.
->    Short 4 is a corrected copy that says "For Mac and Windows"; YouTube and X still show "coming soon".
->    **TikTok: opened 2026-12-30** (https://www.tiktok.com/@pandashotapp). Short 1 is public; Short 2 is posted and was
->    still "under review" when the session ended: check it first. **Next: Shorts 3, 4 (corrected copy), 7 and 8**, with
->    `tk.sh` in the local skill `post-short` (texts are in its `captions/` folder). Turn on "AI-generated content" and
->    "Your brand" on every post. The profile still has no picture, no bio and the name `pandashotapp`: the owner sets these.
+>    Short 4 is now the corrected copy ("For Mac and Windows") on all four platforms: YouTube
+>    (`https://youtube.com/shorts/x-Ra-DRTm5s`, old `MoAHxFicHRg` deleted), X (old Dec 27 post deleted),
+>    Instagram and TikTok. X's bio is now updated to "For Mac and Windows." (matching Instagram).
+>    **TikTok: done 2026-12-30** (https://www.tiktok.com/@pandashotapp): profile picture, display name (`PandaShot`),
+>    bio (`Screenshots you can search 🐼 Free, open source. Mac & Windows. pandashot.app`), and Shorts 1 to 4, 7 and 8
+>    all with "AI-generated content" and "Your brand" turned on. Short 4 is the corrected copy ("For Mac and Windows").
+>    All 6 Shorts show "Everyone" in TikTok Studio (Short 8 cleared review).
 > 3. **Chrome Web Store: SUBMITTED 2026-12-30, status "Pending review"** (version 0.1.1, store ID
 >    `ielfefcfefnjceipiopmmdcjhgajocmp`). Wait for Google's email; the review may be slow because of the access to all
 >    sites. Dashboard: https://chrome.google.com/webstore/devconsole. Two publishers there are both named PandaShot:
@@ -68,11 +70,29 @@ the plan. Old log entries move to `Prompts/archive/` when the log passes about 1
 >    public. They are in `PandaShot Short 5 - whole page` and `PandaShot Short 6 - only the email` on the Mac Desktop,
 >    with their texts in `post.md`. Shorts 7 and 8 were posted on both on 2026-12-29. On the Mac, the local skill
 >    `post-short` (in `.claude/skills/`, not on GitHub) adds captions and posts through the owner's signed-in Chrome.
-> 5. **After TikTok: talk with the owner about marketing** (ways to reach people, with weekly and monthly costs; check
->    current prices first).
-> 6. **Then Android.** The iPad app and its yearly Apple fee still wait.
+> 5. **Free marketing — 15 live screen demos (EN/FR/TR, 2026-12-30):** 15 real screen recordings of PandaShot
+>    (5 everyday topics × English, French, Turkish; folders `9-live-receipt-demo` through `23-live-tr-study` in
+>    `PandaShot archive/PandaShot video vertical/`) are recorded, visually verified, and paired with localized `post.md`
+>    captions. Scheduled every Monday at 12:00 PM London time from 2027-01-04 to 2027-04-12:
+>    - **X (`@pandashotapp`):** all 15 Mondays scheduled and verified on `x.com/compose/post/unsent/scheduled`.
+>    - **YouTube Shorts:** Weeks 1–9 (Jan 4 – Mar 1) scheduled and verified; hit YouTube's 24h daily upload cap on
+>      Week 10 (`15-live-en-invoice`). Schedule the remaining 6 videos (Weeks 10–15: Mar 8 – Apr 12) two days later on
+>      **2027-01-01** via `scratch/live_demo/yt_schedule_batch.py 10`, then remove `& YouTube` from the Weeks 10–15
+>      Google Calendar reminders.
+>    - **Google Calendar (owner's personal calendar):** all 15 Monday-noon London reminders added with exact file paths
+>      and copy-paste Instagram/TikTok captions (plus YouTube captions on Weeks 10–15). Real screen recordings — do NOT
+>      enable "AI-generated content" on TikTok.
+> 6. **Android app (built & emulator-verified across Android 10/11/15 on branch `android-milestone`, not merged to `main`):**
+>    all automated checks (`AT01`–`AT08`, 27/27 runs) and unit tests passed on exact final code after two Claude IMP
+>    review/fix cycles + 2 multi-API bug fixes; signed `dist-release/PandaShot-Android.apk` (55 MiB) and
+>    `dist-release/PandaShot-Android.aab` (20 MiB) are ready; `index.html` is untouched; see **"Android version"**
+>    below. Remaining: optional final IMP review, owner real-phone checklist (`docs/plan/android-owner-checklist.md`)
+>    on the spare Android phone, then merge/release/website update once approved. Then **Step 11: More
+>    languages (Spanish, Hindi & Chinese)** across Mac/Windows/Android + website + localized demos, then **Step 12:
+>    AI summary** (`docs/plan/timeline.html` updated). The iPad app and yearly Apple fee still wait.
 >
-> Small open item: the website says the app reads English and Turkish; it also reads French. Ask the owner first.
+> Website French note (done): `index.html` was pushed to `main` (`32a0088`) and verified live on `https://pandashot.app`
+> (Mac now lists English, Turkish and French in EN, TR and FR, matching the bundled `fra.traineddata` and Windows).
 >
 > **How to reach people:** Instagram and TikTok are decided (2026-12-29), see "Now" item 2. Facebook is still
 > undecided: do not create an account or post there until the owner decides. Shorts 1 to 4, 7 and 8 are in
@@ -162,6 +182,45 @@ release keep all three file names, or the website buttons break. `gh` is not ins
   2. (done) The 12 px Shot Button limit is in the public Windows files and passed `WT12`.
   - Note: Unsigned Windows installer triggers Windows SmartScreen (**More info → Run anyway**).
 
+## Android version (built & emulator-verified on `android-milestone`, 2026-12-31 — not merged or public yet)
+
+- **Branch & plan:** `android-milestone` (pushed to GitHub; `index.html` untouched; not merged to `main` or published yet). Full plan,
+  architecture, and verification log: `docs/plan/android-milestone.md`.
+- **Scope & design:** Android 10+ (`minSdk 29`, `targetSdk 35`, `arm64-v8a` + `armeabi-v7a`, 16 KB ELF aligned).
+  Integrates with Android's native screenshot flow (**Share → PandaShot**, in-app Photo Picker, Quick Settings tile;
+  supports normal & long scrolling screenshots; no floating button / `MediaProjection`). Zero runtime permissions,
+  zero `INTERNET` permission, zero Google Play Services. Shared Rust PDF core (`crates/pandashot-core`) + pinned
+  Tesseract 5.5.0 JNI (EN/TR/FR). Exact lossless searchable PDFs, Display P3 ICC validation, whole-pixel Area Shot
+  crop, Post-Shot preview (Open, Share, Area Shot, Save As PDF/PNG/JPEG, Rename, Delete -> MediaStore Trash on
+  Android 11+ / explicit confirmation on Android 10), Recent Shots, Settings, and `unsaved/` recovery. Saves to
+  `Documents/PandaShot` on Android 11+ and `Download/PandaShot` on Android 10 (API 30+ also lists prior Android 10
+  `Download/PandaShot` PDFs).
+- **Signed release artifacts (bit-identical across all 3 `AT08` builds):**
+  - `dist-release/PandaShot-Android.apk`: `57,331,452` bytes, SHA-256
+    `198601f25074c57f124698c91ce11e1e47a04228a6def89f664f4983419d33b3`
+  - `dist-release/PandaShot-Android.aab`: `20,897,513` bytes, SHA-256
+    `dc3740a3d639af2a2176bc7696da68bbc0247c09629f67819484927a2cf24a59`
+  - Local release signing keystore is stored outside git; back it up offline before public release.
+- **Verification (exact final code, 2026-12-31):**
+  - Completed two Claude IMP review/fix cycles (`docs/plan/android-imp-result-claude.md`,
+    `docs/plan/android-imp-recheck-result-claude.md`): fixed all 12 first-round findings, all 10 re-check findings
+    (3 P1, 7 P2), and 2 bonus multi-API bugs caught during sweeps (API 30 mid-drag crop gesture cancellation; API 29
+    Scoped Storage unowned-file collision retry), plus proved all 4 Finding 9 negative test mutations caught and
+    restored.
+  - Unit tests: `crates/pandashot-core` `5/5`, `src-tauri` `36/36`, Android `testDebugUnitTest` `BUILD SUCCESSFUL`.
+  - Full `AT01`–`AT08` (27/27 runs) PASS across Android 10 (`pandashot_api29`, API 29), Android 11
+    (`pandashot_api30`, API 30), and Android 15 (`pandashot_api35`, API 35), including Airplane-Mode signed release
+    APK, real DocumentsUI SAF grant, and real Delete flows.
+- **NOT TESTED:** real physical Android phone (pending `docs/plan/android-owner-checklist.md`), `armeabi-v7a` 32-bit
+  runtime (compiled + 16 KB ELF audited only), Android tablets, Huawei tablets (HarmonyOS / EMUI), HEIC photos on a
+  real phone, and real Windows compilation of `src-tauri/`.
+- **Next steps:**
+  1. Optional final IMP review on the final Android code, or test `dist-release/PandaShot-Android.apk` directly on
+     the spare Android phone using `docs/plan/android-owner-checklist.md`.
+  2. Back up the local Android signing keystore to a safe offline place.
+  3. Only after owner real-phone approval: merge `android-milestone` to `main`, publish
+     `PandaShot-Android.apk` on GitHub Releases, and add the Android download button to `index.html`.
+
 ## Left to do on the Mac milestone
 
 **Resume here (owner stopped on 2026-12-29, will continue the next day):**
@@ -203,6 +262,45 @@ complete prompt that runs to the end, with owner steps collected at the end: the
 want many rounds between Claude and Gemini.
 
 ## 6. Session log (newest first)
+
+- **2026-12-31 (Mac, Android milestone built, two IMP fix rounds & multi-API verified):** built the Android 10+ app on
+  branch `android-milestone` (pushed, not merged to `main`; `index.html` untouched) with shared Rust PDF core (`crates/pandashot-core`),
+  pinned Tesseract 5.5.0 JNI (EN/TR/FR), zero permissions/internet/Play Services, and signed
+  `dist-release/PandaShot-Android.apk` (`57,331,452` B, SHA-256 `198601f2...19d33b3`) + `PandaShot-Android.aab`
+  (`20,897,513` B, SHA-256 `dc3740a3...24a59`). Fixed all 12 findings from Claude's first IMP review
+  (`docs/plan/android-imp-result-claude.md`), all 10 findings (3 P1, 7 P2) from Claude's IMP re-check
+  (`docs/plan/android-imp-recheck-result-claude.md`), and 2 bonus multi-API bugs caught on Android 10/11 (API 30
+  mid-drag crop gesture cancellation; API 29 Scoped Storage unowned-file collision retry), plus proved all 4 negative
+  test-mutation checks. On exact final code: `pandashot-core` 5/5, `src-tauri` 36/36, Android unit tests green, and
+  full `AT01`–`AT08` passed across Android 10 (API 29), Android 11 (API 30), and Android 15 (API 35) emulators
+  (27/27 runs, including Airplane Mode release APK). NOT TESTED: real Android phone, `armeabi-v7a` runtime,
+  Android/Huawei tablets, real-phone HEIC, Windows Rust compile. Next: owner spare-phone check
+  (`docs/plan/android-owner-checklist.md`) and optional final IMP check before any commit, merge, or website update.
+
+- **2026-12-30 (Mac, 15 live screen demos + Monday-noon schedule + timeline update):** updated `docs/plan/timeline.html`
+  (added Step 11 More languages: Spanish, Hindi & Chinese after Android; moved AI summary to Step 12; refreshed Step 10).
+  Recorded and visually verified 11 new localized live screen demos (full EN/FR/TR headings, bottom pills, Find bars, and
+  `post.md` captions) alongside the 4 finished EN demos = 15 videos total (`9`–`23`, 5 topics × 3 languages). Scheduled
+  interleaved Mondays at 12:00 PM London time (2027-01-04 to 2027-04-12): all 15 verified in X's scheduled queue; Weeks
+  1–9 verified scheduled on YouTube (`_r2IrG8I1I0`, `hOglKuxWJAw`, `WADa-Jz0dLI`, `yEkadDgk4kA`, `ZOKaEpx-3GY`,
+  `gEs8MoYqMMw`, `A9qfVPF3c18`, `7JsNEczKmSM`, `s-dkayk0LNE`) before hitting YouTube's 24h daily upload cap on Week 10
+  (6 remaining for tomorrow); created and verified all 15 Monday-noon Google Calendar reminders with video paths and
+  ready-to-paste captions for Instagram & TikTok (plus YouTube on Weeks 10–15). Next: on **2027-01-01** (two days
+  later), schedule the remaining 6 YouTube Shorts (Weeks 10–15: Mar 8 – Apr 12) via `yt_schedule_batch.py 10` and
+  update those 6 Google Calendar reminders to drop `& YouTube`.
+
+- **2026-12-30 (Mac, website & social cleanups):** replaced the older "coming soon" Short 4 on YouTube
+  (`https://youtube.com/shorts/x-Ra-DRTm5s`, old `MoAHxFicHRg` deleted) and X (old Dec 27 post deleted), pushed the
+  `index.html` Mac French OCR update to `main` (`32a0088`) and verified all three languages live on
+  `https://pandashot.app`, and updated the X bio on `@pandashotapp` to `"For Mac and Windows."` (verified live after
+  reload). Next: free marketing across the four social accounts, then Android (and Shorts 5 and 6 once Chrome review
+  finishes).
+
+- **2026-12-30 (Mac, TikTok finished):** checked Short 2 (now public), uploaded Shorts 3, 4 (Mac and Windows copy),
+  7 and 8 with the AI-generated and "Your brand" labels verified on each draft, and later set the profile picture,
+  display name (`PandaShot`) and 77-character bio (`Screenshots you can search 🐼 Free, open source. Mac & Windows.
+  pandashot.app`). Confirmed in TikTok Studio that all 6 Shorts (including Short 8) are "Everyone", and verified the
+  reloaded profile. Next: marketing and costs, then Android (and Shorts 5 and 6 once the Chrome add-on is public).
 
 - **2026-12-30 (Mac, TikTok):** the owner opened the account; Shorts 1 and 2 posted with the AI and "Your brand" labels,
   then the owner had to leave. Also checked: the public Mac download is the same file as the final build, and no app

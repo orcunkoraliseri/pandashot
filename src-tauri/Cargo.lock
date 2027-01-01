@@ -1995,6 +1995,7 @@ dependencies = [
  "cc",
  "flate2",
  "libc",
+ "pandashot-core",
  "png",
  "serde",
  "serde_json",
@@ -2003,6 +2004,16 @@ dependencies = [
  "unicode-normalization",
  "windows 0.58.0",
  "windows-core 0.58.0",
+]
+
+[[package]]
+name = "pandashot-core"
+version = "0.1.0"
+dependencies = [
+ "flate2",
+ "png",
+ "serde",
+ "unicode-normalization",
 ]
 
 [[package]]

@@ -1,0 +1,11 @@
+[package]
+name = "pandashot-core"
+version = "0.1.0"
+edition = "2021"
+license = "GPL-3.0-only"
+
+[dependencies]
+flate2 = "1"
+png = "0.18"
+serde = { version = "1", features = ["derive"] }
+unicode-normalization = "0.1"

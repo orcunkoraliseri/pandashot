@@ -14,7 +14,7 @@ h2{font-size:18px;margin:0 0 8px}
 p{margin:0}
 .soft{color:var(--soft)}
 .scroll{overflow-x:auto;margin:32px 0 20px;padding-bottom:8px}
-.row{display:grid;grid-template-columns:6fr 5fr;min-width:1180px}
+.row{display:grid;grid-template-columns:6fr 6fr;min-width:1280px}
 .phase{font-weight:600;padding:0 0 14px 8px}
 ol{list-style:none;margin:0;padding:0;display:grid;grid-auto-flow:column;grid-auto-columns:1fr}
 .line li{position:relative}
@@ -40,7 +40,7 @@ section ul{padding-left:20px}
 <body>
 <main>
 <h1>PandaShot timeline</h1>
-<p class="soft">Updated 29 December 2026. Click a step for details.</p>
+<p class="soft">Updated 31 December 2026. Click a step for details.</p>
 <div class="scroll">
 <div class="row"><div class="phase">First: finish macOS</div><div class="phase">Then: other devices and marketing</div></div>
 <div class="row line">
@@ -54,10 +54,11 @@ section ul{padding-left:20px}
 </ol>
 <ol>
 <li class="done"><button type="button" aria-controls="d7" aria-expanded="false"><i>✓</i><b>Update Windows</b><span>Done</span></button></li>
-<li class=""><button type="button" aria-controls="d8" aria-expanded="false"><i>8</i><b>Android app</b><span>Upcoming</span></button></li>
+<li class="now"><button type="button" aria-controls="d8" aria-expanded="false"><i>8</i><b>Android app</b><span>Ready to test</span></button></li>
 <li class=""><button type="button" aria-controls="d9" aria-expanded="false"><i>9</i><b>iPad app</b><span>Upcoming</span></button></li>
-<li class="now"><button type="button" aria-controls="d10" aria-expanded="false"><i>10</i><b>Marketing</b><span>Next</span></button></li>
-<li class=""><button type="button" aria-controls="d11" aria-expanded="false"><i>11</i><b>AI summary</b><span>Idea</span></button></li>
+<li class="now"><button type="button" aria-controls="d10" aria-expanded="false"><i>10</i><b>Marketing</b><span>In progress</span></button></li>
+<li class=""><button type="button" aria-controls="d11" aria-expanded="false"><i>11</i><b>More languages</b><span>Upcoming</span></button></li>
+<li class=""><button type="button" aria-controls="d12" aria-expanded="false"><i>12</i><b>AI summary</b><span>Idea</span></button></li>
 </ol>
 </div>
 </div>
@@ -68,16 +69,17 @@ section ul{padding-left:20px}
 <section id="d5" hidden><h2>5. Decide on the Mac warning</h2><p>macOS warns every new user, because the app is not registered with Apple. Removing the warning needs Apple's paid yearly membership. The same membership is needed to publish an iPad app. Decided on 29 December 2026: wait until the iPad app starts. The warning stays until then.</p></section>
 <section id="d6" hidden><h2>6. Publish the final Mac version</h2><p>The public download was replaced on 29 December 2026. It has the button fix and the search highlight fix.</p></section>
 <section id="d7" hidden><h2>7. Update Windows</h2><p>The new version is public since 29 December 2026. It has the button fix and accepts the Chrome add-on. The automatic checks passed, including install and uninstall. A few hand checks are left. A second monitor, an HDR screen and Windows 10 were not tested.</p></section>
-<section id="d8" hidden><h2>8. Android app</h2><p>Start with a small trial: one shot, saved as a searchable PDF.</p></section>
+<section id="d8" hidden><h2>8. Android app</h2><p>Built and tested on virtual Android 10, 11, and 15 phones, including Airplane Mode and English, Turkish, and French text search. Works from Android's screenshot Share menu, inside the app, and from Quick Settings with no permissions and no internet access. Next: test on your extra Android phone before publishing to the website. Android tablets and Huawei tablets are not tested.</p></section>
 <section id="d9" hidden><h2>9. iPad app</h2><p>iPadOS does not allow a floating button over other apps. PandaShot would work from the Share menu instead.</p></section>
-<section id="d10" hidden><h2>10. Marketing</h2><p>YouTube, X and Instagram are open, with six short videos on each. TikTok is open with the first two videos. Next: post the other four there and add the picture and bio. The Chrome add-on was sent for review on 30 December 2026. Two more videos are ready and wait until the Chrome add-on is public.</p></section>
-<section id="d11" hidden><h2>11. AI summary</h2><p>An optional button that saves a second PDF with a short summary, mainly for long web pages. It would run on the user's own computer. First a small trial after Windows is finished: 10 long pages in English, Turkish and French. It is built only if the summaries are good enough.</p></section>
+<section id="d10" hidden><h2>10. Marketing</h2><p>YouTube, X, Instagram, and TikTok are live with the first six short videos, profile pictures, and updated bios. Fifteen live screen demo videos in English, French, and Turkish are prepared for weekly Monday posts. The Chrome add-on was sent for review on 30 December 2026, and two more videos wait until it is public.</p></section>
+<section id="d11" hidden><h2>11. More languages (Spanish, Hindi &amp; Chinese)</h2><p>Add Spanish, Hindi, and Chinese text recognition and menus to PandaShot across Mac, Windows, and Android, then update the website and prepare localized live demo videos for each language.</p></section>
+<section id="d12" hidden><h2>12. AI summary</h2><p>An optional button that saves a second PDF with a short summary, mainly for long web pages. It would run on the user's own computer. First a small trial after Windows is finished: 10 long pages in English, Turkish and French. It is built only if the summaries are good enough.</p></section>
 </main>
 <script>
 const buttons=[...document.querySelectorAll("button")];
 function show(b){for(const x of buttons){const on=x===b;x.setAttribute("aria-expanded",on);document.getElementById(x.getAttribute("aria-controls")).hidden=!on}}
 for(const b of buttons)b.addEventListener("click",()=>show(b));
-show(buttons[9]);
+show(buttons[7]);
 </script>
 </body>
 </html>

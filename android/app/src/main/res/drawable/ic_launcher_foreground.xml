@@ -1,0 +1,80 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="192"
+    android:viewportHeight="192">
+    <group
+        android:translateX="32"
+        android:translateY="32">
+        <!-- Corner viewfinder brackets -->
+        <path
+            android:pathData="M18,36 L18,26 A8,8 0 0,1 26,18 L36,18"
+            android:strokeColor="#15171A"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:strokeWidth="7" />
+        <path
+            android:pathData="M92,18 L102,18 A8,8 0 0,1 110,26 L110,36"
+            android:strokeColor="#15171A"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:strokeWidth="7" />
+        <path
+            android:pathData="M110,92 L110,102 A8,8 0 0,1 102,110 L92,110"
+            android:strokeColor="#15171A"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:strokeWidth="7" />
+        <path
+            android:pathData="M36,110 L26,110 A8,8 0 0,1 18,102 L18,92"
+            android:strokeColor="#15171A"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:strokeWidth="7" />
+        <!-- Panda ears -->
+        <path
+            android:fillColor="#15171A"
+            android:pathData="M39,30 A13,13 0 1,0 39,56 A13,13 0 1,0 39,30 Z" />
+        <path
+            android:fillColor="#15171A"
+            android:pathData="M89,30 A13,13 0 1,0 89,56 A13,13 0 1,0 89,30 Z" />
+        <!-- Panda face -->
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M29,68 A35,31 0 1,0 99,68 A35,31 0 1,0 29,68 Z" />
+        <!-- Eye patches -->
+        <group
+            android:pivotX="49"
+            android:pivotY="66"
+            android:rotation="28">
+            <path
+                android:fillColor="#15171A"
+                android:pathData="M40,66 A9,11.5 0 1,0 58,66 A9,11.5 0 1,0 40,66 Z" />
+        </group>
+        <group
+            android:pivotX="79"
+            android:pivotY="66"
+            android:rotation="-28">
+            <path
+                android:fillColor="#15171A"
+                android:pathData="M70,66 A9,11.5 0 1,0 88,66 A9,11.5 0 1,0 70,66 Z" />
+        </group>
+        <!-- Nose -->
+        <path
+            android:fillColor="#15171A"
+            android:pathData="M58.5,79 A5.5,4 0 1,0 69.5,79 A5.5,4 0 1,0 58.5,79 Z" />
+        <!-- Eye glints -->
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M47.8,64 A3.2,3.2 0 1,0 54.2,64 A3.2,3.2 0 1,0 47.8,64 Z" />
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M73.8,64 A3.2,3.2 0 1,0 80.2,64 A3.2,3.2 0 1,0 73.8,64 Z" />
+        <!-- Smile -->
+        <path
+            android:pathData="M57,87 Q64,92 71,87"
+            android:strokeColor="#15171A"
+            android:strokeLineCap="round"
+            android:strokeWidth="3" />
+    </group>
+</vector>

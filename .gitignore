@@ -7,6 +7,7 @@
 .claude/
 .cadence/
 .DS_Store
+.idea/
 
 # Build output
 node_modules/
@@ -41,3 +42,26 @@ __pycache__/
 # Private media folders: never publish
 /PandaShot archive/
 /PandaShot Twitter/
+
+# Android trial build outputs and signing keys
+spike/android-tesseract-work/
+spike/android-tesseract-out/
+spike/android-trial/build/
+spike/android-trial/app/build/
+spike/android-trial/.gradle/
+spike/android-trial/rust-jni/target/
+spike/android-trial/app/src/main/jniLibs/
+spike/android-trial/app/src/main/assets/tessdata/
+spike/android-trial/local.properties
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/rust-jni/target/
+android/app/src/main/jniLibs/
+android/app/src/main/assets/tessdata/
+android/app/src/main/assets/LICENSE
+android/app/src/main/assets/THIRD_PARTY.md
+*.keystore
+*.jks
+keystore.properties

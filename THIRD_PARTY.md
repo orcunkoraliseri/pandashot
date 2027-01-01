@@ -141,3 +141,16 @@ All transitive crates resolved for Windows builds are verified GPL-3.0 compatibl
 ### Mozilla Public License 2.0 & Unicode License v3 (Transitive Rust Crates)
 
 > Transitive crates licensed under MPL-2.0 (`cssparser`, `cssparser-macros`, `dtoa-short`, `option-ext`, `selectors`) are governed by https://www.mozilla.org/en-US/MPL/2.0/. Transitive Unicode/ICU crates (`icu_*`, `unicode-normalization`, `unicode-ident`, `litemap`, `tinystr`, `writeable`, `yoke`, `zerofrom`, `zerotrie`, `zerovec`, etc.) are governed by Unicode-3.0 (https://www.unicode.org/license.txt).
+
+## Android components
+
+All Android libraries bundled in PandaShot for Android are open-source and compatible with GPL-3.0-only, with zero proprietary Google Play Services or analytics dependencies.
+
+| Component | Version / Source | License | Role |
+|---|---|---|---|
+| **Tesseract OCR**, **Leptonica**, **libpng**, **zlib**, **tessdata_fast** (`eng`, `tur`, `fra`) | Same pinned versions and SHA-256 checksums listed above (`scripts/build-tesseract-android.sh`) | Apache-2.0 / BSD-2-Clause / libpng / Zlib | Cross-compiled via Android NDK (`arm64-v8a`, `armeabi-v7a`) and statically linked into `libpandashot_ocr.so` |
+| **Android NDK `cpu-features`** | Bundled with Android NDK `27.2.12479018` | BSD-2-Clause | Runtime CPU feature detection for Tesseract on Android |
+| **Kotlin Standard Library** | `2.0.21` | Apache-2.0 | Android app language runtime |
+| **AndroidX Core, AppCompat, Activity Compose, ExifInterface** | `core-ktx 1.15.0`, `appcompat 1.7.0`, `activity-compose 1.9.3`, `exifinterface 1.3.7` | Apache-2.0 | Android UI, per-app locale, EXIF orientation, and system pickers |
+| **Jetpack Compose & Material 3** | BOM `2024.12.01` | Apache-2.0 | Declarative Android user interface |
+| **`jni` Rust crate** (plus `pandashot-core` crates listed above) | `0.21` | MIT OR Apache-2.0 | Rust-to-Kotlin JNI bridge for `libpandashot_core.so` |

@@ -7,7 +7,7 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use crate::i18n::Lang;
 use crate::image_io::DecodedImage;
-use crate::ocr::{OcrEngine, OcrError, OcrResult, OcrWord};
+use crate::ocr::{OcrEngine, OcrError, OcrResult};
 
 pub const DEFAULT_OCR_TIMEOUT_SECS: u64 = 20;
 
@@ -195,49 +195,7 @@ fn write_temp_png(image: &DecodedImage, invert: bool) -> Result<TempFileGuard, O
     Ok(guard)
 }
 
-/// Parses Tesseract TSV output into level-5 word boxes.
-pub fn parse_tsv_words(tsv: &str) -> Vec<OcrWord> {
-    let mut words = Vec::new();
-    for (line_idx, line) in tsv.lines().enumerate() {
-        if line_idx == 0 {
-            continue;
-        }
-        let cols: Vec<&str> = line.split('\t').collect();
-        if cols.len() < 12 || cols[0] != "5" {
-            continue;
-        }
-        let text = cols[11].trim();
-        if text.is_empty() {
-            continue;
-        }
-        let conf = cols[10].parse::<f32>().unwrap_or(-1.0);
-        if conf < 0.0 {
-            continue;
-        }
-        let block_num = cols[2].parse::<u32>().unwrap_or(0);
-        let par_num = cols[3].parse::<u32>().unwrap_or(0);
-        let line_num = cols[4].parse::<u32>().unwrap_or(0);
-        let left_px = cols[6].parse::<u32>().unwrap_or(0);
-        let top_px = cols[7].parse::<u32>().unwrap_or(0);
-        let width_px = cols[8].parse::<u32>().unwrap_or(0);
-        let height_px = cols[9].parse::<u32>().unwrap_or(0);
-        if width_px == 0 || height_px == 0 {
-            continue;
-        }
-        words.push(OcrWord {
-            text: text.to_string(),
-            left_px,
-            top_px,
-            width_px,
-            height_px,
-            confidence: conf,
-            block_num,
-            par_num,
-            line_num,
-        });
-    }
-    words
-}
+pub use pandashot_core::ocr::parse_tsv_words;
 
 impl OcrEngine for TesseractOcrEngine {
     fn recognize(&self, image: &DecodedImage, scale: f64) -> Result<OcrResult, OcrError> {

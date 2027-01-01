@@ -1,0 +1,3 @@
+<resources>
+    <style name="Theme.PandaShot" parent="Theme.AppCompat.DayNight.NoActionBar" />
+</resources>
