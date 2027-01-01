@@ -75,22 +75,25 @@ the plan. Old log entries move to `Prompts/archive/` when the log passes about 1
 >    `PandaShot archive/PandaShot video vertical/`) are recorded, visually verified, and paired with localized `post.md`
 >    captions. Scheduled every Monday at 12:00 PM London time from 2027-01-04 to 2027-04-12:
 >    - **X (`@pandashotapp`):** all 15 Mondays scheduled and verified on `x.com/compose/post/unsent/scheduled`.
->    - **YouTube Shorts:** Weeks 1–9 (Jan 4 – Mar 1) scheduled and verified; hit YouTube's 24h daily upload cap on
->      Week 10 (`15-live-en-invoice`). Schedule the remaining 6 videos (Weeks 10–15: Mar 8 – Apr 12) two days later on
->      **2027-01-01** via `scratch/live_demo/yt_schedule_batch.py 10`, then remove `& YouTube` from the Weeks 10–15
->      Google Calendar reminders.
->    - **Google Calendar (owner's personal calendar):** all 15 Monday-noon London reminders added with exact file paths
->      and copy-paste Instagram/TikTok captions (plus YouTube captions on Weeks 10–15). Real screen recordings — do NOT
+>    - **YouTube Shorts:** all 15 Mondays (Jan 4 – Apr 12, 2027) scheduled and verified in YouTube Studio (Weeks 10–15
+>      completed 2027-01-01: `_Fi4Sorb2OY`, `hk1JjA2wy-Q`, `X0r8UaZCH8o`, `PYyiOBCQcO0`, `yi20mozByUc`, `__xBDmUorn0`).
+>    - **Google Calendar (owner's personal calendar):** all 15 Monday-noon London reminders updated to `Instagram & TikTok`
+>      with exact file paths, copy-paste captions, and scheduled YouTube links. Real screen recordings — do NOT
 >      enable "AI-generated content" on TikTok.
 >    - **Updated Marketing & Search Implementation Plan (`docs/plan/launch-plan.md`, 2027-01-01):** full record of what
 >      is done so far plus the next 4 phases: Phase 0 finish Weeks 10–15 YouTube Shorts today and post Monday demos;
 >      Phase 1 Google SEO + AI search optimization (Gemini, Claude, ChatGPT) on `pandashot.app` (`robots.txt`,
 >      `sitemap.xml`, `llms.txt`, JSON-LD, `/faq.html`, `/compare.html`, `/tr/`, `/fr/`, Search Console & Bing);
 >      Phase 2 GitHub repo metadata/README/Discussions + directories; Phase 3 Reddit posts & helpful comments; Phase 4
->      monthly privacy-free AI visibility check. Phase 1 (`pandashot.app` SEO/AI search pages) and Phase 2 (README
->      showcase & issue templates) published cleanly to `main` on 2027-01-01 (Mac & Windows only; Android real-phone
->      tests later). Next: GitHub repo settings & Discussions, Google Search Console/Bing, Weeks 10–15 YouTube Shorts,
->      then directories & Reddit.
+>      monthly privacy-free AI visibility check. Phase 1 (`pandashot.app` SEO/AI search pages, Google Search Console
+>      DNS verification + sitemap + 5/5 indexing requests, Bing Webmaster Tools import + sitemap) and Phase 2 (README
+>      showcase, issue templates, live GitHub About description, homepage `https://pandashot.app`, 14 topics, and
+>      Discussions with 3 starter threads, #1 pinned) are all completed and verified on 2027-01-01. **LibHunt** is live
+>      (`https://www.libhunt.com/r/pandashot`, auto-approved; 12 extra topics pending review), **AlternativeTo** was
+>      submitted (free normal queue, zero missing items, 6 alternatives linked), **SaaSHub** was submitted free
+>      (`https://www.saashub.com/pandashot`, pending approval; 6 competitors + 8 categories), and **OpenAlternative**
+>      is deferred until 50+ stars (250+ if < 6 months old; currently 0 stars). Mac & Windows only; Android real-phone
+>      tests later. Next: Wave-1 Reddit posts (`r/opensource`, `r/macapps`, `r/windowsapps`) & Awesome-list PRs.
 > 6. **Android app (built & emulator-verified across Android 10/11/15 on branch `android-milestone`, not merged to `main`):**
 >    all automated checks (`AT01`–`AT08`, 27/27 runs) and unit tests passed on exact final code after two Claude IMP
 >    review/fix cycles + 2 multi-API bug fixes; signed `dist-release/PandaShot-Android.apk` (55 MiB) and
@@ -271,6 +274,64 @@ complete prompt that runs to the end, with owner steps collected at the end: the
 want many rounds between Claude and Gemini.
 
 ## 6. Session log (newest first)
+
+- **2027-01-01 (Mac, two GitHub Awesome-list PRs opened & verified):** forked & opened
+  `https://github.com/jaywcjlove/awesome-mac/pull/7232` (122K stars; `README.md`, `README-zh.md`, `README-ja.md`,
+  `README-ko.md`, `README-pt.md` under Screenshot Tools) and
+  `https://github.com/serhii-londar/open-source-mac-os-apps/pull/3456` (52.7K stars; valid JSON entry in
+  `applications.json` between `Pake` and `PaperPull`, all URLs HTTP 200). Skipped `0PandaDEV/awesome-windows` (50+
+  star minimum) and `tauri-apps/awesome-tauri` (no Apps section).
+
+- **2027-01-01 (Mac, `r/coolgithubprojects` attempt — Reddit site-wide filter):** checked `r/coolgithubprojects`
+  (no age/karma rule; requires GitHub link + AI disclosure) and `r/DigitalEscapeTools` (requires flair; `Stop AI` app).
+  User posted shortened draft `https://www.reddit.com/r/coolgithubprojects/comments/1yyz2ui/pandashot_free_gpl30_offline_screenshot_tool_for/`,
+  which was caught by **Reddit's site-wide automated filters** (no mod comment; likely 1 karma + 2 link posts 12 min apart).
+  Decision/note: pause new Reddit submissions on `u/No_Friend8992`, optionally send one polite modmail to
+  `r/coolgithubprojects` to release it, and warm up the account with helpful non-promo comments first. Next best channel
+  with no karma barrier: GitHub Awesome-list PRs (`awesome-mac`, `awesome-windows`, `awesome-pdf`, etc.).
+
+- **2027-01-01 (Mac, `r/opensource` attempt — account-age rule discovered):** posted `https://www.reddit.com/r/opensource/comments/1yyyrwl/i_built_pandashot_a_free_gpl30_offline_screenshot/`
+  with `Promotional` flair; `u/AutoModerator` auto-removed it immediately because `r/opensource` requires accounts to be
+  at least 1 year old (no exceptions), and `u/No_Friend8992` is 3 months old with 1 karma. Note: do not repost on
+  `r/opensource` until account turns 1 year old (~late 2027); check `r/coolgithubprojects` rules first or grow karma
+  with helpful comments and pursue GitHub Awesome-list PRs / Show HN.
+
+- **2027-01-01 (Mac, SaaSHub submitted & verified):** owner submitted the free **SaaSHub** product form directly;
+  selected 6 screenshot/OCR competitors (`Greenshot`, `LightShot`, `Snipping Tool`, `PicPick`, `FastStone Capture`,
+  `Screenshot Text`) and 5 extra categories (`Screenshot Annotation`, `PDF Tools`, `Image Recognition`,
+  `Office & Productivity`, `Tool`). Confirmed `https://www.saashub.com/pandashot` loads HTTP 200 (`Pending approval...`,
+  8 categories listed).
+
+- **2027-01-01 (Mac, LibHunt live + OpenAlternative deferred + SaaSHub ready for owner):** **LibHunt** submitted &
+  auto-approved live at `https://www.libhunt.com/r/pandashot` (Rust, GPL-3.0, `pandashot.app`, `faq.html`; `ScreenShot`
+  topic live, 12 extra topics submitted for review). **OpenAlternative** skipped for now (requires 250+ GitHub stars
+  under 6 months old / 50+ after; repo currently has 0 stars, created 2026-12-27). **SaaSHub** checked (not listed;
+  free option open at `https://www.saashub.com/services/new?url=https%3A%2F%2Fpandashot.app&commit=Continue`, requires
+  contact email and asks humans — not AI — to submit).
+
+- **2027-01-01 (Mac, AlternativeTo submitted & verified):** submitted `PandaShot` to AlternativeTo (`https://alternativeto.net/software/pandashot/`,
+  Mac & Windows only, GPL-3.0, EN/TR/FR, icon + `og-image.png`, 4 socials, short + full description, 6 alternatives:
+  Snagit, CleanShot X, ShareX, Lightshot, Snipping Tool, Preview). Verified zero warnings (`Nothing required is missing`)
+  in the free normal queue (long review queue; optional $25/$35 paid skip untouched).
+
+- **2027-01-01 (Mac, Google Search Console & Bing Webmaster Tools completed & verified):** added Porkbun `TXT`
+  verification record (`google-site-verification=drVZMQCZE-rDby5hQnPIN_J7FaC8Gt2htLDbBJq3t38`, verified live via `dig`,
+  existing ALIAS/CNAME untouched; `/` and `/sitemap.xml` HTTP 200), verified `pandashot.app` in Google Search Console,
+  submitted `https://pandashot.app/sitemap.xml` (`Success`, 7 pages discovered), and requested indexing on `/`,
+  `/faq.html`, `/compare.html`, `/tr/`, and `/fr/` (5/5 queued). Imported `https://pandashot.app/` into Bing Webmaster
+  Tools and submitted `https://pandashot.app/sitemap.xml` (`Processing`, 0 errors/warnings). Also confirmed all 15 X
+  posts match the 15 scheduled YouTube Shorts, and checked `v0.1.0` GitHub Releases counts (`2` each for
+  `PandaShot.dmg`, `PandaShot-Setup.exe`, `PandaShot-Windows-Portable.zip`).
+
+- **2027-01-01 (Mac, YouTube Shorts weeks 10–15 scheduled & calendar updated):** ran `yt_schedule_batch.py 10`
+  in a new Chrome tab (music tab untouched), scheduling Mar 8 – Apr 12 (`_Fi4Sorb2OY`, `hk1JjA2wy-Q`, `X0r8UaZCH8o`,
+  `PYyiOBCQcO0`, `yi20mozByUc`, `__xBDmUorn0`). Verified all 15 Mondays (`Jan 4`–`Apr 12`) as `Scheduled` in YouTube
+  Studio and updated Weeks 10–15 Google Calendar reminders to drop `& YouTube` and include each YouTube Short URL.
+
+- **2027-01-01 (Mac, live GitHub repository setup completed & verified):** updated `orcunkoraliseri/pandashot`
+  About description, homepage (`https://pandashot.app`), and all 14 topics, enabled **Discussions**, and posted 3
+  starter threads (`#1` Announcements welcome, pinned; `#2` Show and tell; `#3` Q&A Gatekeeper/SmartScreen). Verified
+  live via GitHub API (`description`, `homepage`, 14 `topics`, `has_discussions: true`) and HTTP 200 on `/discussions/1`–`3`.
 
 - **2027-01-01 (Mac, marketing & AI/Google search plan updated + Phase 1 & 2 published live on `main`):** audited live discovery gaps (`pandashot.app` missing
   `robots.txt`/`sitemap.xml`/`llms.txt`/structured data/crawlable TR & FR pages; GitHub repo description still says
